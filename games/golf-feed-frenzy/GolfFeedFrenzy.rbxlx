@@ -1,0 +1,3679 @@
+<roblox version="4">
+  <Item class="Lighting" referent="0">
+    <Properties>
+      <string name="Name">Lighting</string>
+      <float name="Brightness">2.5</float>
+      <float name="ClockTime">14.5</float>
+      <bool name="GlobalShadows">true</bool>
+      <token name="Technology">4</token>
+    </Properties>
+  </Item>
+  <Item class="ReplicatedStorage" referent="1">
+    <Properties>
+      <string name="Name">ReplicatedStorage</string>
+    </Properties>
+    <Item class="Folder" referent="2">
+      <Properties>
+        <string name="Name">Remotes</string>
+      </Properties>
+      <Item class="RemoteEvent" referent="3">
+        <Properties>
+          <string name="Name">AnimalFed</string>
+        </Properties>
+      </Item>
+      <Item class="RemoteEvent" referent="4">
+        <Properties>
+          <string name="Name">BallLanded</string>
+        </Properties>
+      </Item>
+      <Item class="RemoteEvent" referent="5">
+        <Properties>
+          <string name="Name">BallLaunched</string>
+        </Properties>
+      </Item>
+      <Item class="RemoteFunction" referent="6">
+        <Properties>
+          <string name="Name">BuyClub</string>
+        </Properties>
+      </Item>
+      <Item class="RemoteEvent" referent="7">
+        <Properties>
+          <string name="Name">DataUpdate</string>
+        </Properties>
+      </Item>
+      <Item class="RemoteFunction" referent="8">
+        <Properties>
+          <string name="Name">EquipClub</string>
+        </Properties>
+      </Item>
+      <Item class="RemoteFunction" referent="9">
+        <Properties>
+          <string name="Name">GetData</string>
+        </Properties>
+      </Item>
+      <Item class="RemoteEvent" referent="10">
+        <Properties>
+          <string name="Name">Notify</string>
+        </Properties>
+      </Item>
+      <Item class="RemoteEvent" referent="11">
+        <Properties>
+          <string name="Name">OpenShop</string>
+        </Properties>
+      </Item>
+      <Item class="RemoteFunction" referent="12">
+        <Properties>
+          <string name="Name">Rebirth</string>
+        </Properties>
+      </Item>
+      <Item class="RemoteEvent" referent="13">
+        <Properties>
+          <string name="Name">RequestSwing</string>
+        </Properties>
+      </Item>
+      <Item class="RemoteEvent" referent="14">
+        <Properties>
+          <string name="Name">Train</string>
+        </Properties>
+      </Item>
+    </Item>
+    <Item class="Folder" referent="15">
+      <Properties>
+        <string name="Name">Shared</string>
+      </Properties>
+      <Item class="ModuleScript" referent="16">
+        <Properties>
+          <string name="Name">Clubs</string>
+          <string name="Source"><![CDATA[--!strict
+-- Golf club catalogue. One club per rarity, each stronger than the last.
+-- powerMult  : multiplies launch distance
+-- feedRadius : how close (studs) the ball must land to an animal to feed it
+-- coinMult   : extra coin multiplier from distance
+-- loft       : visual apex height ratio of the ball flight
+
+export type Club = {
+	id: string,
+	name: string,
+	rarity: string,
+	price: number,
+	powerMult: number,
+	feedRadius: number,
+	coinMult: number,
+	loft: number,
+	description: string,
+}
+
+local LIST: { Club } = {
+	{
+		id = "RustyPutter",
+		name = "Rusty Starter",
+		rarity = "Common",
+		price = 0,
+		powerMult = 1,
+		feedRadius = 25,
+		coinMult = 1,
+		loft = 0.22,
+		description = "An old club found in the barn. Leaves a dust puff on landing.",
+	},
+	{
+		id = "MeadowWood",
+		name = "Meadow Wood",
+		rarity = "Uncommon",
+		price = 350,
+		powerMult = 1.35,
+		feedRadius = 32,
+		coinMult = 1.15,
+		loft = 0.24,
+		description = "Carved from a living oak. Showers leaves wherever it lands.",
+	},
+	{
+		id = "FrostIron",
+		name = "Frost Iron",
+		rarity = "Rare",
+		price = 4_000,
+		powerMult = 1.8,
+		feedRadius = 42,
+		coinMult = 1.35,
+		loft = 0.26,
+		description = "Forged in glacier ice. Landings erupt into ice crystals.",
+	},
+	{
+		id = "ArcaneDriver",
+		name = "Arcane Driver",
+		rarity = "Epic",
+		price = 45_000,
+		powerMult = 2.4,
+		feedRadius = 55,
+		coinMult = 1.6,
+		loft = 0.28,
+		description = "Runes swirl around the head. Summons a magic circle on impact.",
+	},
+	{
+		id = "Thunderstrike",
+		name = "Thunderstrike",
+		rarity = "Legendary",
+		price = 500_000,
+		powerMult = 3.2,
+		feedRadius = 70,
+		coinMult = 2,
+		loft = 0.3,
+		description = "Crackles with storm energy. Calls lightning down where the ball lands.",
+	},
+	{
+		id = "InfernoReaper",
+		name = "Inferno Reaper",
+		rarity = "Mythic",
+		price = 6_000_000,
+		powerMult = 4.3,
+		feedRadius = 90,
+		coinMult = 2.6,
+		loft = 0.32,
+		description = "Turns every shot into a meteor. The ground melts on impact.",
+	},
+	{
+		id = "CelestialSovereign",
+		name = "Celestial Sovereign",
+		rarity = "Divine",
+		price = 80_000_000,
+		powerMult = 6,
+		feedRadius = 120,
+		coinMult = 3.5,
+		loft = 0.35,
+		description = "A club of starlight. Heaven itself answers where the ball falls.",
+	},
+}
+
+local BY_ID: { [string]: Club } = {}
+for _, club in LIST do
+	BY_ID[club.id] = club
+end
+
+local module = {}
+module.List = LIST
+module.ById = BY_ID
+module.Default = "RustyPutter"
+
+function module.get(id: string?): Club
+	return (id and BY_ID[id]) or BY_ID[module.Default]
+end
+
+return module
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="17">
+        <Properties>
+          <string name="Name">Config</string>
+          <string name="Source"><![CDATA[--!strict
+-- Central game balance + world layout. Tweak numbers here.
+
+local Config = {}
+
+---------------------------------------------------------------- world layout
+Config.TEE_ORIGIN = Vector3.new(0, 4, 0) -- top surface of the tee island
+Config.FAIRWAY_DIR = Vector3.new(0, 0, -1) -- balls fly toward -Z
+Config.FAIRWAY_WIDTH = 420
+Config.MAX_VISUAL_DISTANCE = 12_000 -- world ends here; farther shots land at the edge
+Config.GROUND_Y = 0 -- top of the fairway ground
+Config.TEE_RADIUS = 70 -- you must be this close to the tee to swing
+
+---------------------------------------------------------------- swing
+Config.SWING_COOLDOWN = 2.2
+Config.PERFECT_THRESHOLD = 0.93 -- accuracy above this = PERFECT
+Config.PERFECT_BONUS = 1.25
+
+-- Launch distance in studs (1 stud is shown as 1 m in the UI).
+function Config.distanceFor(power: number, powerMult: number, accuracy: number): number
+	local timing = 0.4 + 0.6 * accuracy
+	if accuracy >= Config.PERFECT_THRESHOLD then
+		timing *= Config.PERFECT_BONUS
+	end
+	return (20 + 4 * math.sqrt(math.max(power, 0))) * powerMult * timing
+end
+
+---------------------------------------------------------------- economy
+Config.START_POWER = 10
+Config.COINS_PER_STUD = 1.5
+
+function Config.coinMultiplier(rebirths: number, clubCoinMult: number, indexBonus: number): number
+	return (1 + rebirths * 0.5) * clubCoinMult * (1 + indexBonus)
+end
+
+function Config.trainMultiplier(rebirths: number): number
+	return 1 + rebirths
+end
+
+function Config.rebirthCost(rebirths: number): number
+	return math.floor(25_000 * (rebirths + 1) ^ 2.2)
+end
+
+-- Each animal species fed at least once grants this much permanent coin bonus.
+Config.INDEX_BONUS_PER_SPECIES = 0.05
+
+---------------------------------------------------------------- training
+export type Pad = {
+	id: string,
+	name: string,
+	gain: number,
+	requiredPower: number,
+	color: Color3,
+	material: Enum.Material,
+}
+
+Config.TRAIN_COOLDOWN = 0.18
+Config.TRAINING_ORIGIN = Vector3.new(190, 4, 40) -- center of the training grounds
+Config.PAD_RADIUS = 14
+
+local PADS: { Pad } = {
+	{ id = "Wood", name = "Wooden Dummy", gain = 1, requiredPower = 0, color = Color3.fromRGB(160, 110, 60), material = Enum.Material.WoodPlanks },
+	{ id = "Iron", name = "Iron Swing Rig", gain = 6, requiredPower = 600, color = Color3.fromRGB(150, 155, 165), material = Enum.Material.DiamondPlate },
+	{ id = "Gold", name = "Golden Driving Net", gain = 40, requiredPower = 15_000, color = Color3.fromRGB(255, 200, 40), material = Enum.Material.Foil },
+	{ id = "Crystal", name = "Crystal Power Core", gain = 260, requiredPower = 300_000, color = Color3.fromRGB(90, 200, 255), material = Enum.Material.Glass },
+	{ id = "Cosmic", name = "Cosmic Gravity Well", gain = 1_800, requiredPower = 6_000_000, color = Color3.fromRGB(180, 80, 255), material = Enum.Material.Neon },
+}
+Config.PADS = PADS
+
+function Config.padPosition(index: number): Vector3
+	return Config.TRAINING_ORIGIN + Vector3.new(0, 0, (index - 3) * 38)
+end
+
+-- Tee mats are spread along X on the tee island.
+Config.TEE_MATS = { -48, -24, 0, 24, 48 }
+Config.SHOP_POSITION = Vector3.new(-88, 4, 34)
+
+---------------------------------------------------------------- zones & animals
+export type Species = {
+	id: string,
+	name: string,
+	reward: number, -- base coins for feeding
+	body: Color3,
+	accent: Color3,
+	scale: number,
+	neck: number, -- extra neck length (giraffe!)
+	biped: boolean,
+	glow: boolean,
+}
+
+export type Zone = {
+	id: string,
+	name: string,
+	startDist: number,
+	endDist: number,
+	ground: Color3,
+	material: Enum.Material,
+	fog: Color3,
+	tint: Color3,
+	species: { string },
+	animalCount: number,
+}
+
+local SPECIES: { [string]: Species } = {
+	Chicken = { id = "Chicken", name = "Chicken", reward = 15, body = Color3.fromRGB(250, 250, 245), accent = Color3.fromRGB(230, 60, 40), scale = 0.6, neck = 0, biped = true, glow = false },
+	Sheep = { id = "Sheep", name = "Sheep", reward = 30, body = Color3.fromRGB(245, 245, 240), accent = Color3.fromRGB(50, 45, 45), scale = 1, neck = 0, biped = false, glow = false },
+	Cow = { id = "Cow", name = "Cow", reward = 60, body = Color3.fromRGB(250, 250, 250), accent = Color3.fromRGB(30, 30, 30), scale = 1.4, neck = 0, biped = false, glow = false },
+	Zebra = { id = "Zebra", name = "Zebra", reward = 180, body = Color3.fromRGB(240, 240, 240), accent = Color3.fromRGB(20, 20, 20), scale = 1.4, neck = 0.5, biped = false, glow = false },
+	Giraffe = { id = "Giraffe", name = "Giraffe", reward = 320, body = Color3.fromRGB(240, 180, 70), accent = Color3.fromRGB(130, 75, 30), scale = 1.6, neck = 4, biped = false, glow = false },
+	Elephant = { id = "Elephant", name = "Elephant", reward = 500, body = Color3.fromRGB(150, 150, 160), accent = Color3.fromRGB(230, 225, 210), scale = 2.4, neck = 0, biped = false, glow = false },
+	Penguin = { id = "Penguin", name = "Penguin", reward = 1_200, body = Color3.fromRGB(30, 30, 40), accent = Color3.fromRGB(255, 170, 30), scale = 0.9, neck = 0, biped = true, glow = false },
+	PolarBear = { id = "PolarBear", name = "Polar Bear", reward = 2_500, body = Color3.fromRGB(245, 248, 255), accent = Color3.fromRGB(40, 40, 50), scale = 2, neck = 0, biped = false, glow = false },
+	Yeti = { id = "Yeti", name = "Yeti", reward = 5_000, body = Color3.fromRGB(210, 235, 255), accent = Color3.fromRGB(90, 160, 255), scale = 2.6, neck = 0, biped = true, glow = false },
+	LavaLizard = { id = "LavaLizard", name = "Lava Lizard", reward = 14_000, body = Color3.fromRGB(60, 30, 25), accent = Color3.fromRGB(255, 110, 20), scale = 1.6, neck = 0.6, biped = false, glow = true },
+	Phoenix = { id = "Phoenix", name = "Phoenix", reward = 30_000, body = Color3.fromRGB(255, 90, 20), accent = Color3.fromRGB(255, 220, 60), scale = 1.4, neck = 1, biped = true, glow = true },
+	MagmaGolem = { id = "MagmaGolem", name = "Magma Golem", reward = 60_000, body = Color3.fromRGB(45, 40, 40), accent = Color3.fromRGB(255, 70, 0), scale = 3, neck = 0, biped = true, glow = true },
+	StarWhale = { id = "StarWhale", name = "Star Whale", reward = 200_000, body = Color3.fromRGB(40, 40, 120), accent = Color3.fromRGB(140, 220, 255), scale = 3.2, neck = 0, biped = false, glow = true },
+	VoidCat = { id = "VoidCat", name = "Void Cat", reward = 450_000, body = Color3.fromRGB(25, 10, 45), accent = Color3.fromRGB(200, 90, 255), scale = 1.2, neck = 0, biped = false, glow = true },
+	CosmicDragon = { id = "CosmicDragon", name = "Cosmic Dragon", reward = 1_200_000, body = Color3.fromRGB(80, 30, 160), accent = Color3.fromRGB(255, 255, 255), scale = 3.6, neck = 2.5, biped = false, glow = true },
+}
+Config.SPECIES = SPECIES
+
+local ZONES: { Zone } = {
+	{
+		id = "Meadow", name = "Sunny Meadow", startDist = 0, endDist = 600,
+		ground = Color3.fromRGB(95, 190, 75), material = Enum.Material.Grass,
+		fog = Color3.fromRGB(200, 230, 255), tint = Color3.fromRGB(255, 255, 255),
+		species = { "Chicken", "Sheep", "Cow" }, animalCount = 14,
+	},
+	{
+		id = "Savanna", name = "Golden Savanna", startDist = 600, endDist = 1_800,
+		ground = Color3.fromRGB(215, 180, 90), material = Enum.Material.Sand,
+		fog = Color3.fromRGB(255, 220, 160), tint = Color3.fromRGB(255, 240, 215),
+		species = { "Zebra", "Giraffe", "Elephant" }, animalCount = 16,
+	},
+	{
+		id = "Tundra", name = "Frozen Tundra", startDist = 1_800, endDist = 4_000,
+		ground = Color3.fromRGB(230, 240, 250), material = Enum.Material.Snow,
+		fog = Color3.fromRGB(210, 230, 255), tint = Color3.fromRGB(220, 235, 255),
+		species = { "Penguin", "PolarBear", "Yeti" }, animalCount = 18,
+	},
+	{
+		id = "Volcano", name = "Molten Volcano", startDist = 4_000, endDist = 7_500,
+		ground = Color3.fromRGB(55, 45, 45), material = Enum.Material.Basalt,
+		fog = Color3.fromRGB(255, 110, 60), tint = Color3.fromRGB(255, 210, 190),
+		species = { "LavaLizard", "Phoenix", "MagmaGolem" }, animalCount = 18,
+	},
+	{
+		id = "Cosmos", name = "Cosmic Rift", startDist = 7_500, endDist = 12_000,
+		ground = Color3.fromRGB(30, 20, 60), material = Enum.Material.Glass,
+		fog = Color3.fromRGB(90, 50, 180), tint = Color3.fromRGB(215, 200, 255),
+		species = { "StarWhale", "VoidCat", "CosmicDragon" }, animalCount = 18,
+	},
+}
+Config.ZONES = ZONES
+
+function Config.zoneAt(distance: number): Zone
+	for _, zone in Config.ZONES do
+		if distance < zone.endDist then
+			return zone
+		end
+	end
+	return Config.ZONES[#Config.ZONES]
+end
+
+-- World position at a given distance down the fairway with a lateral offset.
+function Config.fairwayPoint(distance: number, lateral: number): Vector3
+	local right = Config.FAIRWAY_DIR:Cross(Vector3.yAxis)
+	return Vector3.new(Config.TEE_ORIGIN.X, Config.GROUND_Y, Config.TEE_ORIGIN.Z)
+		+ Config.FAIRWAY_DIR * distance
+		+ right * lateral
+end
+
+---------------------------------------------------------------- formatting
+local SUFFIXES = { "", "K", "M", "B", "T", "Qa", "Qi" }
+function Config.format(n: number): string
+	if n < 1000 then
+		return tostring(math.floor(n))
+	end
+	local i = 1
+	while n >= 1000 and i < #SUFFIXES do
+		n /= 1000
+		i += 1
+	end
+	return string.format(if n >= 100 then "%.0f%s" elseif n >= 10 then "%.1f%s" else "%.2f%s", n, SUFFIXES[i])
+end
+
+return Config
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="18">
+        <Properties>
+          <string name="Name">Effects</string>
+          <string name="Source"><![CDATA[--!strict
+-- Rarity VFX library. Everything is built from primitives + Roblox built-in
+-- particle textures, so it works without uploading any assets.
+--
+--   Effects.decorateClubHead(head, rarity)   (server) trails/particles/lights on a club
+--   Effects.decorateBall(ball, rarity)       (client) flight visuals for a ball
+--   Effects.playSwing(position, rarity)      (client) burst at impact
+--   Effects.playLanding(position, rarity)    (client) the big landing show
+--   Effects.playFeed(position)               (client) hearts when an animal is fed
+--   Effects.shake(strength, duration)        (client) camera shake
+
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+local Debris = game:GetService("Debris")
+
+local Rarities = require(script.Parent.Rarities)
+
+local TEX = {
+	sparkle = "rbxasset://textures/particles/sparkles_main.dds",
+	fire = "rbxasset://textures/particles/fire_main.dds",
+	smoke = "rbxasset://textures/particles/smoke_main.dds",
+	shock = "rbxasset://textures/particles/explosion01_shockwave_main.dds",
+	core = "rbxasset://textures/particles/explosion01_core_main.dds",
+	implode = "rbxasset://textures/particles/explosion01_implosion_main.dds",
+}
+
+local Effects = {}
+Effects.Textures = TEX
+
+---------------------------------------------------------------- helpers
+
+local function effectsFolder(): Instance
+	local f = workspace:FindFirstChild("Effects")
+	if not f then
+		f = Instance.new("Folder")
+		f.Name = "Effects"
+		f.Parent = workspace
+	end
+	return f :: Instance
+end
+
+local function part(props: { [string]: any }): Part
+	local p = Instance.new("Part")
+	p.Anchored = true
+	p.CanCollide = false
+	p.CanQuery = false
+	p.CanTouch = false
+	p.CastShadow = false
+	p.TopSurface = Enum.SurfaceType.Smooth
+	p.BottomSurface = Enum.SurfaceType.Smooth
+	p.Material = Enum.Material.Neon
+	for k, v in props do
+		(p :: any)[k] = v
+	end
+	if not props.Parent then
+		p.Parent = effectsFolder()
+	end
+	return p
+end
+
+local function tween(inst: Instance, time: number, goal: { [string]: any }, style: Enum.EasingStyle?, dir: Enum.EasingDirection?)
+	local t = TweenService:Create(inst, TweenInfo.new(time, style or Enum.EasingStyle.Quad, dir or Enum.EasingDirection.Out), goal)
+	t:Play()
+	return t
+end
+
+local function ns(a: number, b: number?): NumberSequence
+	return NumberSequence.new(a, b or a)
+end
+
+local function emitter(parent: Instance, props: { [string]: any }): ParticleEmitter
+	local e = Instance.new("ParticleEmitter")
+	e.LightEmission = 1
+	e.LightInfluence = 0
+	e.Rate = 20
+	e.Lifetime = NumberRange.new(0.5, 1)
+	e.Speed = NumberRange.new(2, 5)
+	e.SpreadAngle = Vector2.new(180, 180)
+	e.Texture = TEX.sparkle
+	for k, v in props do
+		(e :: any)[k] = v
+	end
+	e.Parent = parent
+	return e
+end
+
+-- Emit a one-shot burst at a world position.
+local function burst(position: Vector3, count: number, props: { [string]: any }, life: number?)
+	local holder = part({ Transparency = 1, Size = Vector3.one, Position = position })
+	local att = Instance.new("Attachment")
+	att.Parent = holder
+	local e = emitter(att, props)
+	e.Rate = 0
+	e:Emit(count)
+	Debris:AddItem(holder, life or 4)
+	return holder
+end
+
+-- Flat expanding ring (shockwave).
+local function ring(position: Vector3, color: Color3, fromSize: number, toSize: number, time: number, thickness: number?)
+	local r = part({
+		Shape = Enum.PartType.Cylinder,
+		Size = Vector3.new(thickness or 0.4, fromSize, fromSize),
+		CFrame = CFrame.new(position) * CFrame.Angles(0, 0, math.rad(90)),
+		Color = color,
+		Transparency = 0.1,
+	})
+	tween(r, time, { Size = Vector3.new(thickness or 0.4, toSize, toSize), Transparency = 1 })
+	Debris:AddItem(r, time + 0.1)
+	return r
+end
+
+local function sphere(position: Vector3, color: Color3, fromSize: number, toSize: number, time: number, material: Enum.Material?)
+	local s = part({
+		Shape = Enum.PartType.Ball,
+		Size = Vector3.one * fromSize,
+		Position = position,
+		Color = color,
+		Material = material or Enum.Material.Neon,
+		Transparency = 0.15,
+	})
+	tween(s, time, { Size = Vector3.one * toSize, Transparency = 1 })
+	Debris:AddItem(s, time + 0.1)
+	return s
+end
+
+local function pillar(position: Vector3, color: Color3, height: number, width: number, time: number)
+	local p = part({
+		Shape = Enum.PartType.Cylinder,
+		Size = Vector3.new(height, width, width),
+		CFrame = CFrame.new(position + Vector3.new(0, height / 2, 0)) * CFrame.Angles(0, 0, math.rad(90)),
+		Color = color,
+		Transparency = 0.2,
+	})
+	tween(p, time, { Size = Vector3.new(height, 0.2, 0.2), Transparency = 1 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+	Debris:AddItem(p, time + 0.1)
+	return p
+end
+
+local function flashLight(position: Vector3, color: Color3, range: number, brightness: number, time: number)
+	local holder = part({ Transparency = 1, Size = Vector3.one, Position = position + Vector3.new(0, 4, 0) })
+	local light = Instance.new("PointLight")
+	light.Color = color
+	light.Range = range
+	light.Brightness = brightness
+	light.Shadows = false
+	light.Parent = holder
+	tween(light, time, { Brightness = 0 })
+	Debris:AddItem(holder, time + 0.1)
+end
+
+-- Jagged lightning bolt from a to b made of neon segments.
+local function lightning(a: Vector3, b: Vector3, color: Color3, width: number, time: number)
+	local segments = 9
+	local prev = a
+	local rng = Random.new()
+	for i = 1, segments do
+		local alpha = i / segments
+		local target = a:Lerp(b, alpha)
+		if i < segments then
+			local jitter = (b - a).Magnitude * 0.06
+			target += Vector3.new(rng:NextNumber(-jitter, jitter), 0, rng:NextNumber(-jitter, jitter))
+		end
+		local len = (target - prev).Magnitude
+		local seg = part({
+			Size = Vector3.new(width, width, len),
+			CFrame = CFrame.lookAt((prev + target) / 2, target),
+			Color = color,
+		})
+		tween(seg, time, { Transparency = 1, Size = Vector3.new(0.05, 0.05, len) })
+		Debris:AddItem(seg, time + 0.1)
+		prev = target
+	end
+end
+
+-- Spikes erupting from the ground in a circle.
+local function spikes(position: Vector3, count: number, radius: number, height: number, color: Color3, material: Enum.Material, life: number)
+	local rng = Random.new()
+	for i = 1, count do
+		local ang = (i / count) * math.pi * 2 + rng:NextNumber(-0.2, 0.2)
+		local dist = radius * rng:NextNumber(0.3, 1)
+		local h = height * rng:NextNumber(0.5, 1.2)
+		local base = position + Vector3.new(math.cos(ang) * dist, 0, math.sin(ang) * dist)
+		local tilt = CFrame.Angles(rng:NextNumber(-0.35, 0.35), ang, rng:NextNumber(-0.35, 0.35))
+		local s = part({
+			Size = Vector3.new(h * 0.25, 0.1, h * 0.25),
+			CFrame = CFrame.new(base) * tilt,
+			Color = color,
+			Material = material,
+			Transparency = 0.1,
+		})
+		local up = CFrame.new(base) * tilt * CFrame.new(0, h / 2, 0)
+		tween(s, 0.25, { Size = Vector3.new(h * 0.25, h, h * 0.25), CFrame = up }, Enum.EasingStyle.Back)
+		task.delay(life, function()
+			if s.Parent then
+				tween(s, 0.6, { Transparency = 1, Size = Vector3.new(0.1, h, 0.1) })
+			end
+		end)
+		Debris:AddItem(s, life + 0.7)
+	end
+end
+
+-- A spinning rune circle on the ground.
+local function magicCircle(position: Vector3, color: Color3, radius: number, life: number)
+	local center = part({ Transparency = 1, Size = Vector3.one, CFrame = CFrame.new(position + Vector3.new(0, 0.3, 0)) })
+	local pieces = {}
+	local runeCount = 16
+	for i = 1, runeCount do
+		local ang = (i / runeCount) * math.pi * 2
+		local rune = part({
+			Size = Vector3.new(radius * 0.32, 0.2, 1.2),
+			Color = color,
+			Transparency = 0.05,
+		})
+		table.insert(pieces, { p = rune, ang = ang, r = radius })
+		local inner = part({
+			Size = Vector3.new(1.6, 0.2, 1.6),
+			Color = Color3.new(1, 1, 1),
+			Transparency = 0.2,
+		})
+		table.insert(pieces, { p = inner, ang = ang + 0.2, r = radius * 0.55 })
+	end
+	local start = os.clock()
+	local conn: RBXScriptConnection
+	conn = RunService.Heartbeat:Connect(function()
+		local t = os.clock() - start
+		if t > life then
+			conn:Disconnect()
+			for _, piece in pieces do
+				tween(piece.p, 0.5, { Transparency = 1 })
+				Debris:AddItem(piece.p, 0.6)
+			end
+			center:Destroy()
+			return
+		end
+		local grow = math.min(t / 0.35, 1)
+		for idx, piece in pieces do
+			local dirSign = if idx % 2 == 0 then -1 else 1
+			local a = piece.ang + t * 1.6 * dirSign
+			local r = piece.r * grow
+			piece.p.CFrame = CFrame.new(position + Vector3.new(math.cos(a) * r, 0.3 + math.sin(t * 4 + idx) * 0.2, math.sin(a) * r))
+				* CFrame.Angles(0, -a, 0)
+		end
+	end)
+end
+
+---------------------------------------------------------------- camera shake (client)
+
+local shakeStrength = 0
+local shakeUntil = 0
+local shakeBound = false
+
+function Effects.shake(strength: number, duration: number?)
+	if not RunService:IsClient() or strength <= 0 then
+		return
+	end
+	shakeStrength = math.max(shakeStrength, strength)
+	shakeUntil = math.max(shakeUntil, os.clock() + (duration or 0.6))
+	if not shakeBound then
+		shakeBound = true
+		RunService:BindToRenderStep("GolfShake", Enum.RenderPriority.Camera.Value + 2, function()
+			local now = os.clock()
+			if now > shakeUntil then
+				shakeStrength = 0
+				return
+			end
+			local k = shakeStrength * ((shakeUntil - now) / 0.6)
+			local cam = workspace.CurrentCamera
+			cam.CFrame *= CFrame.Angles(
+				math.rad((math.random() - 0.5) * k * 2),
+				math.rad((math.random() - 0.5) * k * 2),
+				0
+			) + Vector3.new((math.random() - 0.5) * k, (math.random() - 0.5) * k, 0)
+		end)
+	end
+end
+
+---------------------------------------------------------------- club head (server)
+
+function Effects.decorateClubHead(head: BasePart, rarityId: string)
+	local r = Rarities.get(rarityId)
+	local a0 = Instance.new("Attachment")
+	a0.Name = "TrailTop"
+	a0.Position = Vector3.new(0, 0.35, 0)
+	a0.Parent = head
+	local a1 = Instance.new("Attachment")
+	a1.Name = "TrailBottom"
+	a1.Position = Vector3.new(0, -0.35, 0)
+	a1.Parent = head
+
+	local trail = Instance.new("Trail")
+	trail.Attachment0 = a0
+	trail.Attachment1 = a1
+	trail.Lifetime = 0.25 + r.order * 0.05
+	trail.Color = Rarities.sequence(rarityId)
+	trail.Transparency = NumberSequence.new(0.2, 1)
+	trail.LightEmission = if r.order >= 3 then 1 else 0
+	trail.FaceCamera = true
+	trail.Parent = head
+
+	if r.glow > 0 then
+		local light = Instance.new("PointLight")
+		light.Color = r.color
+		light.Range = 4 + r.glow * 2
+		light.Brightness = 0.5 + r.glow * 0.4
+		light.Parent = head
+	end
+
+	local center = Instance.new("Attachment")
+	center.Name = "FX"
+	center.Parent = head
+
+	if rarityId == "Uncommon" then
+		emitter(center, { Color = ColorSequence.new(r.color), Size = ns(0.15, 0), Rate = 6, Speed = NumberRange.new(0.5, 1), LightEmission = 0.3 })
+	elseif rarityId == "Rare" then
+		emitter(center, { Color = ColorSequence.new(r.secondary, r.color), Size = ns(0.2, 0), Rate = 12, Speed = NumberRange.new(0.3, 1), Acceleration = Vector3.new(0, -2, 0) })
+	elseif rarityId == "Epic" then
+		emitter(center, { Color = ColorSequence.new(r.color, r.secondary), Size = ns(0.3, 0), Rate = 18, Speed = NumberRange.new(0.5, 1.5), RotSpeed = NumberRange.new(-180, 180) })
+	elseif rarityId == "Legendary" then
+		emitter(center, { Color = ColorSequence.new(r.color, r.secondary), Size = ns(0.35, 0), Rate = 25, Speed = NumberRange.new(1, 3) })
+		emitter(center, { Color = ColorSequence.new(Color3.new(1, 1, 0.7)), Size = ns(0.1, 0), Rate = 40, Lifetime = NumberRange.new(0.08, 0.15), Speed = NumberRange.new(6, 10) })
+	elseif rarityId == "Mythic" then
+		emitter(center, {
+			Texture = TEX.fire,
+			Color = ColorSequence.new(r.secondary, r.color),
+			Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.6), NumberSequenceKeypoint.new(1, 0) }),
+			Rate = 30,
+			Speed = NumberRange.new(1, 2),
+			Acceleration = Vector3.new(0, 4, 0),
+			SpreadAngle = Vector2.new(25, 25),
+		})
+	elseif rarityId == "Divine" then
+		emitter(center, { Color = Rarities.Rainbow, Size = ns(0.4, 0), Rate = 35, Speed = NumberRange.new(0.5, 2), RotSpeed = NumberRange.new(-90, 90) })
+		emitter(center, { Texture = TEX.shock, Color = ColorSequence.new(Color3.new(1, 1, 1)), Size = NumberSequence.new(0.2, 2), Transparency = ns(0.6, 1), Rate = 3, Speed = NumberRange.new(0), Lifetime = NumberRange.new(0.6) })
+	end
+end
+
+---------------------------------------------------------------- ball (client)
+
+function Effects.decorateBall(ball: BasePart, rarityId: string)
+	local r = Rarities.get(rarityId)
+	if r.order >= 3 then
+		ball.Material = Enum.Material.Neon
+		ball.Color = r.color
+	end
+	local a0 = Instance.new("Attachment")
+	a0.Position = Vector3.new(0, 0.5, 0)
+	a0.Parent = ball
+	local a1 = Instance.new("Attachment")
+	a1.Position = Vector3.new(0, -0.5, 0)
+	a1.Parent = ball
+	local trail = Instance.new("Trail")
+	trail.Attachment0 = a0
+	trail.Attachment1 = a1
+	trail.Lifetime = 0.4 + r.order * 0.15
+	trail.WidthScale = NumberSequence.new(1 + r.order * 0.4, 0)
+	trail.Color = Rarities.sequence(rarityId)
+	trail.Transparency = NumberSequence.new(if r.order == 1 then 0.5 else 0.1, 1)
+	trail.LightEmission = if r.order >= 2 then 1 else 0
+	trail.FaceCamera = true
+	trail.Parent = ball
+
+	if r.glow > 0 then
+		local light = Instance.new("PointLight")
+		light.Color = r.color
+		light.Range = 6 + r.glow * 3
+		light.Brightness = 1 + r.glow * 0.5
+		light.Parent = ball
+	end
+
+	local c = Instance.new("Attachment")
+	c.Parent = ball
+	if rarityId == "Uncommon" then
+		emitter(c, { Color = ColorSequence.new(r.color, r.secondary), Size = ns(0.5, 0.1), Rate = 25, LightEmission = 0.2, RotSpeed = NumberRange.new(-200, 200), Acceleration = Vector3.new(0, -6, 0) })
+	elseif rarityId == "Rare" then
+		emitter(c, { Color = ColorSequence.new(r.secondary, r.color), Size = ns(0.6, 0), Rate = 40, Speed = NumberRange.new(1, 3) })
+		emitter(c, { Texture = TEX.smoke, Color = ColorSequence.new(Color3.fromRGB(220, 240, 255)), Size = NumberSequence.new(1, 3), Transparency = ns(0.6, 1), Rate = 15, LightEmission = 0.3 })
+	elseif rarityId == "Epic" then
+		emitter(c, { Color = ColorSequence.new(r.color, r.secondary), Size = ns(0.8, 0), Rate = 60, Speed = NumberRange.new(2, 5), RotSpeed = NumberRange.new(-300, 300) })
+	elseif rarityId == "Legendary" then
+		emitter(c, { Color = ColorSequence.new(r.color, r.secondary), Size = ns(1, 0), Rate = 70, Speed = NumberRange.new(2, 6) })
+		emitter(c, { Color = ColorSequence.new(Color3.new(1, 1, 0.8)), Size = ns(0.2, 0), Rate = 80, Lifetime = NumberRange.new(0.1, 0.2), Speed = NumberRange.new(15, 25) })
+	elseif rarityId == "Mythic" then
+		emitter(c, {
+			Texture = TEX.fire,
+			Color = ColorSequence.new(r.secondary, r.color),
+			Size = NumberSequence.new(3, 0.5),
+			Rate = 90,
+			Speed = NumberRange.new(0.5, 2),
+			Lifetime = NumberRange.new(0.4, 0.8),
+		})
+		emitter(c, { Texture = TEX.smoke, Color = ColorSequence.new(Color3.fromRGB(60, 40, 40)), Size = NumberSequence.new(2, 6), Transparency = ns(0.4, 1), Rate = 25, LightEmission = 0, Lifetime = NumberRange.new(1, 1.6) })
+	elseif rarityId == "Divine" then
+		emitter(c, { Color = Rarities.Rainbow, Size = ns(1.4, 0), Rate = 120, Speed = NumberRange.new(2, 8), RotSpeed = NumberRange.new(-200, 200) })
+		emitter(c, { Texture = TEX.shock, Color = ColorSequence.new(Color3.new(1, 1, 1)), Size = NumberSequence.new(1, 6), Transparency = ns(0.5, 1), Rate = 10, Speed = NumberRange.new(0), Lifetime = NumberRange.new(0.5) })
+	end
+end
+
+---------------------------------------------------------------- swing (client)
+
+function Effects.playSwing(position: Vector3, rarityId: string)
+	local r = Rarities.get(rarityId)
+	burst(position, 10 + r.order * 8, {
+		Color = Rarities.sequence(rarityId),
+		Size = ns(0.3 + r.order * 0.1, 0),
+		Speed = NumberRange.new(8, 14 + r.order * 3),
+		Lifetime = NumberRange.new(0.3, 0.6),
+		Drag = 4,
+	}, 2)
+	ring(position, r.color, 1, 8 + r.order * 3, 0.35, 0.2)
+	if r.order >= 5 then
+		flashLight(position, r.color, 20, 4, 0.3)
+	end
+end
+
+---------------------------------------------------------------- feeding (client)
+
+function Effects.playFeed(position: Vector3)
+	burst(position + Vector3.new(0, 4, 0), 14, {
+		Color = ColorSequence.new(Color3.fromRGB(255, 90, 140), Color3.fromRGB(255, 180, 200)),
+		Size = ns(1.1, 0),
+		Speed = NumberRange.new(4, 8),
+		Acceleration = Vector3.new(0, 5, 0),
+		Lifetime = NumberRange.new(0.8, 1.4),
+		SpreadAngle = Vector2.new(60, 60),
+	}, 3)
+	ring(position + Vector3.new(0, 0.3, 0), Color3.fromRGB(255, 120, 170), 2, 18, 0.5, 0.25)
+end
+
+---------------------------------------------------------------- landings (client)
+
+local LANDINGS: { [string]: (Vector3, Rarities.Rarity) -> () } = {}
+
+LANDINGS.Common = function(p, r)
+	burst(p, 14, { Texture = TEX.smoke, Color = ColorSequence.new(r.secondary), Size = NumberSequence.new(2, 5), Transparency = ns(0.3, 1), LightEmission = 0, Speed = NumberRange.new(4, 8), SpreadAngle = Vector2.new(80, 80), Drag = 3 })
+	ring(p + Vector3.new(0, 0.2, 0), Color3.fromRGB(230, 220, 200), 2, 14, 0.5)
+end
+
+LANDINGS.Uncommon = function(p, r)
+	LANDINGS.Common(p, r)
+	burst(p, 40, { Color = ColorSequence.new(r.color, r.secondary), Size = ns(0.9, 0.2), LightEmission = 0.2, Speed = NumberRange.new(10, 22), Acceleration = Vector3.new(0, -15, 0), RotSpeed = NumberRange.new(-300, 300), SpreadAngle = Vector2.new(50, 50), Lifetime = NumberRange.new(1, 2) })
+	ring(p + Vector3.new(0, 0.3, 0), r.color, 2, 30, 0.6)
+end
+
+LANDINGS.Rare = function(p, r)
+	spikes(p, 12, 14, 14, Color3.fromRGB(170, 220, 255), Enum.Material.Ice, 2.5)
+	ring(p + Vector3.new(0, 0.3, 0), r.color, 4, 50, 0.7)
+	ring(p + Vector3.new(0, 0.5, 0), r.secondary, 2, 30, 0.9)
+	burst(p, 60, { Color = ColorSequence.new(r.secondary, r.color), Size = ns(1, 0), Speed = NumberRange.new(10, 30), Acceleration = Vector3.new(0, -10, 0), Lifetime = NumberRange.new(1, 2), SpreadAngle = Vector2.new(70, 70) })
+	burst(p, 20, { Texture = TEX.smoke, Color = ColorSequence.new(Color3.fromRGB(230, 245, 255)), Size = NumberSequence.new(4, 10), Transparency = ns(0.4, 1), LightEmission = 0.3, Speed = NumberRange.new(6, 12) })
+	flashLight(p, r.color, 40, 3, 1)
+end
+
+LANDINGS.Epic = function(p, r)
+	magicCircle(p, r.color, 22, 2.6)
+	pillar(p, r.secondary, 140, 12, 1.4)
+	sphere(p, r.color, 4, 40, 0.6)
+	ring(p + Vector3.new(0, 0.3, 0), r.secondary, 4, 80, 0.9)
+	burst(p, 90, { Color = ColorSequence.new(r.color, r.secondary), Size = ns(1.4, 0), Speed = NumberRange.new(15, 40), Lifetime = NumberRange.new(1, 2), RotSpeed = NumberRange.new(-300, 300), Drag = 2 })
+	flashLight(p, r.color, 60, 5, 1.4)
+end
+
+LANDINGS.Legendary = function(p, r)
+	local rng = Random.new()
+	for i = 1, 6 do
+		task.delay((i - 1) * 0.12, function()
+			local off = Vector3.new(rng:NextNumber(-18, 18), 0, rng:NextNumber(-18, 18))
+			local target = p + (if i == 1 then Vector3.zero else off)
+			lightning(target + Vector3.new(rng:NextNumber(-20, 20), 220, rng:NextNumber(-20, 20)), target, Color3.fromRGB(255, 250, 200), if i == 1 then 2.4 else 1.2, 0.45)
+			sphere(target, r.color, 2, 18, 0.4)
+			flashLight(target, Color3.fromRGB(255, 240, 160), 70, 8, 0.4)
+		end)
+	end
+	ring(p + Vector3.new(0, 0.3, 0), r.color, 4, 110, 1)
+	ring(p + Vector3.new(0, 0.6, 0), r.secondary, 2, 70, 0.7, 0.8)
+	burst(p, 120, { Color = ColorSequence.new(r.color, r.secondary), Size = ns(1.6, 0), Speed = NumberRange.new(20, 50), Lifetime = NumberRange.new(1, 2.2), Drag = 2 })
+	spikes(p, 10, 18, 10, r.color, Enum.Material.Neon, 1.6)
+end
+
+LANDINGS.Mythic = function(p, r)
+	sphere(p, Color3.fromRGB(255, 240, 200), 6, 70, 0.5)
+	sphere(p, r.color, 4, 55, 0.9)
+	burst(p, 60, { Texture = TEX.fire, Color = ColorSequence.new(r.secondary, r.color), Size = NumberSequence.new(10, 2), Speed = NumberRange.new(20, 45), Lifetime = NumberRange.new(0.8, 1.6), Drag = 2, SpreadAngle = Vector2.new(70, 70) })
+	burst(p, 30, { Texture = TEX.smoke, Color = ColorSequence.new(Color3.fromRGB(50, 30, 30)), Size = NumberSequence.new(10, 30), Transparency = ns(0.3, 1), LightEmission = 0, Speed = NumberRange.new(10, 25), Lifetime = NumberRange.new(2, 3.5), Acceleration = Vector3.new(0, 6, 0) }, 6)
+	pillar(p, r.secondary, 200, 22, 1.2)
+	ring(p + Vector3.new(0, 0.3, 0), r.color, 6, 160, 1.2, 1)
+	-- molten crater that cools down
+	local crater = part({
+		Shape = Enum.PartType.Cylinder,
+		Size = Vector3.new(0.6, 40, 40),
+		CFrame = CFrame.new(p + Vector3.new(0, 0.15, 0)) * CFrame.Angles(0, 0, math.rad(90)),
+		Color = Color3.fromRGB(255, 90, 10),
+	})
+	task.delay(1, function()
+		tween(crater, 3, { Color = Color3.fromRGB(40, 25, 20), Transparency = 1 })
+	end)
+	Debris:AddItem(crater, 4.2)
+	spikes(p, 14, 24, 16, Color3.fromRGB(60, 30, 20), Enum.Material.Basalt, 3)
+	flashLight(p, r.secondary, 90, 10, 2)
+end
+
+LANDINGS.Divine = function(p, r)
+	-- 1) implosion: everything gets sucked in
+	burst(p + Vector3.new(0, 6, 0), 3, { Texture = TEX.implode, Color = ColorSequence.new(Color3.new(1, 1, 1)), Size = NumberSequence.new(60, 2), Speed = NumberRange.new(0), Lifetime = NumberRange.new(0.5) })
+	sphere(p, Color3.fromRGB(20, 0, 40), 30, 2, 0.45, Enum.Material.Glass)
+	-- 2) heavenly beam + rainbow explosion
+	task.delay(0.45, function()
+		pillar(p, Color3.new(1, 1, 1), 600, 30, 1.8)
+		pillar(p, r.secondary, 600, 50, 1.2)
+		sphere(p, Color3.new(1, 1, 1), 8, 120, 0.8)
+		local colors = { Color3.fromRGB(255, 80, 80), Color3.fromRGB(255, 200, 60), Color3.fromRGB(90, 255, 110), Color3.fromRGB(70, 200, 255), Color3.fromRGB(170, 90, 255) }
+		for i, col in colors do
+			task.delay(i * 0.08, function()
+				ring(p + Vector3.new(0, 0.3 + i * 0.2, 0), col, 6, 220 - i * 20, 1.3, 1)
+			end)
+		end
+		burst(p, 200, { Color = Rarities.Rainbow, Size = ns(2.4, 0), Speed = NumberRange.new(30, 80), Lifetime = NumberRange.new(1.5, 3), Drag = 2, RotSpeed = NumberRange.new(-300, 300) }, 5)
+		burst(p + Vector3.new(0, 30, 0), 80, { Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(255, 240, 180)), Size = ns(1.5, 0), Speed = NumberRange.new(2, 6), Acceleration = Vector3.new(0, -3, 0), Lifetime = NumberRange.new(3, 5), SpreadAngle = Vector2.new(180, 180) }, 6)
+		magicCircle(p, Color3.fromRGB(255, 240, 180), 40, 3.5)
+		spikes(p, 16, 30, 26, Color3.fromRGB(200, 255, 255), Enum.Material.Glass, 3.5)
+		flashLight(p, Color3.new(1, 1, 1), 120, 15, 2.5)
+		Effects.shake(r.shake, 1)
+		-- brief screen flash for the local player
+		if RunService:IsClient() then
+			local Lighting = game:GetService("Lighting")
+			local cc = Instance.new("ColorCorrectionEffect")
+			cc.Brightness = 0.6
+			cc.TintColor = Color3.fromRGB(255, 250, 230)
+			cc.Parent = Lighting
+			tween(cc, 0.9, { Brightness = 0 })
+			Debris:AddItem(cc, 1)
+		end
+	end)
+end
+
+function Effects.playLanding(position: Vector3, rarityId: string, isLocal: boolean?)
+	local r = Rarities.get(rarityId)
+	local fn = LANDINGS[r.id] or LANDINGS.Common
+	fn(position, r)
+	if isLocal ~= false and r.id ~= "Divine" then
+		Effects.shake(r.shake, 0.6)
+	end
+end
+
+return Effects
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="19">
+        <Properties>
+          <string name="Name">Rarities</string>
+          <string name="Source"><![CDATA[--!strict
+-- Rarity definitions. Every club belongs to a rarity, and the rarity decides
+-- which swing / ball-flight / landing effect set is used.
+
+export type Rarity = {
+	id: string,
+	name: string,
+	order: number,
+	color: Color3,
+	secondary: Color3,
+	glow: number, -- light brightness used on club head and ball
+	shake: number, -- camera shake strength on landing
+}
+
+local Rarities: { [string]: Rarity } = {
+	Common = {
+		id = "Common",
+		name = "Common",
+		order = 1,
+		color = Color3.fromRGB(200, 200, 200),
+		secondary = Color3.fromRGB(140, 120, 100),
+		glow = 0,
+		shake = 0,
+	},
+	Uncommon = {
+		id = "Uncommon",
+		name = "Uncommon",
+		order = 2,
+		color = Color3.fromRGB(85, 220, 90),
+		secondary = Color3.fromRGB(30, 140, 40),
+		glow = 1,
+		shake = 0.15,
+	},
+	Rare = {
+		id = "Rare",
+		name = "Rare",
+		order = 3,
+		color = Color3.fromRGB(70, 170, 255),
+		secondary = Color3.fromRGB(200, 240, 255),
+		glow = 2,
+		shake = 0.3,
+	},
+	Epic = {
+		id = "Epic",
+		name = "Epic",
+		order = 4,
+		color = Color3.fromRGB(170, 80, 255),
+		secondary = Color3.fromRGB(255, 120, 255),
+		glow = 3,
+		shake = 0.5,
+	},
+	Legendary = {
+		id = "Legendary",
+		name = "Legendary",
+		order = 5,
+		color = Color3.fromRGB(255, 200, 40),
+		secondary = Color3.fromRGB(255, 255, 180),
+		glow = 4,
+		shake = 0.8,
+	},
+	Mythic = {
+		id = "Mythic",
+		name = "Mythic",
+		order = 6,
+		color = Color3.fromRGB(255, 50, 40),
+		secondary = Color3.fromRGB(255, 150, 30),
+		glow = 5,
+		shake = 1.2,
+	},
+	Divine = {
+		id = "Divine",
+		name = "Divine",
+		order = 7,
+		color = Color3.fromRGB(255, 255, 255),
+		secondary = Color3.fromRGB(120, 255, 255),
+		glow = 6,
+		shake = 1.6,
+	},
+}
+
+-- Rainbow sequence used by the Divine rarity.
+local RAINBOW = ColorSequence.new({
+	ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 80, 80)),
+	ColorSequenceKeypoint.new(0.2, Color3.fromRGB(255, 200, 60)),
+	ColorSequenceKeypoint.new(0.4, Color3.fromRGB(90, 255, 110)),
+	ColorSequenceKeypoint.new(0.6, Color3.fromRGB(70, 200, 255)),
+	ColorSequenceKeypoint.new(0.8, Color3.fromRGB(170, 90, 255)),
+	ColorSequenceKeypoint.new(1, Color3.fromRGB(255, 120, 220)),
+})
+
+local module = {}
+module.List = Rarities
+module.Rainbow = RAINBOW
+
+function module.get(id: string): Rarity
+	return Rarities[id] or Rarities.Common
+end
+
+function module.sequence(id: string): ColorSequence
+	if id == "Divine" then
+		return RAINBOW
+	end
+	local r = module.get(id)
+	return ColorSequence.new(r.color, r.secondary)
+end
+
+return module
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="20">
+        <Properties>
+          <string name="Name">Trajectory</string>
+          <string name="Source"><![CDATA[--!strict
+-- Shared ball-flight math so the server (timing) and clients (visuals) agree.
+
+local Trajectory = {}
+
+export type Flight = {
+	start: Vector3,
+	carry: Vector3, -- where the ball first touches down
+	rest: Vector3, -- where it stops after bouncing
+	apex: number,
+	flightTime: number,
+	bounceTime: number,
+}
+
+function Trajectory.build(start: Vector3, rest: Vector3, loft: number): Flight
+	local delta = rest - start
+	local flat = Vector3.new(delta.X, 0, delta.Z)
+	local dist = flat.Magnitude
+	local dir = if dist > 0 then flat.Unit else Vector3.new(0, 0, -1)
+	local roll = math.min(dist * 0.06, 120)
+	local carry = rest - dir * roll
+	local apex = math.clamp(dist * loft, 12, 1400)
+	local flightTime = math.clamp(1.2 + math.sqrt(dist) * 0.05, 1.3, 6.5)
+	return {
+		start = start,
+		carry = carry,
+		rest = rest,
+		apex = apex,
+		flightTime = flightTime,
+		bounceTime = math.clamp(roll / 60, 0.35, 1.1),
+	}
+end
+
+-- Total time until the ball comes to rest.
+function Trajectory.totalTime(f: Flight): number
+	return f.flightTime + f.bounceTime
+end
+
+-- Position at absolute time t (seconds since launch).
+function Trajectory.positionAt(f: Flight, t: number): Vector3
+	if t <= f.flightTime then
+		local a = t / f.flightTime
+		local p = f.start:Lerp(f.carry, a)
+		return p + Vector3.new(0, 4 * f.apex * a * (1 - a), 0)
+	end
+	local b = math.clamp((t - f.flightTime) / f.bounceTime, 0, 1)
+	local p = f.carry:Lerp(f.rest, 1 - (1 - b) ^ 2)
+	-- two shrinking hops
+	local hop: number
+	if b < 0.6 then
+		local k = b / 0.6
+		hop = 4 * (f.apex * 0.06) * k * (1 - k)
+	else
+		local k = (b - 0.6) / 0.4
+		hop = 4 * (f.apex * 0.02) * k * (1 - k)
+	end
+	return p + Vector3.new(0, hop, 0)
+end
+
+return Trajectory
+]]></string>
+        </Properties>
+      </Item>
+    </Item>
+  </Item>
+  <Item class="ServerScriptService" referent="21">
+    <Properties>
+      <string name="Name">ServerScriptService</string>
+    </Properties>
+    <Item class="Folder" referent="22">
+      <Properties>
+        <string name="Name">Server</string>
+      </Properties>
+      <Item class="ModuleScript" referent="23">
+        <Properties>
+          <string name="Name">AnimalService</string>
+          <string name="Source"><![CDATA[--!strict
+-- Spawns cute procedural animals in every zone, makes them wander, and
+-- finds which animal a ball landed next to so it can be "fed".
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
+
+local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+
+export type Animal = {
+	model: Model,
+	root: BasePart,
+	species: Config.Species,
+	zone: Config.Zone,
+	home: Vector3,
+	radius: number,
+	fullUntil: number,
+	tween: Tween?,
+}
+
+local AnimalService = {}
+local animals: { Animal } = {}
+local rng = Random.new()
+
+local function weld(root: BasePart, p: BasePart)
+	local w = Instance.new("WeldConstraint")
+	w.Part0 = root
+	w.Part1 = p
+	w.Parent = p
+end
+
+local function newPart(model: Model, root: BasePart?, props: { [string]: any }, cf: CFrame): Part
+	local p = Instance.new("Part")
+	p.TopSurface = Enum.SurfaceType.Smooth
+	p.BottomSurface = Enum.SurfaceType.Smooth
+	p.Material = Enum.Material.SmoothPlastic
+	p.CanCollide = false
+	p.CanQuery = false
+	p.CanTouch = false
+	for k, v in props do
+		(p :: any)[k] = v
+	end
+	p.CFrame = cf
+	if root then
+		p.Anchored = false
+		p.Massless = true
+		weld(root, p)
+	else
+		p.Anchored = true
+	end
+	p.Parent = model
+	return p
+end
+
+-- Builds an animal at the origin facing -Z; returns model + root.
+local function buildCreature(species: Config.Species): (Model, BasePart, number)
+	local model = Instance.new("Model")
+	model.Name = species.id
+	local s = species.scale
+	local accentMat = if species.glow then Enum.Material.Neon else Enum.Material.SmoothPlastic
+
+	local legLen = (if species.biped then 1.2 else 1.4) * s
+	local bodySize = if species.biped then Vector3.new(1.8, 2.2, 1.6) * s else Vector3.new(2, 1.6, 3.2) * s
+	local bodyY = legLen + bodySize.Y / 2
+
+	local root = newPart(model, nil, { Name = "Root", Size = bodySize, Color = species.body, Material = if species.id == "Sheep" then Enum.Material.Fabric else Enum.Material.SmoothPlastic }, CFrame.new(0, bodyY, 0))
+	model.PrimaryPart = root
+
+	-- legs
+	local legPos: { Vector3 }
+	if species.biped then
+		legPos = { Vector3.new(-0.45 * s, 0, 0), Vector3.new(0.45 * s, 0, 0) }
+	else
+		legPos = {
+			Vector3.new(-0.65 * s, 0, -1.1 * s),
+			Vector3.new(0.65 * s, 0, -1.1 * s),
+			Vector3.new(-0.65 * s, 0, 1.1 * s),
+			Vector3.new(0.65 * s, 0, 1.1 * s),
+		}
+	end
+	local legColor = if species.biped then species.accent else species.body:Lerp(Color3.new(0, 0, 0), 0.25)
+	for _, lp in legPos do
+		newPart(model, root, { Size = Vector3.new(0.45 * s, legLen, 0.45 * s), Color = legColor }, CFrame.new(lp + Vector3.new(0, legLen / 2, 0)))
+	end
+
+	-- neck + head
+	local headSize = 1.2 * s
+	local neckBase = if species.biped
+		then Vector3.new(0, bodyY + bodySize.Y / 2, 0)
+		else Vector3.new(0, bodyY + bodySize.Y * 0.3, -bodySize.Z / 2)
+	local headPos = neckBase + Vector3.new(0, headSize / 2 + species.neck * s, if species.biped then 0 else -headSize * 0.3)
+	if species.neck > 0 then
+		local nl = species.neck * s
+		newPart(model, root, { Size = Vector3.new(0.55 * s, nl + 0.4 * s, 0.55 * s), Color = species.body }, CFrame.new(neckBase + Vector3.new(0, nl / 2, -0.1 * s)))
+	end
+	newPart(model, root, { Name = "Head", Size = Vector3.one * headSize, Color = species.body }, CFrame.new(headPos))
+
+	-- eyes
+	for _, x in { -0.28, 0.28 } do
+		newPart(model, root, { Shape = Enum.PartType.Ball, Size = Vector3.one * 0.32 * s, Color = Color3.new(1, 1, 1) }, CFrame.new(headPos + Vector3.new(x * s, 0.15 * s, -headSize / 2)))
+		newPart(model, root, { Shape = Enum.PartType.Ball, Size = Vector3.one * 0.18 * s, Color = Color3.new(0.05, 0.05, 0.05) }, CFrame.new(headPos + Vector3.new(x * s, 0.15 * s, -headSize / 2 - 0.1 * s)))
+	end
+	-- snout / beak
+	newPart(model, root, { Size = Vector3.new(0.6, 0.4, 0.5) * s, Color = species.accent, Material = accentMat }, CFrame.new(headPos + Vector3.new(0, -0.2 * s, -headSize / 2 - 0.2 * s)))
+	-- ears
+	for _, x in { -0.4, 0.4 } do
+		newPart(model, root, { Size = Vector3.new(0.25, 0.45, 0.15) * s, Color = species.accent, Material = accentMat }, CFrame.new(headPos + Vector3.new(x * s, headSize / 2 + 0.15 * s, 0)) * CFrame.Angles(0, 0, math.rad(x * 50)))
+	end
+	-- tail
+	newPart(model, root, { Size = Vector3.new(0.3, 0.3, 0.9) * s, Color = species.accent, Material = accentMat }, CFrame.new(0, bodyY + bodySize.Y * 0.25, bodySize.Z / 2 + 0.3 * s) * CFrame.Angles(math.rad(-30), 0, 0))
+	-- spots / stripes / wings
+	if species.biped then
+		for _, side in { -1, 1 } do
+			newPart(model, root, { Size = Vector3.new(0.25, bodySize.Y * 0.75, bodySize.Z * 0.8), Color = species.accent, Material = accentMat }, CFrame.new(side * (bodySize.X / 2 + 0.1 * s), bodyY, 0) * CFrame.Angles(0, 0, math.rad(side * 12)))
+		end
+	else
+		for i = 1, 3 do
+			newPart(model, root, { Size = Vector3.new(bodySize.X + 0.05, bodySize.Y * 0.5, 0.35 * s), Color = species.accent, Material = accentMat }, CFrame.new(0, bodyY + 0.1 * s, (i - 2) * 0.9 * s))
+		end
+	end
+
+	if species.glow then
+		local light = Instance.new("PointLight")
+		light.Color = species.accent
+		light.Range = 10 * s
+		light.Brightness = 1.5
+		light.Parent = root
+	end
+
+	-- name tag
+	local gui = Instance.new("BillboardGui")
+	gui.Size = UDim2.fromOffset(140, 36)
+	gui.StudsOffsetWorldSpace = Vector3.new(0, headPos.Y - bodyY + headSize + 2, 0)
+	gui.MaxDistance = 220
+	gui.LightInfluence = 0
+	local label = Instance.new("TextLabel")
+	label.Size = UDim2.fromScale(1, 1)
+	label.BackgroundTransparency = 1
+	label.TextScaled = true
+	label.Font = Enum.Font.FredokaOne
+	label.TextColor3 = Color3.new(1, 1, 1)
+	label.TextStrokeTransparency = 0
+	label.Text = string.format("%s  🪙%s", species.name, Config.format(species.reward))
+	label.Parent = gui
+	gui.Parent = root
+
+	return model, root, bodyY
+end
+
+local function randomPointInZone(zone: Config.Zone): Vector3
+	local margin = math.min(60, (zone.endDist - zone.startDist) * 0.1)
+	local d = rng:NextNumber(zone.startDist + margin, zone.endDist - margin)
+	local lateral = rng:NextNumber(-130, 130)
+	return Config.fairwayPoint(math.max(d, 80), lateral)
+end
+
+local function wander(animal: Animal)
+	if not animal.model.Parent then
+		return
+	end
+	local current = animal.root.Position
+	local ground = Vector3.new(current.X, 0, current.Z)
+	local target = animal.home + Vector3.new(rng:NextNumber(-1, 1), 0, rng:NextNumber(-1, 1)) * animal.radius
+	local flatTarget = Vector3.new(target.X, 0, target.Z)
+	local dist = (flatTarget - ground).Magnitude
+	if dist < 2 then
+		return
+	end
+	local speed = 5 + animal.species.scale * 1.5
+	local height = current.Y
+	local goal = CFrame.lookAt(Vector3.new(target.X, height, target.Z), Vector3.new(target.X, height, target.Z) + (flatTarget - ground).Unit)
+	-- turn first, then walk
+	animal.root.CFrame = CFrame.lookAt(current, current + (flatTarget - ground).Unit)
+	local t = TweenService:Create(animal.root, TweenInfo.new(dist / speed, Enum.EasingStyle.Linear), { CFrame = goal })
+	animal.tween = t
+	t:Play()
+end
+
+function AnimalService.start()
+	local folder = Instance.new("Folder")
+	folder.Name = "Animals"
+	folder.Parent = workspace
+
+	for _, zone in Config.ZONES do
+		for i = 1, zone.animalCount do
+			local speciesId = zone.species[((i - 1) % #zone.species) + 1]
+			local species = Config.SPECIES[speciesId]
+			local model, root, bodyY = buildCreature(species)
+			local home = randomPointInZone(zone)
+			model:PivotTo(CFrame.new(home) * CFrame.Angles(0, rng:NextNumber(0, math.pi * 2), 0))
+			root.CFrame = CFrame.new(home + Vector3.new(0, bodyY, 0)) * root.CFrame.Rotation
+			model.Parent = folder
+			local animal: Animal = {
+				model = model,
+				root = root,
+				species = species,
+				zone = zone,
+				home = home,
+				radius = 35,
+				fullUntil = 0,
+				tween = nil,
+			}
+			table.insert(animals, animal)
+		end
+	end
+
+	task.spawn(function()
+		while true do
+			for _, animal in animals do
+				if rng:NextNumber() < 0.35 and os.clock() > animal.fullUntil then
+					local t = animal.tween
+					if not t or t.PlaybackState ~= Enum.PlaybackState.Playing then
+						wander(animal)
+					end
+				end
+			end
+			task.wait(2)
+		end
+	end)
+end
+
+-- Nearest hungry animal within radius of a landing position.
+function AnimalService.findNear(position: Vector3, radius: number): Animal?
+	local best: Animal? = nil
+	local bestDist = math.huge
+	local now = os.clock()
+	for _, animal in animals do
+		if now >= animal.fullUntil then
+			local p = animal.root.Position
+			local d = (Vector3.new(p.X, 0, p.Z) - Vector3.new(position.X, 0, position.Z)).Magnitude - animal.species.scale * 1.5
+			if d <= radius and d < bestDist then
+				best = animal
+				bestDist = d
+			end
+		end
+	end
+	return best
+end
+
+-- Animal hops happily and is "full" for a while.
+function AnimalService.feed(animal: Animal, target: Vector3)
+	animal.fullUntil = os.clock() + 6
+	if animal.tween then
+		animal.tween:Cancel()
+	end
+	local start = animal.root.CFrame
+	local p = start.Position
+	local face = Vector3.new(target.X - p.X, 0, target.Z - p.Z)
+	local facing = if face.Magnitude > 0.1 then CFrame.lookAt(p, p + face.Unit) else start
+	animal.root.CFrame = facing
+	local hop = TweenService:Create(animal.root, TweenInfo.new(0.22, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, 3, true), { CFrame = facing + Vector3.new(0, 3 * animal.species.scale, 0) })
+	animal.tween = hop
+	hop:Play()
+end
+
+return AnimalService
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="24">
+        <Properties>
+          <string name="Name">ClubFactory</string>
+          <string name="Source"><![CDATA[--!strict
+-- Builds golf club Tools. Each rarity gets a different procedural head design
+-- plus the rarity effects. If ReplicatedStorage.ClubMeshes.<clubId> exists
+-- (a MeshPart imported from the Blender files in /assets), it is used as the
+-- visual instead of the procedural head.
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Clubs = require(Shared:WaitForChild("Clubs"))
+local Rarities = require(Shared:WaitForChild("Rarities"))
+local Effects = require(Shared:WaitForChild("Effects"))
+
+local ClubFactory = {}
+
+-- Club is built along the Handle's -Z axis (that is "down" when held),
+-- with the head pointing along the Handle's +Y (forward).
+local SHAFT_LENGTH = 3.2
+
+local function weldPart(handle: BasePart, props: { [string]: any }, cf: CFrame): Part
+	local p = Instance.new("Part")
+	p.CanCollide = false
+	p.CanQuery = false
+	p.CanTouch = false
+	p.Massless = true
+	p.Anchored = false
+	p.CastShadow = false
+	p.TopSurface = Enum.SurfaceType.Smooth
+	p.BottomSurface = Enum.SurfaceType.Smooth
+	for k, v in props do
+		(p :: any)[k] = v
+	end
+	p.CFrame = handle.CFrame * cf
+	local w = Instance.new("WeldConstraint")
+	w.Part0 = handle
+	w.Part1 = p
+	w.Parent = p
+	p.Parent = handle.Parent
+	return p
+end
+
+local function sphereMesh(p: BasePart, scale: Vector3?)
+	local m = Instance.new("SpecialMesh")
+	m.MeshType = Enum.MeshType.Sphere
+	if scale then
+		m.Scale = scale
+	end
+	m.Parent = p
+end
+
+local DECOR: { [string]: (BasePart, Part, Rarities.Rarity) -> () } = {}
+
+DECOR.Uncommon = function(handle, _head, r)
+	-- leafy wrap around the head
+	for i = 1, 4 do
+		local ang = i * math.pi / 2
+		weldPart(handle, {
+			Size = Vector3.new(0.15, 0.5, 0.3),
+			Color = r.color,
+			Material = Enum.Material.Grass,
+		}, CFrame.new(0, 0.35, -SHAFT_LENGTH - 0.2) * CFrame.Angles(0, 0, ang) * CFrame.new(0.4, 0, 0))
+	end
+end
+
+DECOR.Rare = function(handle, _head, r)
+	-- ice crystals sticking out of the back of the head
+	for i = -1, 1 do
+		weldPart(handle, {
+			Size = Vector3.new(0.18, 0.18, 0.8 + math.abs(i) * -0.2),
+			Color = r.secondary,
+			Material = Enum.Material.Ice,
+			Transparency = 0.15,
+		}, CFrame.new(i * 0.25, -0.2, -SHAFT_LENGTH - 0.1) * CFrame.Angles(math.rad(-35), math.rad(i * 25), 0))
+	end
+end
+
+DECOR.Epic = function(handle, _head, r)
+	-- floating rune ring
+	for i = 1, 6 do
+		local ang = i / 6 * math.pi * 2
+		weldPart(handle, {
+			Size = Vector3.new(0.12, 0.25, 0.12),
+			Color = r.secondary,
+			Material = Enum.Material.Neon,
+		}, CFrame.new(math.cos(ang) * 0.8, 0.35 + math.sin(ang) * 0.8, -SHAFT_LENGTH - 0.1))
+	end
+end
+
+DECOR.Legendary = function(handle, _head, r)
+	-- golden wings
+	for _, side in { -1, 1 } do
+		for j = 0, 2 do
+			weldPart(handle, {
+				Size = Vector3.new(0.08, 0.25, 0.7 - j * 0.15),
+				Color = if j == 0 then r.color else r.secondary,
+				Material = Enum.Material.Neon,
+			}, CFrame.new(side * (0.45 + j * 0.12), 0.2 - j * 0.12, -SHAFT_LENGTH + 0.2) * CFrame.Angles(math.rad(30 + j * 15), 0, math.rad(side * 70)))
+		end
+	end
+	-- golden collar on the shaft
+	weldPart(handle, { Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.15, 0.35, 0.35), Color = r.color, Material = Enum.Material.Foil }, CFrame.new(0, 0, -SHAFT_LENGTH + 0.6) * CFrame.Angles(0, math.rad(90), 0))
+end
+
+DECOR.Mythic = function(handle, _head, r)
+	-- demon horns
+	for _, side in { -1, 1 } do
+		weldPart(handle, {
+			Size = Vector3.new(0.14, 0.14, 0.7),
+			Color = Color3.fromRGB(30, 10, 10),
+			Material = Enum.Material.Slate,
+		}, CFrame.new(side * 0.35, 0.5, -SHAFT_LENGTH + 0.15) * CFrame.Angles(math.rad(-50), math.rad(side * -30), 0))
+	end
+	-- molten core
+	local core = weldPart(handle, { Shape = Enum.PartType.Ball, Size = Vector3.one * 0.45, Color = r.secondary, Material = Enum.Material.Neon }, CFrame.new(0, 0.5, -SHAFT_LENGTH - 0.05))
+	core.Name = "Core"
+	-- scythe blade
+	weldPart(handle, { Size = Vector3.new(0.06, 0.25, 1.1), Color = r.color, Material = Enum.Material.Neon }, CFrame.new(0, -0.35, -SHAFT_LENGTH + 0.1) * CFrame.Angles(math.rad(25), 0, 0))
+end
+
+DECOR.Divine = function(handle, _head, r)
+	-- halo of light segments
+	for i = 1, 12 do
+		local ang = i / 12 * math.pi * 2
+		weldPart(handle, {
+			Size = Vector3.new(0.1, 0.1, 0.3),
+			Color = Color3.fromRGB(255, 240, 180),
+			Material = Enum.Material.Neon,
+		}, CFrame.new(math.cos(ang) * 0.95, 0.4 + math.sin(ang) * 0.95, -SHAFT_LENGTH - 0.05) * CFrame.Angles(0, 0, ang))
+	end
+	-- crystal star tip
+	weldPart(handle, { Size = Vector3.new(0.35, 0.35, 0.35), Color = r.secondary, Material = Enum.Material.Glass, Transparency = 0.2 }, CFrame.new(0, 0.95, -SHAFT_LENGTH - 0.05) * CFrame.Angles(math.rad(45), math.rad(45), 0))
+	-- angel wings
+	for _, side in { -1, 1 } do
+		for j = 0, 3 do
+			weldPart(handle, {
+				Size = Vector3.new(0.06, 0.22, 0.9 - j * 0.15),
+				Color = Color3.new(1, 1, 1),
+				Material = Enum.Material.Neon,
+			}, CFrame.new(side * (0.55 + j * 0.14), 0.3 - j * 0.1, -SHAFT_LENGTH + 0.35) * CFrame.Angles(math.rad(25 + j * 12), 0, math.rad(side * 65)))
+		end
+	end
+end
+
+local function tryMeshVisual(handle: BasePart, clubId: string): BasePart?
+	local folder = ReplicatedStorage:FindFirstChild("ClubMeshes")
+	local template = folder and folder:FindFirstChild(clubId)
+	if template and template:IsA("Model") then
+		-- Multi-part import (one MeshPart per Blender object). The model pivot
+		-- is treated as the grip; set a "GripRotation" attribute (degrees) if needed.
+		local model = template:Clone()
+		local rot = template:GetAttribute("GripRotation")
+		local rotation = if typeof(rot) == "Vector3"
+			then CFrame.Angles(math.rad(rot.X), math.rad(rot.Y), math.rad(rot.Z))
+			else CFrame.Angles(math.rad(90), 0, 0)
+		model:PivotTo(handle.CFrame * rotation)
+		local first: BasePart? = nil
+		for _, d in model:GetDescendants() do
+			if d:IsA("BasePart") then
+				d.Anchored = false
+				d.CanCollide = false
+				d.Massless = true
+				local w = Instance.new("WeldConstraint")
+				w.Part0 = handle
+				w.Part1 = d
+				w.Parent = d
+				first = first or d
+			end
+		end
+		model.Parent = handle.Parent
+		return first
+	end
+	if not (template and template:IsA("BasePart")) then
+		return nil
+	end
+	local mesh = template:Clone()
+	mesh.Anchored = false
+	mesh.CanCollide = false
+	mesh.Massless = true
+	local rot = template:GetAttribute("GripRotation")
+	local rotation = if typeof(rot) == "Vector3"
+		then CFrame.Angles(math.rad(rot.X), math.rad(rot.Y), math.rad(rot.Z))
+		else CFrame.Angles(math.rad(90), 0, 0)
+	mesh.CFrame = handle.CFrame * CFrame.new(0, 0, -mesh.Size.Y / 2 + 0.6) * rotation
+	local w = Instance.new("WeldConstraint")
+	w.Part0 = handle
+	w.Part1 = mesh
+	w.Parent = mesh
+	mesh.Parent = handle.Parent
+	return mesh
+end
+
+function ClubFactory.build(clubId: string): Tool
+	local club = Clubs.get(clubId)
+	local r = Rarities.get(club.rarity)
+
+	local tool = Instance.new("Tool")
+	tool.Name = club.name
+	tool.ToolTip = club.rarity .. " club - click to swing"
+	tool.CanBeDropped = false
+	tool.RequiresHandle = true
+	tool:SetAttribute("ClubId", club.id)
+	tool:SetAttribute("Rarity", club.rarity)
+	tool:SetAttribute("IsGolfClub", true)
+
+	local handle = Instance.new("Part")
+	handle.Name = "Handle"
+	handle.Size = Vector3.new(0.3, 0.3, 1)
+	handle.Color = Color3.fromRGB(25, 25, 25)
+	handle.Material = Enum.Material.Fabric
+	handle.CanCollide = false
+	handle.Massless = true
+	handle.CFrame = CFrame.new()
+	handle.Parent = tool
+
+	local meshVisual = tryMeshVisual(handle, club.id)
+
+	local shaftColor = if r.order >= 5 then r.color elseif r.order >= 3 then Color3.fromRGB(220, 225, 235) else Color3.fromRGB(170, 170, 175)
+	local shaft = weldPart(handle, {
+		Shape = Enum.PartType.Cylinder,
+		Size = Vector3.new(SHAFT_LENGTH, 0.12, 0.12),
+		Color = shaftColor,
+		Material = if r.order >= 5 then Enum.Material.Neon else Enum.Material.Metal,
+		Name = "Shaft",
+	}, CFrame.new(0, 0, -SHAFT_LENGTH / 2) * CFrame.Angles(0, math.rad(90), 0))
+
+	local headMaterial = ({
+		Common = Enum.Material.Metal,
+		Uncommon = Enum.Material.Wood,
+		Rare = Enum.Material.Ice,
+		Epic = Enum.Material.Glass,
+		Legendary = Enum.Material.Foil,
+		Mythic = Enum.Material.Basalt,
+		Divine = Enum.Material.Glass,
+	} :: { [string]: Enum.Material })[club.rarity] or Enum.Material.Metal
+
+	local head = weldPart(handle, {
+		Name = "Head",
+		Size = Vector3.new(0.55, 1.1 + r.order * 0.05, 0.6),
+		Color = if club.rarity == "Mythic" then Color3.fromRGB(40, 15, 15) else r.color,
+		Material = headMaterial,
+		Reflectance = if club.rarity == "Legendary" or club.rarity == "Divine" then 0.3 else 0,
+	}, CFrame.new(0, 0.35, -SHAFT_LENGTH - 0.05))
+	sphereMesh(head, Vector3.new(1, 1, 1))
+
+	local decorate = DECOR[club.rarity]
+	if decorate then
+		decorate(handle, head, r)
+	end
+
+	if meshVisual then
+		-- keep the procedural head only as an effect anchor
+		head.Transparency = 1
+		shaft.Transparency = 1
+		for _, child in tool:GetChildren() do
+			if child:IsA("BasePart") and child ~= handle and child ~= head and child ~= meshVisual then
+				child.Transparency = 1
+			end
+		end
+	end
+
+	Effects.decorateClubHead(head, club.rarity)
+	return tool
+end
+
+return ClubFactory
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="25">
+        <Properties>
+          <string name="Name">DataService</string>
+          <string name="Source"><![CDATA[--!strict
+-- Player save data with DataStore persistence (falls back to memory-only
+-- when Studio API access is disabled).
+
+local DataStoreService = game:GetService("DataStoreService")
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+local Clubs = require(ReplicatedStorage.Shared:WaitForChild("Clubs"))
+
+export type Data = {
+	coins: number,
+	power: number,
+	rebirths: number,
+	best: number,
+	clubs: { [string]: boolean },
+	equipped: string,
+	fed: { [string]: number },
+	totalFed: number,
+	swings: number,
+}
+
+local STORE_NAME = "GolfFeedFrenzy_v1"
+local AUTOSAVE_INTERVAL = 120
+
+local store: DataStore? = nil
+do
+	local ok, result = pcall(function()
+		return DataStoreService:GetDataStore(STORE_NAME)
+	end)
+	if ok then
+		store = result
+	else
+		warn("[DataService] DataStore unavailable, progress will not save:", result)
+	end
+end
+
+local DataService = {}
+local cache: { [Player]: Data } = {}
+local canSave: { [Player]: boolean } = {}
+
+local function defaults(): Data
+	return {
+		coins = 0,
+		power = Config.START_POWER,
+		rebirths = 0,
+		best = 0,
+		clubs = { [Clubs.Default] = true },
+		equipped = Clubs.Default,
+		fed = {},
+		totalFed = 0,
+		swings = 0,
+	}
+end
+
+local function reconcile(saved: any): Data
+	local data = defaults()
+	if type(saved) ~= "table" then
+		return data
+	end
+	for k, v in saved do
+		if (data :: any)[k] ~= nil and type(v) == type((data :: any)[k]) then
+			(data :: any)[k] = v
+		end
+	end
+	data.clubs[Clubs.Default] = true
+	if not Clubs.ById[data.equipped] or not data.clubs[data.equipped] then
+		data.equipped = Clubs.Default
+	end
+	return data
+end
+
+local function key(player: Player): string
+	return "player_" .. player.UserId
+end
+
+function DataService.load(player: Player): Data
+	local saved = nil
+	local ok = false
+	if store then
+		for attempt = 1, 3 do
+			local success, result = pcall(function()
+				return (store :: DataStore):GetAsync(key(player))
+			end)
+			if success then
+				ok = true
+				saved = result
+				break
+			end
+			warn(string.format("[DataService] load attempt %d failed for %s: %s", attempt, player.Name, tostring(result)))
+			task.wait(1.5 * attempt)
+		end
+	end
+	local data = reconcile(saved)
+	cache[player] = data
+	-- Only save if we loaded successfully, otherwise we could wipe real data.
+	canSave[player] = ok
+	return data
+end
+
+function DataService.get(player: Player): Data?
+	return cache[player]
+end
+
+function DataService.save(player: Player)
+	local data = cache[player]
+	if not (store and data and canSave[player]) then
+		return
+	end
+	local ok, err = pcall(function()
+		(store :: DataStore):SetAsync(key(player), data)
+	end)
+	if not ok then
+		warn("[DataService] save failed for", player.Name, err)
+	end
+end
+
+function DataService.release(player: Player)
+	DataService.save(player)
+	cache[player] = nil
+	canSave[player] = nil
+end
+
+function DataService.indexBonus(data: Data): number
+	local count = 0
+	for _ in data.fed do
+		count += 1
+	end
+	return count * Config.INDEX_BONUS_PER_SPECIES
+end
+
+task.spawn(function()
+	while true do
+		task.wait(AUTOSAVE_INTERVAL)
+		for player in cache do
+			task.spawn(DataService.save, player)
+		end
+	end
+end)
+
+game:BindToClose(function()
+	if RunService:IsStudio() and not store then
+		return
+	end
+	local threads = 0
+	for _, player in Players:GetPlayers() do
+		threads += 1
+		task.spawn(function()
+			DataService.save(player)
+			threads -= 1
+		end)
+	end
+	local start = os.clock()
+	while threads > 0 and os.clock() - start < 25 do
+		task.wait(0.1)
+	end
+end)
+
+return DataService
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="Script" referent="26">
+        <Properties>
+          <string name="Name">Main</string>
+          <token name="RunContext">0</token>
+          <string name="Source"><![CDATA[--!strict
+-- Golf Feed Frenzy - server entry point.
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
+local HttpService = game:GetService("HttpService")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Config = require(Shared:WaitForChild("Config"))
+local Clubs = require(Shared:WaitForChild("Clubs"))
+local Trajectory = require(Shared:WaitForChild("Trajectory"))
+
+local DataService = require(script.Parent:WaitForChild("DataService"))
+local MapBuilder = require(script.Parent:WaitForChild("MapBuilder"))
+local AnimalService = require(script.Parent:WaitForChild("AnimalService"))
+local ClubFactory = require(script.Parent:WaitForChild("ClubFactory"))
+
+local Remotes = ReplicatedStorage:WaitForChild("Remotes")
+local R = {
+	RequestSwing = Remotes:WaitForChild("RequestSwing") :: RemoteEvent,
+	BallLaunched = Remotes:WaitForChild("BallLaunched") :: RemoteEvent,
+	BallLanded = Remotes:WaitForChild("BallLanded") :: RemoteEvent,
+	AnimalFed = Remotes:WaitForChild("AnimalFed") :: RemoteEvent,
+	Train = Remotes:WaitForChild("Train") :: RemoteEvent,
+	DataUpdate = Remotes:WaitForChild("DataUpdate") :: RemoteEvent,
+	Notify = Remotes:WaitForChild("Notify") :: RemoteEvent,
+	OpenShop = Remotes:WaitForChild("OpenShop") :: RemoteEvent,
+	BuyClub = Remotes:WaitForChild("BuyClub") :: RemoteFunction,
+	EquipClub = Remotes:WaitForChild("EquipClub") :: RemoteFunction,
+	Rebirth = Remotes:WaitForChild("Rebirth") :: RemoteFunction,
+	GetData = Remotes:WaitForChild("GetData") :: RemoteFunction,
+}
+
+workspace.FallenPartsDestroyHeight = -60
+
+---------------------------------------------------------------- world
+local shopPrompt = MapBuilder.build()
+AnimalService.start()
+
+shopPrompt.Triggered:Connect(function(player)
+	R.OpenShop:FireClient(player)
+end)
+
+---------------------------------------------------------------- session state
+type Session = {
+	lastSwing: number,
+	lastTrain: number,
+	swinging: boolean,
+}
+local sessions: { [Player]: Session } = {}
+
+local function notify(player: Player, text: string, color: Color3?)
+	R.Notify:FireClient(player, text, color)
+end
+
+local function snapshot(player: Player)
+	local data = DataService.get(player)
+	if not data then
+		return nil
+	end
+	return {
+		coins = data.coins,
+		power = data.power,
+		rebirths = data.rebirths,
+		best = data.best,
+		clubs = data.clubs,
+		equipped = data.equipped,
+		fed = data.fed,
+		totalFed = data.totalFed,
+		swings = data.swings,
+		indexBonus = DataService.indexBonus(data),
+		rebirthCost = Config.rebirthCost(data.rebirths),
+	}
+end
+
+local function push(player: Player)
+	local data = DataService.get(player)
+	if not data then
+		return
+	end
+	R.DataUpdate:FireClient(player, snapshot(player))
+	local ls = player:FindFirstChild("leaderstats")
+	if ls then
+		local best = ls:FindFirstChild("Best") :: IntValue
+		local coins = ls:FindFirstChild("Coins") :: IntValue
+		local rebirths = ls:FindFirstChild("Rebirths") :: IntValue
+		best.Value = math.floor(data.best)
+		coins.Value = math.floor(math.min(data.coins, 2 ^ 53))
+		rebirths.Value = data.rebirths
+	end
+end
+
+local function giveClub(player: Player)
+	local data = DataService.get(player)
+	if not data then
+		return
+	end
+	local function strip(container: Instance?)
+		if not container then
+			return
+		end
+		for _, item in container:GetChildren() do
+			if item:IsA("Tool") and item:GetAttribute("IsGolfClub") then
+				item:Destroy()
+			end
+		end
+	end
+	local character = player.Character
+	strip(player:FindFirstChildOfClass("Backpack"))
+	strip(character)
+
+	local tool = ClubFactory.build(data.equipped)
+	local backpack = player:FindFirstChildOfClass("Backpack")
+	if not backpack then
+		return
+	end
+	tool.Parent = backpack
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	if humanoid then
+		humanoid:EquipTool(tool)
+	end
+end
+
+---------------------------------------------------------------- players
+local function setupLeaderstats(player: Player)
+	local ls = Instance.new("Folder")
+	ls.Name = "leaderstats"
+	for _, name in { "Best", "Coins", "Rebirths" } do
+		local v = Instance.new("IntValue")
+		v.Name = name
+		v.Parent = ls
+	end
+	ls.Parent = player
+end
+
+local function onPlayerAdded(player: Player)
+	setupLeaderstats(player)
+	sessions[player] = { lastSwing = 0, lastTrain = 0, swinging = false }
+	DataService.load(player)
+	if not player.Parent then
+		DataService.release(player)
+		return
+	end
+	player.CharacterAdded:Connect(function()
+		task.wait(0.2)
+		giveClub(player)
+	end)
+	if player.Character then
+		giveClub(player)
+	end
+	push(player)
+end
+
+Players.PlayerAdded:Connect(onPlayerAdded)
+for _, player in Players:GetPlayers() do
+	task.spawn(onPlayerAdded, player)
+end
+
+Players.PlayerRemoving:Connect(function(player)
+	sessions[player] = nil
+	DataService.release(player)
+end)
+
+R.GetData.OnServerInvoke = function(player)
+	local start = os.clock()
+	while not DataService.get(player) and os.clock() - start < 15 do
+		task.wait(0.1)
+	end
+	return snapshot(player)
+end
+
+---------------------------------------------------------------- swinging
+local function onTee(position: Vector3): boolean
+	local o = Config.TEE_ORIGIN
+	local flat = Vector3.new(position.X - o.X, 0, position.Z - o.Z)
+	return flat.Magnitude <= Config.TEE_RADIUS and math.abs(position.Y - o.Y) < 12
+end
+
+local function swingAnimation(tool: Tool)
+	local base = CFrame.new()
+	local back = TweenService:Create(tool, TweenInfo.new(0.16, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Grip = base * CFrame.Angles(math.rad(-110), 0, math.rad(20)) })
+	local through = TweenService:Create(tool, TweenInfo.new(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Grip = base * CFrame.Angles(math.rad(120), 0, math.rad(-25)) })
+	local reset = TweenService:Create(tool, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Grip = base })
+	back:Play()
+	back.Completed:Wait()
+	through:Play()
+	through.Completed:Wait()
+	task.delay(0.4, function()
+		if tool.Parent then
+			reset:Play()
+		end
+	end)
+end
+
+R.RequestSwing.OnServerEvent:Connect(function(player, accuracy: any)
+	if typeof(accuracy) ~= "number" or accuracy ~= accuracy then
+		return
+	end
+	accuracy = math.clamp(accuracy, 0, 1)
+	local session = sessions[player]
+	local data = DataService.get(player)
+	if not (session and data) or session.swinging then
+		return
+	end
+	local now = os.clock()
+	if now - session.lastSwing < Config.SWING_COOLDOWN then
+		return
+	end
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	local tool = character and character:FindFirstChildOfClass("Tool")
+	if not (root and tool and tool:GetAttribute("IsGolfClub")) then
+		return
+	end
+	if not onTee(root.Position) then
+		notify(player, "Walk onto the tee island to swing!", Color3.fromRGB(255, 120, 120))
+		return
+	end
+	session.lastSwing = now
+	session.swinging = true
+
+	local club = Clubs.get(data.equipped)
+	local distance = Config.distanceFor(data.power, club.powerMult, accuracy)
+	local perfect = accuracy >= Config.PERFECT_THRESHOLD
+	local spread = (1 - accuracy) * math.min(distance * 0.12, 140)
+	local lateral = math.clamp(root.Position.X + (math.random() * 2 - 1) * spread, -Config.FAIRWAY_WIDTH / 2 + 15, Config.FAIRWAY_WIDTH / 2 - 15)
+	local visualDist = math.min(distance, Config.MAX_VISUAL_DISTANCE - 40)
+
+	-- face down the fairway and swing
+	root.CFrame = CFrame.lookAt(root.Position, root.Position + Config.FAIRWAY_DIR)
+	local start = root.Position + Config.FAIRWAY_DIR * 2.5
+	start = Vector3.new(start.X, Config.TEE_ORIGIN.Y + 0.6, start.Z)
+	local startDist = (start - Config.TEE_ORIGIN):Dot(Config.FAIRWAY_DIR)
+	local rest = Config.fairwayPoint(startDist + visualDist, lateral) + Vector3.new(0, 0.6, 0)
+	local flight = Trajectory.build(start, rest, club.loft)
+
+	swingAnimation(tool)
+
+	local shotId = HttpService:GenerateGUID(false)
+	R.BallLaunched:FireAllClients({
+		id = shotId,
+		userId = player.UserId,
+		start = start,
+		rest = rest,
+		loft = club.loft,
+		rarity = club.rarity,
+		distance = distance,
+		perfect = perfect,
+		accuracy = accuracy,
+	})
+	session.swinging = false
+
+	task.delay(Trajectory.totalTime(flight), function()
+		local d = DataService.get(player)
+		if not d then
+			return
+		end
+		local coinMult = Config.coinMultiplier(d.rebirths, club.coinMult, DataService.indexBonus(d))
+		local distanceCoins = math.floor(distance * Config.COINS_PER_STUD * coinMult)
+		local fedInfo = nil
+		local feedCoins = 0
+		local animal = AnimalService.findNear(rest, club.feedRadius)
+		if animal then
+			local sp = animal.species
+			feedCoins = math.floor(sp.reward * coinMult * (if perfect then 1.5 else 1))
+			local firstTime = d.fed[sp.id] == nil
+			d.fed[sp.id] = (d.fed[sp.id] or 0) + 1
+			d.totalFed += 1
+			AnimalService.feed(animal, rest)
+			R.AnimalFed:FireAllClients(animal.model, animal.root.Position)
+			fedInfo = { species = sp.id, name = sp.name, coins = feedCoins, firstTime = firstTime }
+			if firstTime then
+				notify(player, string.format("NEW ANIMAL IN INDEX: %s! (+%d%% coins forever)", sp.name, Config.INDEX_BONUS_PER_SPECIES * 100), Color3.fromRGB(255, 200, 80))
+			end
+		end
+		local newBest = distance > d.best
+		if newBest then
+			d.best = distance
+		end
+		d.coins += distanceCoins + feedCoins
+		d.swings += 1
+
+		R.BallLanded:FireAllClients({
+			id = shotId,
+			userId = player.UserId,
+			position = rest,
+			rarity = club.rarity,
+			distance = distance,
+			distanceCoins = distanceCoins,
+			fed = fedInfo,
+			newBest = newBest,
+			perfect = perfect,
+		})
+		push(player)
+	end)
+end)
+
+---------------------------------------------------------------- training
+R.Train.OnServerEvent:Connect(function(player)
+	local session = sessions[player]
+	local data = DataService.get(player)
+	if not (session and data) then
+		return
+	end
+	local now = os.clock()
+	if now - session.lastTrain < Config.TRAIN_COOLDOWN then
+		return
+	end
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if not root then
+		return
+	end
+	for i, pad in Config.PADS do
+		local p = Config.padPosition(i)
+		local flat = Vector3.new(root.Position.X - p.X, 0, root.Position.Z - p.Z)
+		if flat.Magnitude <= Config.PAD_RADIUS + 2 and math.abs(root.Position.Y - p.Y) < 10 then
+			if data.power < pad.requiredPower then
+				notify(player, string.format("%s needs %s Power!", pad.name, Config.format(pad.requiredPower)), Color3.fromRGB(255, 120, 120))
+				session.lastTrain = now + 1
+				return
+			end
+			session.lastTrain = now
+			data.power += pad.gain * Config.trainMultiplier(data.rebirths)
+			push(player)
+			return
+		end
+	end
+end)
+
+---------------------------------------------------------------- shop / rebirth
+R.BuyClub.OnServerInvoke = function(player, clubId: any)
+	local data = DataService.get(player)
+	if not data or type(clubId) ~= "string" then
+		return false, "Invalid"
+	end
+	local club = Clubs.ById[clubId]
+	if not club then
+		return false, "Unknown club"
+	end
+	if data.clubs[clubId] then
+		return false, "Already owned"
+	end
+	if data.coins < club.price then
+		return false, "Not enough coins"
+	end
+	data.coins -= club.price
+	data.clubs[clubId] = true
+	data.equipped = clubId
+	giveClub(player)
+	push(player)
+	notify(player, string.format("You got the %s %s!", club.rarity, club.name), Color3.fromRGB(120, 255, 140))
+	return true, "Purchased"
+end
+
+R.EquipClub.OnServerInvoke = function(player, clubId: any)
+	local data = DataService.get(player)
+	if not data or type(clubId) ~= "string" or not data.clubs[clubId] or not Clubs.ById[clubId] then
+		return false
+	end
+	data.equipped = clubId
+	giveClub(player)
+	push(player)
+	return true
+end
+
+R.Rebirth.OnServerInvoke = function(player)
+	local data = DataService.get(player)
+	if not data then
+		return false, "No data"
+	end
+	local cost = Config.rebirthCost(data.rebirths)
+	if data.coins < cost then
+		return false, "Need " .. Config.format(cost) .. " coins"
+	end
+	data.coins = 0
+	data.power = Config.START_POWER
+	data.rebirths += 1
+	push(player)
+	notify(player, string.format("REBIRTH %d! Training is now x%d", data.rebirths, Config.trainMultiplier(data.rebirths)), Color3.fromRGB(255, 160, 255))
+	return true, "Rebirthed"
+end
+
+print("[GolfFeedFrenzy] server ready")
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="27">
+        <Properties>
+          <string name="Name">MapBuilder</string>
+          <string name="Source"><![CDATA[--!strict
+-- Procedurally builds the whole world at server start: tee island, fairway
+-- with 5 biome zones, distance markers, training grounds, club shop.
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Lighting = game:GetService("Lighting")
+
+local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+
+local MapBuilder = {}
+
+local rng = Random.new(20261130)
+local mapFolder: Folder
+
+local function folder(name: string, parent: Instance): Folder
+	local f = Instance.new("Folder")
+	f.Name = name
+	f.Parent = parent
+	return f
+end
+
+local function block(parent: Instance, props: { [string]: any }): Part
+	local p = Instance.new("Part")
+	p.Anchored = true
+	p.TopSurface = Enum.SurfaceType.Smooth
+	p.BottomSurface = Enum.SurfaceType.Smooth
+	for k, v in props do
+		(p :: any)[k] = v
+	end
+	p.Parent = parent
+	return p
+end
+
+local function deco(parent: Instance, props: { [string]: any }): Part
+	local p = block(parent, props)
+	p.CanCollide = props.CanCollide == true
+	p.CastShadow = props.CastShadow ~= false
+	return p
+end
+
+local function billboard(adornee: BasePart, text: string, color: Color3, size: UDim2, offset: Vector3, maxDistance: number?): BillboardGui
+	local gui = Instance.new("BillboardGui")
+	gui.Size = size
+	gui.StudsOffset = offset
+	gui.AlwaysOnTop = false
+	gui.LightInfluence = 0
+	gui.MaxDistance = maxDistance or 600
+	gui.Adornee = adornee
+	local label = Instance.new("TextLabel")
+	label.Size = UDim2.fromScale(1, 1)
+	label.BackgroundTransparency = 1
+	label.Text = text
+	label.TextScaled = true
+	label.Font = Enum.Font.FredokaOne
+	label.TextColor3 = color
+	label.TextStrokeTransparency = 0
+	label.TextStrokeColor3 = Color3.new(0, 0, 0)
+	label.RichText = true
+	label.Parent = gui
+	gui.Parent = adornee
+	return gui
+end
+
+local function surfaceSign(part: BasePart, face: Enum.NormalId, text: string, color: Color3, bg: Color3?, pixelsPerStud: number?)
+	local gui = Instance.new("SurfaceGui")
+	gui.Face = face
+	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	gui.PixelsPerStud = pixelsPerStud or 30
+	gui.LightInfluence = 0
+	local label = Instance.new("TextLabel")
+	label.Size = UDim2.fromScale(1, 1)
+	label.BackgroundTransparency = if bg then 0 else 1
+	label.BackgroundColor3 = bg or Color3.new()
+	label.Text = text
+	label.TextScaled = true
+	label.Font = Enum.Font.FredokaOne
+	label.TextColor3 = color
+	label.TextStrokeTransparency = 0
+	label.RichText = true
+	label.Parent = gui
+	gui.Parent = part
+end
+
+---------------------------------------------------------------- props per biome
+
+local function tree(parent: Instance, pos: Vector3, scale: number)
+	deco(parent, { Shape = Enum.PartType.Cylinder, Size = Vector3.new(10 * scale, 2 * scale, 2 * scale), CFrame = CFrame.new(pos + Vector3.new(0, 5 * scale, 0)) * CFrame.Angles(0, 0, math.rad(90)), Color = Color3.fromRGB(110, 75, 45), Material = Enum.Material.Wood, CanCollide = true })
+	for i = 1, 3 do
+		deco(parent, { Shape = Enum.PartType.Ball, Size = Vector3.one * (9 - i) * scale, Position = pos + Vector3.new(rng:NextNumber(-2, 2) * scale, (9 + i * 2) * scale, rng:NextNumber(-2, 2) * scale), Color = Color3.fromRGB(60 + i * 15, 160 + i * 10, 60), Material = Enum.Material.Grass })
+	end
+end
+
+local function flowers(parent: Instance, pos: Vector3)
+	local colors = { Color3.fromRGB(255, 90, 120), Color3.fromRGB(255, 230, 80), Color3.fromRGB(200, 120, 255), Color3.fromRGB(255, 255, 255) }
+	for _ = 1, 6 do
+		deco(parent, { Shape = Enum.PartType.Ball, Size = Vector3.one * 1.2, Position = pos + Vector3.new(rng:NextNumber(-6, 6), 0.6, rng:NextNumber(-6, 6)), Color = colors[rng:NextInteger(1, #colors)], Material = Enum.Material.SmoothPlastic, CastShadow = false })
+	end
+end
+
+local function acacia(parent: Instance, pos: Vector3, scale: number)
+	deco(parent, { Size = Vector3.new(1.6, 14, 1.6) * scale, CFrame = CFrame.new(pos + Vector3.new(0, 7 * scale, 0)) * CFrame.Angles(0, 0, math.rad(8)), Color = Color3.fromRGB(120, 85, 50), Material = Enum.Material.Wood, CanCollide = true })
+	deco(parent, { Shape = Enum.PartType.Cylinder, Size = Vector3.new(2.5, 22, 22) * scale, CFrame = CFrame.new(pos + Vector3.new(1, 15 * scale, 0)) * CFrame.Angles(0, 0, math.rad(90)), Color = Color3.fromRGB(110, 150, 60), Material = Enum.Material.Grass })
+end
+
+local function rock(parent: Instance, pos: Vector3, scale: number, color: Color3, material: Enum.Material)
+	deco(parent, { Size = Vector3.new(rng:NextNumber(4, 9), rng:NextNumber(3, 7), rng:NextNumber(4, 9)) * scale, CFrame = CFrame.new(pos) * CFrame.Angles(rng:NextNumber(0, 0.5), rng:NextNumber(0, 6), rng:NextNumber(0, 0.5)), Color = color, Material = material, CanCollide = true })
+end
+
+local function pine(parent: Instance, pos: Vector3, scale: number)
+	deco(parent, { Size = Vector3.new(1.5, 6, 1.5) * scale, Position = pos + Vector3.new(0, 3 * scale, 0), Color = Color3.fromRGB(90, 60, 40), Material = Enum.Material.Wood, CanCollide = true })
+	for i = 0, 3 do
+		local w = (10 - i * 2.2) * scale
+		deco(parent, { Size = Vector3.new(w, 3 * scale, w), CFrame = CFrame.new(pos + Vector3.new(0, (6 + i * 3) * scale, 0)) * CFrame.Angles(0, math.rad(i * 20), 0), Color = Color3.fromRGB(40, 90, 70), Material = Enum.Material.Grass })
+		deco(parent, { Size = Vector3.new(w * 0.9, 0.6 * scale, w * 0.9), CFrame = CFrame.new(pos + Vector3.new(0, (7.6 + i * 3) * scale, 0)) * CFrame.Angles(0, math.rad(i * 20), 0), Color = Color3.fromRGB(245, 250, 255), Material = Enum.Material.Snow })
+	end
+end
+
+local function iceSpike(parent: Instance, pos: Vector3, scale: number)
+	local h = rng:NextNumber(10, 25) * scale
+	deco(parent, { Size = Vector3.new(3 * scale, h, 3 * scale), CFrame = CFrame.new(pos + Vector3.new(0, h / 2 - 1, 0)) * CFrame.Angles(rng:NextNumber(-0.25, 0.25), rng:NextNumber(0, 6), rng:NextNumber(-0.25, 0.25)), Color = Color3.fromRGB(160, 215, 255), Material = Enum.Material.Ice, Transparency = 0.15, CanCollide = true })
+end
+
+local function lavaPool(parent: Instance, pos: Vector3, scale: number)
+	local size = rng:NextNumber(14, 30) * scale
+	local pool = deco(parent, { Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.4, size, size), CFrame = CFrame.new(pos + Vector3.new(0, 0.1, 0)) * CFrame.Angles(0, 0, math.rad(90)), Color = Color3.fromRGB(255, 100, 20), Material = Enum.Material.Neon, CastShadow = false })
+	local light = Instance.new("PointLight")
+	light.Color = Color3.fromRGB(255, 120, 40)
+	light.Range = 30
+	light.Brightness = 2
+	light.Parent = pool
+	local att = Instance.new("Attachment")
+	att.Parent = pool
+	local smoke = Instance.new("ParticleEmitter")
+	smoke.Texture = "rbxasset://textures/particles/fire_main.dds"
+	smoke.Color = ColorSequence.new(Color3.fromRGB(255, 160, 40), Color3.fromRGB(255, 60, 10))
+	smoke.Size = NumberSequence.new(3, 0)
+	smoke.Rate = 6
+	smoke.Lifetime = NumberRange.new(1, 2)
+	smoke.Speed = NumberRange.new(3, 6)
+	smoke.LightEmission = 1
+	smoke.Parent = att
+end
+
+local function crystal(parent: Instance, pos: Vector3, scale: number)
+	local colors = { Color3.fromRGB(170, 90, 255), Color3.fromRGB(90, 220, 255), Color3.fromRGB(255, 120, 220) }
+	local color = colors[rng:NextInteger(1, #colors)]
+	for _ = 1, 3 do
+		local h = rng:NextNumber(8, 20) * scale
+		local c = deco(parent, { Size = Vector3.new(2.5 * scale, h, 2.5 * scale), CFrame = CFrame.new(pos + Vector3.new(rng:NextNumber(-3, 3), h / 2 - 1, rng:NextNumber(-3, 3))) * CFrame.Angles(rng:NextNumber(-0.4, 0.4), rng:NextNumber(0, 6), rng:NextNumber(-0.4, 0.4)), Color = color, Material = Enum.Material.Neon, CanCollide = true })
+		if rng:NextNumber() < 0.3 then
+			local light = Instance.new("PointLight")
+			light.Color = color
+			light.Range = 24
+			light.Parent = c
+		end
+	end
+end
+
+local function floatingRock(parent: Instance, pos: Vector3, scale: number)
+	local y = rng:NextNumber(40, 140)
+	deco(parent, { Size = Vector3.new(rng:NextNumber(10, 24), rng:NextNumber(5, 10), rng:NextNumber(10, 24)) * scale, CFrame = CFrame.new(pos + Vector3.new(0, y, 0)) * CFrame.Angles(rng:NextNumber(-0.3, 0.3), rng:NextNumber(0, 6), 0), Color = Color3.fromRGB(60, 50, 90), Material = Enum.Material.Slate })
+	deco(parent, { Shape = Enum.PartType.Ball, Size = Vector3.one * 2, Position = pos + Vector3.new(0, y + 6, 0), Color = Color3.fromRGB(255, 255, 200), Material = Enum.Material.Neon, CastShadow = false })
+end
+
+local PROPS: { [string]: (Instance, Vector3, boolean) -> () } = {
+	Meadow = function(parent, pos, side)
+		if side and rng:NextNumber() < 0.6 then
+			tree(parent, pos, rng:NextNumber(0.9, 1.5))
+		else
+			flowers(parent, pos)
+		end
+	end,
+	Savanna = function(parent, pos, side)
+		if side and rng:NextNumber() < 0.5 then
+			acacia(parent, pos, rng:NextNumber(0.9, 1.4))
+		else
+			rock(parent, pos, 1, Color3.fromRGB(180, 140, 90), Enum.Material.Sandstone)
+		end
+	end,
+	Tundra = function(parent, pos, side)
+		if side and rng:NextNumber() < 0.6 then
+			pine(parent, pos, rng:NextNumber(1, 1.8))
+		else
+			iceSpike(parent, pos, rng:NextNumber(0.7, 1.3))
+		end
+	end,
+	Volcano = function(parent, pos, side)
+		if rng:NextNumber() < 0.5 then
+			lavaPool(parent, pos, rng:NextNumber(0.8, 1.4))
+		else
+			rock(parent, pos, if side then 2.5 else 1.4, Color3.fromRGB(40, 35, 35), Enum.Material.Basalt)
+		end
+	end,
+	Cosmos = function(parent, pos, side)
+		if side or rng:NextNumber() < 0.5 then
+			crystal(parent, pos, rng:NextNumber(1, 2))
+		else
+			floatingRock(parent, pos, rng:NextNumber(0.8, 1.6))
+		end
+	end,
+}
+
+---------------------------------------------------------------- sections
+
+local function buildTeeIsland()
+	local tee = folder("TeeIsland", mapFolder)
+	local o = Config.TEE_ORIGIN
+	block(tee, { Name = "Island", Size = Vector3.new(240, 8, 150), Position = Vector3.new(0, o.Y - 4, 45), Color = Color3.fromRGB(80, 175, 70), Material = Enum.Material.Grass })
+	-- cliff trim
+	block(tee, { Name = "Trim", Size = Vector3.new(244, 3, 154), Position = Vector3.new(0, o.Y - 9, 45), Color = Color3.fromRGB(120, 95, 70), Material = Enum.Material.Ground })
+
+	for i, x in Config.TEE_MATS do
+		local mat = block(tee, { Name = "TeeMat" .. i, Size = Vector3.new(12, 0.4, 12), Position = Vector3.new(x, o.Y + 0.2, 0), Color = Color3.fromRGB(45, 130, 55), Material = Enum.Material.Fabric })
+		deco(tee, { Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.6, 0.25, 0.25), CFrame = CFrame.new(x, o.Y + 0.7, -3) * CFrame.Angles(0, 0, math.rad(90)), Color = Color3.new(1, 1, 1), Material = Enum.Material.SmoothPlastic })
+		deco(tee, { Size = Vector3.new(12.4, 0.42, 0.4), Position = Vector3.new(x, o.Y + 0.21, -6), Color = Color3.new(1, 1, 1), Material = Enum.Material.SmoothPlastic })
+		billboard(mat, "TEE " .. i, Color3.new(1, 1, 1), UDim2.fromOffset(90, 30), Vector3.new(0, 5, 0), 120)
+	end
+
+	local spawn = Instance.new("SpawnLocation")
+	spawn.Name = "Spawn"
+	spawn.Anchored = true
+	spawn.Size = Vector3.new(14, 1, 14)
+	spawn.Position = Vector3.new(0, o.Y + 0.5, 50)
+	spawn.Color = Color3.fromRGB(255, 220, 80)
+	spawn.Material = Enum.Material.Neon
+	spawn.Duration = 0
+	spawn.Parent = tee
+
+	-- title sign
+	for _, x in { -14, 14 } do
+		block(tee, { Size = Vector3.new(1.5, 18, 1.5), Position = Vector3.new(x, o.Y + 9, 110), Color = Color3.fromRGB(120, 85, 55), Material = Enum.Material.Wood })
+	end
+	local board = block(tee, { Name = "TitleBoard", Size = Vector3.new(34, 10, 1), Position = Vector3.new(0, o.Y + 15, 110), Color = Color3.fromRGB(40, 120, 60), Material = Enum.Material.SmoothPlastic })
+	surfaceSign(board, Enum.NormalId.Front, "<b>GOLF FEED FRENZY</b>\n<font size=\"30\">Hit far. Feed animals. Get rich.</font>", Color3.fromRGB(255, 240, 120))
+end
+
+local function buildFairway()
+	local fairway = folder("Fairway", mapFolder)
+	local W = Config.FAIRWAY_WIDTH
+	local SIDE = 500
+	local maxSeg = 2000
+
+	for zi, zone in Config.ZONES do
+		local zf = folder(zone.id, fairway)
+		local length = zone.endDist - zone.startDist
+		local segs = math.ceil(length / maxSeg)
+		local segLen = length / segs
+		for s = 0, segs - 1 do
+			local zStart = zone.startDist + s * segLen
+			local center = Config.fairwayPoint(zStart + segLen / 2, 0)
+			block(zf, { Name = "Ground", Size = Vector3.new(W, 6, segLen + 0.05), Position = center - Vector3.new(0, 3, 0), Color = zone.ground, Material = zone.material })
+			for _, side in { -1, 1 } do
+				block(zf, {
+					Name = "Rough",
+					Size = Vector3.new(SIDE, 6, segLen + 0.05),
+					Position = center + Vector3.new(side * (W / 2 + SIDE / 2), -2.6, 0),
+					Color = zone.ground:Lerp(Color3.new(0, 0, 0), 0.25),
+					Material = zone.material,
+				})
+			end
+		end
+		-- zone gateway
+		if zi > 1 then
+			local gate = Config.fairwayPoint(zone.startDist, 0)
+			for _, side in { -1, 1 } do
+				block(zf, { Name = "GatePillar", Size = Vector3.new(8, 60, 8), Position = gate + Vector3.new(side * (W / 2 + 4), 30, 0), Color = zone.ground:Lerp(Color3.new(1, 1, 1), 0.3), Material = Enum.Material.Marble })
+			end
+			local beam = block(zf, { Name = "GateBeam", Size = Vector3.new(W + 16, 10, 6), Position = gate + Vector3.new(0, 64, 0), Color = zone.ground:Lerp(Color3.new(1, 1, 1), 0.3), Material = Enum.Material.Marble, CanCollide = false })
+			surfaceSign(beam, Enum.NormalId.Back, string.format("<b>%s</b>  •  %sm", string.upper(zone.name), Config.format(zone.startDist)), Color3.new(1, 1, 1), nil, 8)
+			surfaceSign(beam, Enum.NormalId.Front, string.format("<b>%s</b>", string.upper(zone.name)), Color3.new(1, 1, 1), nil, 8)
+			-- glowing line on the ground
+			deco(zf, { Size = Vector3.new(W, 0.2, 3), Position = gate + Vector3.new(0, 0.1, 0), Color = zone.fog, Material = Enum.Material.Neon, CastShadow = false })
+		end
+
+		-- props on the sides (dense) and a few in the fairway (sparse)
+		local propFn = PROPS[zone.id]
+		local sideCount = math.floor(length / 45)
+		for _ = 1, sideCount do
+			local d = rng:NextNumber(zone.startDist + 10, zone.endDist - 10)
+			local sideSign = if rng:NextNumber() < 0.5 then -1 else 1
+			local lateral = sideSign * rng:NextNumber(W / 2 + 10, W / 2 + SIDE - 40)
+			propFn(zf, Config.fairwayPoint(d, lateral), true)
+		end
+		local inCount = math.floor(length / 120)
+		for _ = 1, inCount do
+			local d = rng:NextNumber(zone.startDist + 30, zone.endDist - 30)
+			local lateral = rng:NextNumber(-W / 2 + 25, W / 2 - 25)
+			propFn(zf, Config.fairwayPoint(d, lateral), false)
+		end
+	end
+
+	-- distance markers
+	local markers = folder("Markers", fairway)
+	local step = 100
+	local d = step
+	while d < Config.MAX_VISUAL_DISTANCE do
+		local big = d % 500 == 0
+		local zone = Config.zoneAt(d)
+		deco(markers, { Size = Vector3.new(W, 0.15, if big then 2 else 0.8), Position = Config.fairwayPoint(d, 0) + Vector3.new(0, 0.08, 0), Color = Color3.new(1, 1, 1), Material = Enum.Material.SmoothPlastic, Transparency = if big then 0.1 else 0.5, CastShadow = false })
+		if big then
+			for _, side in { -1, 1 } do
+				local pole = deco(markers, { Size = Vector3.new(0.8, 22, 0.8), Position = Config.fairwayPoint(d, side * (W / 2 - 4)) + Vector3.new(0, 11, 0), Color = Color3.new(1, 1, 1), Material = Enum.Material.SmoothPlastic, CanCollide = true })
+				deco(markers, { Size = Vector3.new(6, 4, 0.3), Position = pole.Position + Vector3.new(-side * 3.4, 9, 0), Color = zone.fog, Material = Enum.Material.Neon, CastShadow = false })
+				billboard(pole, Config.format(d) .. " m", Color3.new(1, 1, 1), UDim2.fromOffset(160, 50), Vector3.new(0, 15, 0), 900)
+			end
+		end
+		d += step
+	end
+
+	-- world's end
+	local endPos = Config.fairwayPoint(Config.MAX_VISUAL_DISTANCE, 0)
+	local portal = deco(fairway, { Name = "WorldsEnd", Size = Vector3.new(W + 200, 400, 4), Position = endPos + Vector3.new(0, 200, -10), Color = Color3.fromRGB(150, 80, 255), Material = Enum.Material.ForceField, Transparency = 0.2 })
+	surfaceSign(portal, Enum.NormalId.Back, "<b>WORLD'S END</b>\nShots beyond this still count!", Color3.new(1, 1, 1), nil, 1.5)
+end
+
+local function buildTraining()
+	local tf = folder("TrainingGrounds", mapFolder)
+	local o = Config.TRAINING_ORIGIN
+	block(tf, { Name = "Platform", Size = Vector3.new(80, 8, 220), Position = o - Vector3.new(0, 4, 0), Color = Color3.fromRGB(95, 85, 120), Material = Enum.Material.Slate })
+	block(tf, { Name = "Bridge", Size = Vector3.new(36, 2, 20), Position = Vector3.new(135, o.Y - 1, 40), Color = Color3.fromRGB(150, 110, 70), Material = Enum.Material.WoodPlanks })
+	local sign = block(tf, { Name = "Sign", Size = Vector3.new(30, 8, 1), Position = Vector3.new(o.X + 39, o.Y + 10, o.Z), Orientation = Vector3.new(0, 90, 0), Color = Color3.fromRGB(40, 30, 60), Material = Enum.Material.SmoothPlastic })
+	surfaceSign(sign, Enum.NormalId.Back, "<b>TRAINING GROUNDS</b>\nStand on a pad & train your POWER", Color3.fromRGB(255, 220, 120))
+
+	for i, pad in Config.PADS do
+		local pos = Config.padPosition(i)
+		local base = block(tf, { Name = "Pad_" .. pad.id, Shape = Enum.PartType.Cylinder, Size = Vector3.new(1, Config.PAD_RADIUS * 2, Config.PAD_RADIUS * 2), CFrame = CFrame.new(pos + Vector3.new(0, 0.5, 0)) * CFrame.Angles(0, 0, math.rad(90)), Color = pad.color, Material = pad.material })
+		base:SetAttribute("PadIndex", i)
+		deco(tf, { Shape = Enum.PartType.Cylinder, Size = Vector3.new(1.1, Config.PAD_RADIUS * 2 + 1.5, Config.PAD_RADIUS * 2 + 1.5), CFrame = base.CFrame - Vector3.new(0, 0.05, 0), Color = pad.color:Lerp(Color3.new(1, 1, 1), 0.4), Material = Enum.Material.Neon })
+
+		-- training dummy: a post with a big target disc to "drive" balls into
+		local post = deco(tf, { Size = Vector3.new(1.2, 10, 1.2), Position = pos + Vector3.new(-Config.PAD_RADIUS + 3, 6, 0), Color = Color3.fromRGB(80, 60, 40), Material = Enum.Material.Wood, CanCollide = true })
+		local target = deco(tf, { Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.6, 8, 8), CFrame = CFrame.new(post.Position + Vector3.new(0.8, 3, 0)), Color = pad.color, Material = if i >= 4 then Enum.Material.Neon else pad.material })
+		deco(tf, { Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.7, 4, 4), CFrame = target.CFrame, Color = Color3.new(1, 1, 1), Material = Enum.Material.SmoothPlastic })
+		deco(tf, { Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.8, 1.5, 1.5), CFrame = target.CFrame, Color = Color3.fromRGB(230, 40, 40), Material = Enum.Material.Neon })
+
+		if i >= 3 then
+			local att = Instance.new("Attachment")
+			att.Position = Vector3.new(0.5, 0, 0)
+			att.Parent = base
+			local e = Instance.new("ParticleEmitter")
+			e.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+			e.Color = ColorSequence.new(pad.color)
+			e.Size = NumberSequence.new(0.6, 0)
+			e.Rate = 8 * i
+			e.Lifetime = NumberRange.new(1, 2)
+			e.Speed = NumberRange.new(2, 5)
+			e.SpreadAngle = Vector2.new(40, 40)
+			e.EmissionDirection = Enum.NormalId.Right
+			e.LightEmission = 1
+			e.Parent = att
+		end
+
+		billboard(base, string.format("<b>%s</b>\n+%s Power / click\n<font color=\"#ffd76a\">Requires %s Power</font>", pad.name, Config.format(pad.gain), Config.format(pad.requiredPower)), Color3.new(1, 1, 1), UDim2.fromOffset(220, 90), Vector3.new(0, 9, 0), 250)
+	end
+end
+
+local function buildShop()
+	local sf = folder("ClubShop", mapFolder)
+	local p = Config.SHOP_POSITION
+	local counter = block(sf, { Name = "Counter", Size = Vector3.new(18, 4, 6), Position = p + Vector3.new(0, 2, 0), Color = Color3.fromRGB(140, 95, 55), Material = Enum.Material.WoodPlanks })
+	for _, x in { -8, 8 } do
+		block(sf, { Size = Vector3.new(1.2, 14, 1.2), Position = p + Vector3.new(x, 7, 4), Color = Color3.fromRGB(110, 75, 45), Material = Enum.Material.Wood })
+		block(sf, { Size = Vector3.new(1.2, 14, 1.2), Position = p + Vector3.new(x, 7, -2), Color = Color3.fromRGB(110, 75, 45), Material = Enum.Material.Wood })
+	end
+	for i = 0, 5 do
+		block(sf, { Size = Vector3.new(3.4, 0.6, 10), Position = p + Vector3.new(-8.5 + i * 3.4, 14.2, 1), Color = if i % 2 == 0 then Color3.fromRGB(230, 60, 60) else Color3.new(1, 1, 1), Material = Enum.Material.Fabric })
+	end
+	local sign = block(sf, { Name = "Sign", Size = Vector3.new(16, 4, 0.6), Position = p + Vector3.new(0, 16.8, -3.5), Color = Color3.fromRGB(30, 30, 40), Material = Enum.Material.SmoothPlastic })
+	surfaceSign(sign, Enum.NormalId.Front, "<b>CLUB SHOP</b>", Color3.fromRGB(255, 215, 80))
+	-- display clubs (golden rack)
+	for i = 0, 6 do
+		deco(sf, { Size = Vector3.new(0.25, 4, 0.25), CFrame = CFrame.new(p + Vector3.new(-6 + i * 2, 6, 3)) * CFrame.Angles(0, 0, math.rad(10)), Color = Color3.fromRGB(200, 200, 210), Material = Enum.Material.Metal })
+	end
+
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.Name = "ShopPrompt"
+	prompt.ActionText = "Open Club Shop"
+	prompt.ObjectText = "Club Shop"
+	prompt.HoldDuration = 0
+	prompt.MaxActivationDistance = 14
+	prompt.RequiresLineOfSight = false
+	prompt.Parent = counter
+	return prompt
+end
+
+local function buildLighting()
+	for _, child in Lighting:GetChildren() do
+		if child:IsA("PostEffect") or child:IsA("Atmosphere") or child:IsA("Sky") then
+			child:Destroy()
+		end
+	end
+	Lighting.Ambient = Color3.fromRGB(70, 70, 80)
+	Lighting.OutdoorAmbient = Color3.fromRGB(140, 140, 150)
+	Lighting.EnvironmentDiffuseScale = 0.6
+	Lighting.EnvironmentSpecularScale = 0.6
+
+	local sky = Instance.new("Sky")
+	sky.StarCount = 6000
+	sky.Parent = Lighting
+
+	local atmosphere = Instance.new("Atmosphere")
+	atmosphere.Density = 0.28
+	atmosphere.Offset = 0.1
+	atmosphere.Color = Config.ZONES[1].fog
+	atmosphere.Decay = Color3.fromRGB(110, 140, 180)
+	atmosphere.Glare = 0.3
+	atmosphere.Haze = 1.2
+	atmosphere.Parent = Lighting
+
+	local bloom = Instance.new("BloomEffect")
+	bloom.Intensity = 0.8
+	bloom.Size = 30
+	bloom.Threshold = 1.6
+	bloom.Parent = Lighting
+
+	local cc = Instance.new("ColorCorrectionEffect")
+	cc.Name = "ZoneTint"
+	cc.Saturation = 0.15
+	cc.Contrast = 0.05
+	cc.Parent = Lighting
+
+	local rays = Instance.new("SunRaysEffect")
+	rays.Intensity = 0.06
+	rays.Spread = 0.6
+	rays.Parent = Lighting
+end
+
+-- Returns the shop ProximityPrompt.
+function MapBuilder.build(): ProximityPrompt
+	local old = workspace:FindFirstChild("Map")
+	if old then
+		old:Destroy()
+	end
+	mapFolder = Instance.new("Folder")
+	mapFolder.Name = "Map"
+	mapFolder.Parent = workspace
+
+	buildLighting()
+	buildTeeIsland()
+	buildFairway()
+	buildTraining()
+	local prompt = buildShop()
+
+	-- a safety floor far below in case someone falls off
+	local kill = Instance.new("Part")
+	kill.Name = "Void"
+	kill.Anchored = true
+	kill.CanCollide = false
+	kill.Transparency = 1
+	kill.Size = Vector3.new(2048, 2, 2048)
+	kill.Position = Vector3.new(0, -80, 0)
+	kill.Parent = mapFolder
+
+	return prompt
+end
+
+return MapBuilder
+]]></string>
+        </Properties>
+      </Item>
+    </Item>
+  </Item>
+  <Item class="StarterPlayer" referent="28">
+    <Properties>
+      <string name="Name">StarterPlayer</string>
+    </Properties>
+    <Item class="StarterPlayerScripts" referent="29">
+      <Properties>
+        <string name="Name">StarterPlayerScripts</string>
+      </Properties>
+      <Item class="Folder" referent="30">
+        <Properties>
+          <string name="Name">Client</string>
+        </Properties>
+        <Item class="ModuleScript" referent="31">
+          <Properties>
+            <string name="Name">BallVisual</string>
+            <string name="Source"><![CDATA[--!strict
+-- Renders every player's golf ball flight, landing effects and (for your own
+-- shots) the cinematic follow camera + live distance counter.
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Config = require(Shared:WaitForChild("Config"))
+local Trajectory = require(Shared:WaitForChild("Trajectory"))
+local Effects = require(Shared:WaitForChild("Effects"))
+local Rarities = require(Shared:WaitForChild("Rarities"))
+
+local UI = require(script.Parent:WaitForChild("UI"))
+
+local player = Players.LocalPlayer
+local camera = workspace.CurrentCamera
+
+local BallVisual = {}
+local balls: { [string]: BasePart } = {}
+local following = false
+
+local function newBall(rarityId: string): Part
+	local r = Rarities.get(rarityId)
+	local ball = Instance.new("Part")
+	ball.Name = "GolfBall"
+	ball.Shape = Enum.PartType.Ball
+	ball.Size = Vector3.one * (1.1 + r.order * 0.2)
+	ball.Color = Color3.new(1, 1, 1)
+	ball.Material = Enum.Material.SmoothPlastic
+	ball.Anchored = true
+	ball.CanCollide = false
+	ball.CanQuery = false
+	ball.CanTouch = false
+	ball.CastShadow = true
+	Effects.decorateBall(ball, rarityId)
+	local folder = workspace:FindFirstChild("Effects")
+	if not folder then
+		folder = Instance.new("Folder")
+		folder.Name = "Effects"
+		folder.Parent = workspace
+	end
+	ball.Parent = folder
+	return ball
+end
+
+local function followCamera(ball: BasePart, flight: Trajectory.Flight, startTime: number)
+	following = true
+	camera.CameraType = Enum.CameraType.Scriptable
+	local back = -Config.FAIRWAY_DIR
+	local camPos = camera.CFrame.Position
+	local lastZone = ""
+	RunService:BindToRenderStep("GolfFollow", Enum.RenderPriority.Camera.Value + 1, function(dt)
+		if not ball.Parent then
+			return
+		end
+		local t = os.clock() - startTime
+		local pos = ball.Position
+		local ahead = Trajectory.positionAt(flight, math.min(t + 0.25, Trajectory.totalTime(flight)))
+		local vel = ahead - pos
+		local speedBack = math.clamp(vel.Magnitude * 0.6, 18, 80)
+		local desired = pos + back * speedBack + Vector3.new(0, 10 + speedBack * 0.25, 0) + Config.FAIRWAY_DIR:Cross(Vector3.yAxis) * 6
+		camPos = camPos:Lerp(desired, math.clamp(dt * 6, 0, 1))
+		camera.CFrame = CFrame.lookAt(camPos, pos)
+		camera.FieldOfView = 70 + math.clamp(vel.Magnitude * 0.08, 0, 20)
+
+		local dist = math.max(0, (pos - Config.TEE_ORIGIN):Dot(Config.FAIRWAY_DIR))
+		local zone = Config.zoneAt(dist)
+		UI.distanceShow(dist, zone.name, zone.fog:Lerp(Color3.new(1, 1, 1), 0.3))
+		if zone.name ~= lastZone and lastZone ~= "" then
+			UI.result({ { text = "ENTERED " .. string.upper(zone.name) .. "!", color = zone.fog:Lerp(Color3.new(1, 1, 1), 0.4), size = 36 } })
+		end
+		lastZone = zone.name
+	end)
+end
+
+local function stopFollow()
+	if not following then
+		return
+	end
+	following = false
+	RunService:UnbindFromRenderStep("GolfFollow")
+	TweenService:Create(camera, TweenInfo.new(0.6), { FieldOfView = 70 }):Play()
+	camera.CameraType = Enum.CameraType.Custom
+	UI.distanceHide()
+end
+
+function BallVisual.onLaunched(payload: any)
+	local isMine = payload.userId == player.UserId
+	local flight = Trajectory.build(payload.start, payload.rest, payload.loft)
+	local ball = newBall(payload.rarity)
+	ball.Position = flight.start
+	balls[payload.id] = ball
+
+	Effects.playSwing(flight.start, payload.rarity)
+	if isMine then
+		if payload.perfect then
+			UI.result({ { text = "⭐ PERFECT SHOT! ⭐", color = Color3.fromRGB(255, 230, 90), size = 52 } })
+		elseif payload.accuracy > 0.75 then
+			UI.result({ { text = "GREAT!", color = Color3.fromRGB(140, 255, 140), size = 40 } })
+		end
+		Effects.shake(0.25, 0.25)
+	end
+
+	local startTime = os.clock()
+	local landed = false
+	if isMine then
+		followCamera(ball, flight, startTime)
+	end
+	local conn: RBXScriptConnection
+	conn = RunService.Heartbeat:Connect(function()
+		local t = os.clock() - startTime
+		ball.Position = Trajectory.positionAt(flight, t)
+		if not landed and t >= flight.flightTime then
+			landed = true
+			-- only play heavy effects for nearby balls or your own
+			local near = (camera.CFrame.Position - flight.carry).Magnitude < 1500
+			if isMine or near then
+				Effects.playLanding(flight.carry, payload.rarity, isMine)
+			end
+		end
+		if t >= Trajectory.totalTime(flight) then
+			conn:Disconnect()
+			ball.Position = flight.rest
+		end
+	end)
+end
+
+function BallVisual.onLanded(payload: any)
+	local ball = balls[payload.id]
+	balls[payload.id] = nil
+	local isMine = payload.userId == player.UserId
+	if isMine then
+		local lines = {
+			{ text = Config.format(payload.distance) .. " m", color = Color3.fromRGB(120, 220, 255), size = 64 },
+			{ text = "+🪙 " .. Config.format(payload.distanceCoins), color = Color3.fromRGB(255, 215, 70), size = 44 },
+		}
+		if payload.fed then
+			table.insert(lines, {
+				text = string.format("🍖 FED A %s! +🪙 %s", string.upper(payload.fed.name), Config.format(payload.fed.coins)),
+				color = Color3.fromRGB(255, 140, 190),
+				size = 44,
+			})
+		end
+		if payload.newBest then
+			table.insert(lines, { text = "🏆 NEW BEST DISTANCE!", color = Color3.fromRGB(255, 240, 120), size = 40 })
+		end
+		if payload.distance > Config.MAX_VISUAL_DISTANCE then
+			table.insert(lines, { text = "🌌 Beyond World's End!", color = Color3.fromRGB(200, 150, 255), size = 34 })
+		end
+		UI.result(lines)
+		task.delay(1.8, stopFollow)
+	end
+	if ball then
+		task.delay(if isMine then 1.8 else 1, function()
+			TweenService:Create(ball, TweenInfo.new(0.5), { Transparency = 1, Size = Vector3.one * 0.1 }):Play()
+			task.wait(0.55)
+			ball:Destroy()
+		end)
+	end
+end
+
+function BallVisual.onAnimalFed(_model: Model?, position: Vector3)
+	if (camera.CFrame.Position - position).Magnitude < 1500 then
+		Effects.playFeed(position)
+	end
+end
+
+function BallVisual.isFollowing(): boolean
+	return following
+end
+
+return BallVisual
+]]></string>
+          </Properties>
+        </Item>
+        <Item class="LocalScript" referent="32">
+          <Properties>
+            <string name="Name">Main</string>
+            <string name="Source"><![CDATA[--!strict
+-- Golf Feed Frenzy - client entry point: swing meter, training, menus,
+-- zone atmosphere.
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+local Lighting = game:GetService("Lighting")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Config = require(Shared:WaitForChild("Config"))
+
+local UI = require(script.Parent:WaitForChild("UI"))
+local BallVisual = require(script.Parent:WaitForChild("BallVisual"))
+
+local Remotes = ReplicatedStorage:WaitForChild("Remotes")
+local RequestSwing = Remotes:WaitForChild("RequestSwing") :: RemoteEvent
+local BallLaunched = Remotes:WaitForChild("BallLaunched") :: RemoteEvent
+local BallLanded = Remotes:WaitForChild("BallLanded") :: RemoteEvent
+local AnimalFed = Remotes:WaitForChild("AnimalFed") :: RemoteEvent
+local Train = Remotes:WaitForChild("Train") :: RemoteEvent
+local DataUpdate = Remotes:WaitForChild("DataUpdate") :: RemoteEvent
+local Notify = Remotes:WaitForChild("Notify") :: RemoteEvent
+local OpenShop = Remotes:WaitForChild("OpenShop") :: RemoteEvent
+local BuyClub = Remotes:WaitForChild("BuyClub") :: RemoteFunction
+local EquipClub = Remotes:WaitForChild("EquipClub") :: RemoteFunction
+local Rebirth = Remotes:WaitForChild("Rebirth") :: RemoteFunction
+local GetData = Remotes:WaitForChild("GetData") :: RemoteFunction
+
+local player = Players.LocalPlayer
+
+---------------------------------------------------------------- state
+local autoTrain = false
+local currentPad: number? = nil
+
+local function onTee(): boolean
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if not root then
+		return false
+	end
+	local o = Config.TEE_ORIGIN
+	return Vector3.new(root.Position.X - o.X, 0, root.Position.Z - o.Z).Magnitude <= Config.TEE_RADIUS
+end
+
+local function doTrain()
+	if currentPad == nil then
+		return
+	end
+	Train:FireServer()
+end
+
+---------------------------------------------------------------- UI
+UI.init({
+	onBuy = function(id)
+		local ok, msg = BuyClub:InvokeServer(id)
+		if not ok then
+			UI.notify(tostring(msg), Color3.fromRGB(255, 120, 120))
+		end
+	end,
+	onEquip = function(id)
+		EquipClub:InvokeServer(id)
+	end,
+	onRebirth = function()
+		local ok, msg = Rebirth:InvokeServer()
+		if not ok then
+			UI.notify(tostring(msg), Color3.fromRGB(255, 120, 120))
+		end
+	end,
+	onTrain = doTrain,
+	onAutoTrain = function(on)
+		autoTrain = on
+	end,
+})
+
+DataUpdate.OnClientEvent:Connect(function(data)
+	local prev = UI.getData()
+	if prev and data.power > prev.power and currentPad then
+		UI.floatGain("+" .. Config.format(data.power - prev.power) .. " 💪")
+	end
+	UI.setData(data)
+end)
+
+Notify.OnClientEvent:Connect(function(text, color)
+	UI.notify(text, color)
+end)
+
+OpenShop.OnClientEvent:Connect(function()
+	UI.openShop()
+end)
+
+BallLaunched.OnClientEvent:Connect(BallVisual.onLaunched)
+BallLanded.OnClientEvent:Connect(BallVisual.onLanded)
+AnimalFed.OnClientEvent:Connect(BallVisual.onAnimalFed)
+
+task.spawn(function()
+	local data = GetData:InvokeServer()
+	if data then
+		UI.setData(data)
+	end
+end)
+
+---------------------------------------------------------------- swing meter
+local meterActive = false
+local meterStart = 0
+local METER_SPEED = 1.15 -- full sweeps per second
+
+local function meterAlpha(): number
+	local t = (os.clock() - meterStart) * METER_SPEED
+	-- ping-pong 0..1..0 with a smooth ease so the center is a bit faster
+	local x = t % 2
+	local a = if x <= 1 then x else 2 - x
+	return a
+end
+
+local function startMeter()
+	meterActive = true
+	meterStart = os.clock() + math.random() * 0.5
+	UI.meterShow()
+end
+
+local function stopMeter()
+	meterActive = false
+	local a = meterAlpha()
+	UI.meterSet(a)
+	local accuracy = 1 - math.abs(a - 0.5) * 2
+	task.delay(0.25, UI.meterHide)
+	RequestSwing:FireServer(accuracy)
+end
+
+RunService.RenderStepped:Connect(function()
+	if meterActive then
+		UI.meterSet(meterAlpha())
+	end
+end)
+
+local lastSwingClient = 0
+local function onClubActivated()
+	if BallVisual.isFollowing() then
+		return
+	end
+	if meterActive then
+		stopMeter()
+		lastSwingClient = os.clock()
+		return
+	end
+	if os.clock() - lastSwingClient < Config.SWING_COOLDOWN then
+		return
+	end
+	if not onTee() then
+		UI.notify("Go to the tee island to swing! ⛳", Color3.fromRGB(255, 200, 120))
+		return
+	end
+	startMeter()
+end
+
+local function hookTool(tool: Instance)
+	if tool:IsA("Tool") and tool:GetAttribute("IsGolfClub") and not tool:GetAttribute("Hooked") then
+		tool:SetAttribute("Hooked", true)
+		tool.Activated:Connect(onClubActivated)
+		tool.Unequipped:Connect(function()
+			if meterActive then
+				meterActive = false
+				UI.meterHide()
+			end
+		end)
+	end
+end
+
+local function watchContainer(container: Instance)
+	for _, c in container:GetChildren() do
+		hookTool(c)
+	end
+	container.ChildAdded:Connect(hookTool)
+end
+
+player.CharacterAdded:Connect(function(character)
+	watchContainer(character)
+	watchContainer(player:WaitForChild("Backpack"))
+end)
+if player.Character then
+	watchContainer(player.Character)
+end
+watchContainer(player:WaitForChild("Backpack"))
+
+---------------------------------------------------------------- training pads + hints
+task.spawn(function()
+	local autoTimer = 0
+	while true do
+		local dt = task.wait(0.1)
+		local character = player.Character
+		local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
+		local data = UI.getData()
+		currentPad = nil
+		if root and data then
+			for i, pad in Config.PADS do
+				local p = Config.padPosition(i)
+				if Vector3.new(root.Position.X - p.X, 0, root.Position.Z - p.Z).Magnitude <= Config.PAD_RADIUS then
+					currentPad = i
+					local locked = data.power < pad.requiredPower
+					local mult = Config.trainMultiplier(data.rebirths)
+					UI.trainShow(
+						if locked
+							then string.format("🔒 %s\nNeed %s 💪", pad.name, Config.format(pad.requiredPower))
+							else string.format("💪 TRAIN\n+%s", Config.format(pad.gain * mult)),
+						locked
+					)
+					break
+				end
+			end
+		end
+		if currentPad == nil then
+			UI.trainHide()
+		end
+
+		if autoTrain and currentPad then
+			autoTimer += dt
+			if autoTimer >= 0.25 then
+				autoTimer = 0
+				doTrain()
+			end
+		end
+
+		-- contextual hint
+		if BallVisual.isFollowing() then
+			UI.setHint("")
+		elseif meterActive then
+			UI.setHint("Click again when the marker is in the WHITE zone!")
+		elseif currentPad then
+			UI.setHint("Click TRAIN (or turn on AUTO TRAIN) to grow your Power")
+		elseif onTee() then
+			local tool = character and character:FindFirstChildOfClass("Tool")
+			UI.setHint(if tool then "Click to start your swing!" else "Equip your club (press 1) to swing")
+		else
+			UI.setHint("Tee island = swing  •  Training Grounds = more Power")
+		end
+	end
+end)
+
+---------------------------------------------------------------- zone atmosphere
+task.spawn(function()
+	local camera = workspace.CurrentCamera
+	local lastZone = ""
+	local clockFor: { [string]: number } = { Meadow = 14.5, Savanna = 16.5, Tundra = 12, Volcano = 18.2, Cosmos = 0 }
+	while true do
+		task.wait(0.4)
+		local dist = math.max(0, (camera.CFrame.Position - Config.TEE_ORIGIN):Dot(Config.FAIRWAY_DIR))
+		local zone = Config.zoneAt(dist)
+		if zone.id ~= lastZone then
+			lastZone = zone.id
+			local atmosphere = Lighting:FindFirstChildOfClass("Atmosphere")
+			if atmosphere then
+				TweenService:Create(atmosphere, TweenInfo.new(1.5), { Color = zone.fog, Density = if zone.id == "Cosmos" then 0.2 else 0.28 }):Play()
+			end
+			local cc = Lighting:FindFirstChild("ZoneTint") :: ColorCorrectionEffect?
+			if cc then
+				TweenService:Create(cc, TweenInfo.new(1.5), { TintColor = zone.tint }):Play()
+			end
+			TweenService:Create(Lighting, TweenInfo.new(1.5), { ClockTime = clockFor[zone.id] or 14.5 }):Play()
+		end
+	end
+end)
+
+]]></string>
+          </Properties>
+        </Item>
+        <Item class="ModuleScript" referent="33">
+          <Properties>
+            <string name="Name">UI</string>
+            <string name="Source"><![CDATA[--!strict
+-- All HUD + menus, created in code.
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Config = require(Shared:WaitForChild("Config"))
+local Clubs = require(Shared:WaitForChild("Clubs"))
+local Rarities = require(Shared:WaitForChild("Rarities"))
+
+local player = Players.LocalPlayer
+
+local UI = {}
+
+type Callbacks = {
+	onBuy: (string) -> (),
+	onEquip: (string) -> (),
+	onRebirth: () -> (),
+	onTrain: () -> (),
+	onAutoTrain: (boolean) -> (),
+}
+
+local FONT = Enum.Font.FredokaOne
+local DARK = Color3.fromRGB(28, 26, 40)
+local PANEL = Color3.fromRGB(40, 38, 58)
+
+local function make(className: string, props: { [string]: any }, children: { Instance }?): any
+	local inst = Instance.new(className)
+	for k, v in props do
+		if k ~= "Parent" then
+			(inst :: any)[k] = v
+		end
+	end
+	if children then
+		for _, c in children do
+			c.Parent = inst
+		end
+	end
+	if props.Parent then
+		inst.Parent = props.Parent
+	end
+	return inst
+end
+
+local function corner(r: number?): UICorner
+	return make("UICorner", { CornerRadius = UDim.new(0, r or 12) })
+end
+
+local function stroke(color: Color3?, thickness: number?): UIStroke
+	return make("UIStroke", { Color = color or Color3.new(0, 0, 0), Thickness = thickness or 2.5, ApplyStrokeMode = Enum.ApplyStrokeMode.Border })
+end
+
+local function textStroke(): UIStroke
+	return make("UIStroke", { Color = Color3.new(0, 0, 0), Thickness = 2 })
+end
+
+local function label(props: { [string]: any }): TextLabel
+	local base = {
+		BackgroundTransparency = 1,
+		Font = FONT,
+		TextColor3 = Color3.new(1, 1, 1),
+		TextScaled = true,
+		RichText = true,
+	}
+	for k, v in props do
+		base[k] = v
+	end
+	return make("TextLabel", base, { textStroke() })
+end
+
+local function button(props: { [string]: any }, color: Color3): TextButton
+	local base = {
+		BackgroundColor3 = color,
+		Font = FONT,
+		TextColor3 = Color3.new(1, 1, 1),
+		TextScaled = true,
+		AutoButtonColor = true,
+		RichText = true,
+	}
+	for k, v in props do
+		base[k] = v
+	end
+	local b = make("TextButton", base, {
+		corner(10),
+		stroke(Color3.new(0, 0, 0), 2.5),
+		textStroke(),
+		make("UIGradient", { Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(190, 190, 190)), Rotation = 90 }),
+		make("UIPadding", { PaddingTop = UDim.new(0, 4), PaddingBottom = UDim.new(0, 4), PaddingLeft = UDim.new(0, 6), PaddingRight = UDim.new(0, 6) }),
+	})
+	b.MouseButton1Down:Connect(function()
+		local s = b:FindFirstChildOfClass("UIScale") or make("UIScale", { Parent = b })
+		s.Scale = 0.92
+		TweenService:Create(s, TweenInfo.new(0.2, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+	end)
+	return b
+end
+
+---------------------------------------------------------------- state
+local gui: ScreenGui
+local callbacks: Callbacks
+local current: any = nil
+local statLabels: { [string]: TextLabel } = {}
+local meterFrame: Frame
+local meterMarker: Frame
+local hintLabel: TextLabel
+local distanceLabel: TextLabel
+local zoneLabel: TextLabel
+local resultHolder: Frame
+local notifyHolder: Frame
+local trainButton: TextButton
+local autoButton: TextButton
+local autoOn = false
+local modals: { [string]: Frame } = {}
+local shopList: ScrollingFrame
+local indexList: ScrollingFrame
+local rebirthInfo: TextLabel
+
+---------------------------------------------------------------- modals
+local function closeAll()
+	for _, m in modals do
+		m.Visible = false
+	end
+end
+
+local function modal(name: string, title: string, color: Color3): Frame
+	local frame = make("Frame", {
+		Name = name,
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.new(0.62, 0, 0.7, 0),
+		BackgroundColor3 = PANEL,
+		Visible = false,
+		Parent = gui,
+	}, {
+		corner(18),
+		stroke(Color3.new(0, 0, 0), 4),
+		make("UISizeConstraint", { MaxSize = Vector2.new(820, 560), MinSize = Vector2.new(320, 300) }),
+	})
+	local header = make("Frame", { Size = UDim2.new(1, 0, 0, 52), BackgroundColor3 = color, Parent = frame }, { corner(18) })
+	label({ Text = title, Size = UDim2.new(1, -70, 1, -10), Position = UDim2.fromOffset(16, 5), TextXAlignment = Enum.TextXAlignment.Left, Parent = header })
+	local close = button({ Text = "X", Size = UDim2.fromOffset(44, 40), Position = UDim2.new(1, -50, 0, 6), Parent = header }, Color3.fromRGB(230, 60, 60))
+	close.Activated:Connect(function()
+		frame.Visible = false
+	end)
+	modals[name] = frame
+	return frame
+end
+
+local function toggleModal(name: string)
+	local m = modals[name]
+	local open = not m.Visible
+	closeAll()
+	m.Visible = open
+	if open then
+		local s = m:FindFirstChildOfClass("UIScale") or make("UIScale", { Parent = m })
+		s.Scale = 0.8
+		TweenService:Create(s, TweenInfo.new(0.25, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+	end
+end
+
+---------------------------------------------------------------- shop
+local function renderShop()
+	if not current then
+		return
+	end
+	for _, c in shopList:GetChildren() do
+		if c:IsA("Frame") then
+			c:Destroy()
+		end
+	end
+	for i, club in Clubs.List do
+		local r = Rarities.get(club.rarity)
+		local owned = current.clubs[club.id] == true
+		local equipped = current.equipped == club.id
+		local card = make("Frame", {
+			LayoutOrder = i,
+			Size = UDim2.new(1, -12, 0, 118),
+			BackgroundColor3 = DARK,
+			Parent = shopList,
+		}, {
+			corner(14),
+			stroke(r.color, 3),
+		})
+		local swatch = make("Frame", { Size = UDim2.new(0, 96, 1, -16), Position = UDim2.fromOffset(8, 8), BackgroundColor3 = r.color, Parent = card }, {
+			corner(12),
+			make("UIGradient", { Color = Rarities.sequence(club.rarity), Rotation = 45 }),
+		})
+		label({ Text = "⛳", Size = UDim2.fromScale(0.8, 0.8), Position = UDim2.fromScale(0.1, 0.1), Parent = swatch })
+		label({
+			Text = string.format("<b>%s</b>  <font color=\"#%s\">[%s]</font>", club.name, r.color:ToHex(), string.upper(club.rarity)),
+			Size = UDim2.new(1, -260, 0, 30),
+			Position = UDim2.fromOffset(114, 8),
+			TextXAlignment = Enum.TextXAlignment.Left,
+			Parent = card,
+		})
+		label({
+			Text = string.format("💪 Power x%.2f   🍖 Feed range %d   🪙 Coins x%.2f", club.powerMult, club.feedRadius, club.coinMult),
+			Size = UDim2.new(1, -260, 0, 22),
+			Position = UDim2.fromOffset(114, 42),
+			TextXAlignment = Enum.TextXAlignment.Left,
+			TextColor3 = Color3.fromRGB(220, 220, 240),
+			Parent = card,
+		})
+		label({
+			Text = club.description,
+			Size = UDim2.new(1, -260, 0, 40),
+			Position = UDim2.fromOffset(114, 68),
+			TextXAlignment = Enum.TextXAlignment.Left,
+			TextYAlignment = Enum.TextYAlignment.Top,
+			TextColor3 = Color3.fromRGB(180, 180, 200),
+			TextWrapped = true,
+			Parent = card,
+		})
+		local text, color
+		if equipped then
+			text, color = "EQUIPPED", Color3.fromRGB(110, 110, 130)
+		elseif owned then
+			text, color = "EQUIP", Color3.fromRGB(60, 150, 255)
+		elseif current.coins >= club.price then
+			text, color = "BUY\n🪙 " .. Config.format(club.price), Color3.fromRGB(60, 200, 90)
+		else
+			text, color = "🪙 " .. Config.format(club.price), Color3.fromRGB(150, 70, 70)
+		end
+		local b = button({ Text = text, Size = UDim2.fromOffset(128, 64), Position = UDim2.new(1, -138, 0.5, -32), Parent = card }, color)
+		b.Activated:Connect(function()
+			if equipped then
+				return
+			elseif owned then
+				callbacks.onEquip(club.id)
+			else
+				callbacks.onBuy(club.id)
+			end
+		end)
+	end
+end
+
+---------------------------------------------------------------- index
+local function renderIndex()
+	if not current then
+		return
+	end
+	for _, c in indexList:GetChildren() do
+		if c:IsA("Frame") then
+			c:Destroy()
+		end
+	end
+	local order = 0
+	for _, zone in Config.ZONES do
+		for _, sid in zone.species do
+			order += 1
+			local sp = Config.SPECIES[sid]
+			local count = current.fed[sid]
+			local found = count ~= nil
+			local card = make("Frame", { LayoutOrder = order, BackgroundColor3 = if found then sp.body:Lerp(DARK, 0.55) else DARK, Parent = indexList }, {
+				corner(12),
+				stroke(if found then sp.accent else Color3.fromRGB(80, 80, 90), 3),
+			})
+			label({ Text = if found then "🐾" else "❓", Size = UDim2.new(1, 0, 0.45, 0), Position = UDim2.fromScale(0, 0.05), Parent = card })
+			label({ Text = if found then sp.name else "???", Size = UDim2.new(0.9, 0, 0.2, 0), Position = UDim2.fromScale(0.05, 0.52), Parent = card })
+			label({
+				Text = if found then string.format("Fed %d×", count) else zone.name,
+				Size = UDim2.new(0.9, 0, 0.16, 0),
+				Position = UDim2.fromScale(0.05, 0.76),
+				TextColor3 = Color3.fromRGB(200, 200, 220),
+				Parent = card,
+			})
+		end
+	end
+end
+
+---------------------------------------------------------------- build
+function UI.init(cb: Callbacks)
+	callbacks = cb
+	gui = make("ScreenGui", { Name = "GolfHUD", ResetOnSpawn = false, ZIndexBehavior = Enum.ZIndexBehavior.Sibling, Parent = player:WaitForChild("PlayerGui") })
+
+	-- stats panel
+	local stats = make("Frame", { Position = UDim2.fromOffset(12, 60), Size = UDim2.fromOffset(230, 180), BackgroundColor3 = PANEL, BackgroundTransparency = 0.15, Parent = gui }, {
+		corner(14),
+		stroke(Color3.new(0, 0, 0), 3),
+		make("UIListLayout", { Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder }),
+		make("UIPadding", { PaddingTop = UDim.new(0, 8), PaddingLeft = UDim.new(0, 10), PaddingRight = UDim.new(0, 10) }),
+	})
+	for i, row in { { "coins", "🪙", Color3.fromRGB(255, 215, 70) }, { "power", "💪", Color3.fromRGB(255, 120, 90) }, { "best", "📏", Color3.fromRGB(120, 220, 255) }, { "rebirths", "🔁", Color3.fromRGB(230, 140, 255) } } do
+		statLabels[row[1]] = label({ LayoutOrder = i, Text = row[2] .. " 0", Size = UDim2.new(1, 0, 0, 36), TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = row[3], Parent = stats })
+	end
+
+	-- menu buttons
+	local menu = make("Frame", { Position = UDim2.new(0, 12, 0, 252), Size = UDim2.fromOffset(110, 260), BackgroundTransparency = 1, Parent = gui }, {
+		make("UIListLayout", { Padding = UDim.new(0, 8) }),
+	})
+	button({ Text = "🛒 SHOP", Size = UDim2.new(1, 0, 0, 54), Parent = menu }, Color3.fromRGB(255, 170, 40)).Activated:Connect(function()
+		renderShop()
+		toggleModal("Shop")
+	end)
+	button({ Text = "📖 INDEX", Size = UDim2.new(1, 0, 0, 54), Parent = menu }, Color3.fromRGB(80, 190, 120)).Activated:Connect(function()
+		renderIndex()
+		toggleModal("Index")
+	end)
+	button({ Text = "🔁 REBIRTH", Size = UDim2.new(1, 0, 0, 54), Parent = menu }, Color3.fromRGB(200, 90, 255)).Activated:Connect(function()
+		toggleModal("Rebirth")
+	end)
+	autoButton = button({ Text = "AUTO TRAIN\nOFF", Size = UDim2.new(1, 0, 0, 54), Parent = menu }, Color3.fromRGB(120, 120, 140))
+	autoButton.Activated:Connect(function()
+		autoOn = not autoOn
+		autoButton.Text = if autoOn then "AUTO TRAIN\nON" else "AUTO TRAIN\nOFF"
+		autoButton.BackgroundColor3 = if autoOn then Color3.fromRGB(60, 200, 90) else Color3.fromRGB(120, 120, 140)
+		callbacks.onAutoTrain(autoOn)
+	end)
+
+	-- swing meter
+	meterFrame = make("Frame", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -120), Size = UDim2.new(0.5, 0, 0, 44), BackgroundColor3 = DARK, Visible = false, Parent = gui }, {
+		corner(10),
+		stroke(Color3.new(1, 1, 1), 3),
+		make("UISizeConstraint", { MaxSize = Vector2.new(520, 44) }),
+		make("UIGradient", {
+			Color = ColorSequence.new({
+				ColorSequenceKeypoint.new(0, Color3.fromRGB(220, 50, 50)),
+				ColorSequenceKeypoint.new(0.3, Color3.fromRGB(255, 200, 40)),
+				ColorSequenceKeypoint.new(0.46, Color3.fromRGB(70, 220, 80)),
+				ColorSequenceKeypoint.new(0.5, Color3.fromRGB(255, 255, 255)),
+				ColorSequenceKeypoint.new(0.54, Color3.fromRGB(70, 220, 80)),
+				ColorSequenceKeypoint.new(0.7, Color3.fromRGB(255, 200, 40)),
+				ColorSequenceKeypoint.new(1, Color3.fromRGB(220, 50, 50)),
+			}),
+		}),
+	})
+	make("Frame", { BackgroundColor3 = Color3.new(1, 1, 1), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(0.07, 0, 1, 0), BackgroundTransparency = 0.5, Parent = meterFrame })
+	meterMarker = make("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0, 0.5), Size = UDim2.new(0, 8, 1.6, 0), BackgroundColor3 = Color3.fromRGB(20, 20, 20), Parent = meterFrame }, {
+		corner(4),
+		stroke(Color3.new(1, 1, 1), 2),
+	})
+	label({ Text = "CLICK TO HIT!", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 0, -8), Size = UDim2.new(1, 0, 0, 30), Parent = meterFrame })
+
+	hintLabel = label({ AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -76), Size = UDim2.new(0.6, 0, 0, 28), Text = "", TextColor3 = Color3.fromRGB(255, 245, 200), Parent = gui })
+
+	-- distance counter
+	distanceLabel = label({ AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 50), Size = UDim2.new(0.5, 0, 0, 70), Text = "", Visible = false, Parent = gui })
+	zoneLabel = label({ AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 120), Size = UDim2.new(0.4, 0, 0, 32), Text = "", Visible = false, Parent = gui })
+
+	resultHolder = make("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.38), Size = UDim2.new(0.6, 0, 0, 200), BackgroundTransparency = 1, Parent = gui }, {
+		make("UIListLayout", { HorizontalAlignment = Enum.HorizontalAlignment.Center, Padding = UDim.new(0, 4) }),
+	})
+	notifyHolder = make("Frame", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0, 60), Size = UDim2.fromOffset(340, 300), BackgroundTransparency = 1, Parent = gui }, {
+		make("UIListLayout", { HorizontalAlignment = Enum.HorizontalAlignment.Right, Padding = UDim.new(0, 6) }),
+	})
+
+	trainButton = button({ AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -20, 1, -110), Size = UDim2.fromOffset(170, 110), Text = "TRAIN", Visible = false, Parent = gui }, Color3.fromRGB(255, 110, 60))
+	trainButton.Activated:Connect(function()
+		callbacks.onTrain()
+	end)
+
+	-- shop
+	local shop = modal("Shop", "🛒 CLUB SHOP", Color3.fromRGB(255, 170, 40))
+	shopList = make("ScrollingFrame", {
+		Position = UDim2.fromOffset(10, 62),
+		Size = UDim2.new(1, -20, 1, -72),
+		BackgroundTransparency = 1,
+		ScrollBarThickness = 8,
+		AutomaticCanvasSize = Enum.AutomaticSize.Y,
+		CanvasSize = UDim2.new(),
+		Parent = shop,
+	}, {
+		make("UIListLayout", { Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder }),
+		make("UIPadding", { PaddingTop = UDim.new(0, 4), PaddingLeft = UDim.new(0, 4) }),
+	})
+
+	-- index
+	local index = modal("Index", "📖 ANIMAL INDEX  (feed each species for +5% coins)", Color3.fromRGB(80, 190, 120))
+	indexList = make("ScrollingFrame", {
+		Position = UDim2.fromOffset(10, 62),
+		Size = UDim2.new(1, -20, 1, -72),
+		BackgroundTransparency = 1,
+		ScrollBarThickness = 8,
+		AutomaticCanvasSize = Enum.AutomaticSize.Y,
+		CanvasSize = UDim2.new(),
+		Parent = index,
+	}, {
+		make("UIGridLayout", { CellSize = UDim2.fromOffset(140, 150), CellPadding = UDim2.fromOffset(10, 10), SortOrder = Enum.SortOrder.LayoutOrder }),
+		make("UIPadding", { PaddingTop = UDim.new(0, 4), PaddingLeft = UDim.new(0, 4) }),
+	})
+
+	-- rebirth
+	local rebirth = modal("Rebirth", "🔁 REBIRTH", Color3.fromRGB(200, 90, 255))
+	rebirthInfo = label({ Position = UDim2.new(0.05, 0, 0, 70), Size = UDim2.new(0.9, 0, 0.55, 0), Text = "", TextWrapped = true, Parent = rebirth })
+	button({ Text = "REBIRTH NOW", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -20), Size = UDim2.fromOffset(240, 70), Parent = rebirth }, Color3.fromRGB(200, 90, 255)).Activated:Connect(function()
+		callbacks.onRebirth()
+	end)
+end
+
+---------------------------------------------------------------- updates
+function UI.setData(data: any)
+	current = data
+	statLabels.coins.Text = "🪙 " .. Config.format(data.coins)
+	statLabels.power.Text = "💪 " .. Config.format(data.power)
+	statLabels.best.Text = "📏 " .. Config.format(data.best) .. " m"
+	statLabels.rebirths.Text = "🔁 " .. data.rebirths
+	rebirthInfo.Text = string.format(
+		"Rebirths: <b>%d</b>\n\nCost: <font color=\"#ffd84a\">🪙 %s</font>\n\nAfter rebirth:\n💪 Training gain <b>x%d</b>\n🪙 Coins <b>+%d%%</b>\n\n<font color=\"#ff8080\">Resets Coins and Power. Clubs & Index are kept.</font>",
+		data.rebirths,
+		Config.format(data.rebirthCost),
+		Config.trainMultiplier(data.rebirths + 1),
+		(data.rebirths + 1) * 50
+	)
+	if modals.Shop and modals.Shop.Visible then
+		renderShop()
+	end
+	if modals.Index and modals.Index.Visible then
+		renderIndex()
+	end
+end
+
+function UI.getData(): any
+	return current
+end
+
+function UI.openShop()
+	renderShop()
+	closeAll()
+	toggleModal("Shop")
+end
+
+function UI.meterShow()
+	meterFrame.Visible = true
+end
+
+function UI.meterSet(alpha: number)
+	meterMarker.Position = UDim2.fromScale(alpha, 0.5)
+end
+
+function UI.meterHide()
+	meterFrame.Visible = false
+end
+
+function UI.setHint(text: string)
+	hintLabel.Text = text
+end
+
+function UI.distanceShow(meters: number, zoneName: string, color: Color3)
+	distanceLabel.Visible = true
+	zoneLabel.Visible = true
+	distanceLabel.Text = Config.format(meters) .. " m"
+	zoneLabel.Text = zoneName
+	zoneLabel.TextColor3 = color
+end
+
+function UI.distanceHide()
+	distanceLabel.Visible = false
+	zoneLabel.Visible = false
+end
+
+function UI.popText(parent: Instance, text: string, color: Color3, height: number, life: number)
+	local l = label({ Text = text, TextColor3 = color, Size = UDim2.new(1, 0, 0, height), Parent = parent })
+	local s = make("UIScale", { Scale = 0.3, Parent = l })
+	TweenService:Create(s, TweenInfo.new(0.35, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+	task.delay(life, function()
+		TweenService:Create(l, TweenInfo.new(0.4), { TextTransparency = 1 }):Play()
+		local st = l:FindFirstChildOfClass("UIStroke")
+		if st then
+			TweenService:Create(st, TweenInfo.new(0.4), { Transparency = 1 }):Play()
+		end
+		task.wait(0.45)
+		l:Destroy()
+	end)
+end
+
+function UI.result(lines: { { text: string, color: Color3, size: number? } })
+	for i, line in lines do
+		task.delay((i - 1) * 0.25, function()
+			UI.popText(resultHolder, line.text, line.color, line.size or 42, 3)
+		end)
+	end
+end
+
+function UI.notify(text: string, color: Color3?)
+	local frame = make("Frame", { Size = UDim2.new(1, 0, 0, 44), BackgroundColor3 = DARK, BackgroundTransparency = 0.1, Parent = notifyHolder }, {
+		corner(10),
+		stroke(color or Color3.new(1, 1, 1), 2),
+	})
+	label({ Text = text, TextColor3 = color or Color3.new(1, 1, 1), Size = UDim2.new(1, -16, 1, -10), Position = UDim2.fromOffset(8, 5), Parent = frame })
+	task.delay(3.5, function()
+		frame:Destroy()
+	end)
+end
+
+function UI.trainShow(text: string, locked: boolean)
+	trainButton.Visible = true
+	trainButton.Text = text
+	trainButton.BackgroundColor3 = if locked then Color3.fromRGB(110, 110, 120) else Color3.fromRGB(255, 110, 60)
+end
+
+function UI.trainHide()
+	trainButton.Visible = false
+end
+
+function UI.floatGain(text: string)
+	local l = label({ Text = text, TextColor3 = Color3.fromRGB(255, 220, 90), AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(160, 40), Position = UDim2.new(1, -105 + math.random(-40, 40), 1, -190), Parent = gui })
+	TweenService:Create(l, TweenInfo.new(0.8, Enum.EasingStyle.Quad), { Position = l.Position - UDim2.fromOffset(0, 90), TextTransparency = 1 }):Play()
+	task.delay(0.85, function()
+		l:Destroy()
+	end)
+end
+
+return UI
+]]></string>
+          </Properties>
+        </Item>
+      </Item>
+    </Item>
+  </Item>
+  <Item class="Workspace" referent="34">
+    <Properties>
+      <string name="Name">Workspace</string>
+      <bool name="NeedsPivotMigration">false</bool>
+      <bool name="StreamingEnabled">false</bool>
+    </Properties>
+  </Item>
+</roblox>

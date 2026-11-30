@@ -1,0 +1,55 @@
+base: luau
+name: roblox_min
+globals:
+  game:
+    any: true
+  workspace:
+    any: true
+  script:
+    any: true
+  Instance:
+    any: true
+  Vector3:
+    any: true
+  Vector2:
+    any: true
+  CFrame:
+    any: true
+  Color3:
+    any: true
+  ColorSequence:
+    any: true
+  ColorSequenceKeypoint:
+    any: true
+  NumberSequence:
+    any: true
+  NumberSequenceKeypoint:
+    any: true
+  NumberRange:
+    any: true
+  UDim:
+    any: true
+  UDim2:
+    any: true
+  Enum:
+    any: true
+  TweenInfo:
+    any: true
+  Random:
+    any: true
+  task:
+    any: true
+  typeof:
+    any: true
+  Rect:
+    any: true
+  Ray:
+    any: true
+  RaycastParams:
+    any: true
+  PhysicalProperties:
+    any: true
+  Font:
+    any: true
+  warn:
+    any: true

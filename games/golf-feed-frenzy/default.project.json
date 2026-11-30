@@ -1,0 +1,43 @@
+{
+  "name": "GolfFeedFrenzy",
+  "tree": {
+    "$className": "DataModel",
+    "ReplicatedStorage": {
+      "Shared": { "$path": "src/shared" },
+      "Remotes": {
+        "$className": "Folder",
+        "RequestSwing": { "$className": "RemoteEvent" },
+        "BallLaunched": { "$className": "RemoteEvent" },
+        "BallLanded": { "$className": "RemoteEvent" },
+        "AnimalFed": { "$className": "RemoteEvent" },
+        "Train": { "$className": "RemoteEvent" },
+        "DataUpdate": { "$className": "RemoteEvent" },
+        "Notify": { "$className": "RemoteEvent" },
+        "OpenShop": { "$className": "RemoteEvent" },
+        "BuyClub": { "$className": "RemoteFunction" },
+        "EquipClub": { "$className": "RemoteFunction" },
+        "Rebirth": { "$className": "RemoteFunction" },
+        "GetData": { "$className": "RemoteFunction" }
+      }
+    },
+    "ServerScriptService": {
+      "Server": { "$path": "src/server" }
+    },
+    "StarterPlayer": {
+      "StarterPlayerScripts": {
+        "Client": { "$path": "src/client" }
+      }
+    },
+    "Workspace": {
+      "$properties": { "StreamingEnabled": false }
+    },
+    "Lighting": {
+      "$properties": {
+        "Technology": "Future",
+        "Brightness": 2.5,
+        "ClockTime": 14.5,
+        "GlobalShadows": true
+      }
+    }
+  }
+}
