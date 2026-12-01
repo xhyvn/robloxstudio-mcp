@@ -150,7 +150,7 @@ end
 local function randomPointInZone(zone: Config.Zone): Vector3
 	local margin = math.min(60, (zone.endDist - zone.startDist) * 0.1)
 	local d = rng:NextNumber(zone.startDist + margin, zone.endDist - margin)
-	local lateral = rng:NextNumber(-130, 130)
+	local lateral = rng:NextNumber(-Config.FAIRWAY_WIDTH / 2 + 20, Config.FAIRWAY_WIDTH / 2 - 20)
 	return Config.fairwayPoint(math.max(d, 80), lateral)
 end
 

@@ -251,7 +251,7 @@ task.spawn(function()
 			lastZone = zone.id
 			local atmosphere = Lighting:FindFirstChildOfClass("Atmosphere")
 			if atmosphere then
-				TweenService:Create(atmosphere, TweenInfo.new(1.5), { Color = zone.fog, Density = if zone.id == "Cosmos" then 0.2 else 0.28 }):Play()
+				TweenService:Create(atmosphere, TweenInfo.new(1.5), { Color = zone.fog, Density = if zone.id == "Cosmos" then 0.12 else 0.15 }):Play()
 			end
 			local cc = Lighting:FindFirstChild("ZoneTint") :: ColorCorrectionEffect?
 			if cc then

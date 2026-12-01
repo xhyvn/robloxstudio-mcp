@@ -81,138 +81,246 @@ local function surfaceSign(part: BasePart, face: Enum.NormalId, text: string, co
 	gui.Parent = part
 end
 
----------------------------------------------------------------- props per biome
+---------------------------------------------------------------- blocky style
+-- Bright toy-brick look: plastic parts with stud tops and inlet sides,
+-- checkerboard floors and a deep canyon with grassy, dripping cliff tops.
 
-local function tree(parent: Instance, pos: Vector3, scale: number)
-	deco(parent, { Shape = Enum.PartType.Cylinder, Size = Vector3.new(10 * scale, 2 * scale, 2 * scale), CFrame = CFrame.new(pos + Vector3.new(0, 5 * scale, 0)) * CFrame.Angles(0, 0, math.rad(90)), Color = Color3.fromRGB(110, 75, 45), Material = Enum.Material.Wood, CanCollide = true })
-	for i = 1, 3 do
-		deco(parent, { Shape = Enum.PartType.Ball, Size = Vector3.one * (9 - i) * scale, Position = pos + Vector3.new(rng:NextNumber(-2, 2) * scale, (9 + i * 2) * scale, rng:NextNumber(-2, 2) * scale), Color = Color3.fromRGB(60 + i * 15, 160 + i * 10, 60), Material = Enum.Material.Grass })
+local TILE = 36 -- checkerboard tile size (studs)
+local WALL_THICK = 24
+local PLATEAU_Y = 50 -- top of the land above the canyon
+
+type Palette = {
+	floorA: Color3,
+	floorB: Color3,
+	wallA: Color3,
+	wallB: Color3,
+	cap: Color3,
+	capB: Color3,
+	drip: Color3,
+	dripNeon: boolean,
+	trunk: Color3,
+	leaves: Color3,
+	leavesB: Color3,
+	line: Color3,
+}
+
+local PALETTES: { [string]: Palette } = {
+	Meadow = {
+		floorA = Color3.fromRGB(75, 230, 60), floorB = Color3.fromRGB(45, 200, 50),
+		wallA = Color3.fromRGB(140, 90, 50), wallB = Color3.fromRGB(120, 75, 40),
+		cap = Color3.fromRGB(90, 235, 40), capB = Color3.fromRGB(60, 205, 35),
+		drip = Color3.fromRGB(80, 225, 40), dripNeon = false,
+		trunk = Color3.fromRGB(120, 75, 45), leaves = Color3.fromRGB(110, 230, 50), leavesB = Color3.fromRGB(70, 200, 45),
+		line = Color3.new(1, 1, 1),
+	},
+	Savanna = {
+		floorA = Color3.fromRGB(250, 215, 50), floorB = Color3.fromRGB(235, 185, 35),
+		wallA = Color3.fromRGB(170, 85, 55), wallB = Color3.fromRGB(150, 70, 45),
+		cap = Color3.fromRGB(200, 215, 40), capB = Color3.fromRGB(175, 190, 30),
+		drip = Color3.fromRGB(195, 210, 40), dripNeon = false,
+		trunk = Color3.fromRGB(95, 60, 40), leaves = Color3.fromRGB(120, 215, 60), leavesB = Color3.fromRGB(90, 185, 50),
+		line = Color3.fromRGB(255, 250, 220),
+	},
+	Tundra = {
+		floorA = Color3.fromRGB(235, 245, 255), floorB = Color3.fromRGB(190, 220, 250),
+		wallA = Color3.fromRGB(110, 125, 150), wallB = Color3.fromRGB(95, 108, 135),
+		cap = Color3.fromRGB(250, 252, 255), capB = Color3.fromRGB(220, 235, 250),
+		drip = Color3.fromRGB(170, 220, 255), dripNeon = false,
+		trunk = Color3.fromRGB(90, 65, 50), leaves = Color3.fromRGB(45, 130, 95), leavesB = Color3.fromRGB(240, 248, 255),
+		line = Color3.fromRGB(140, 220, 255),
+	},
+	Volcano = {
+		floorA = Color3.fromRGB(70, 45, 45), floorB = Color3.fromRGB(45, 30, 32),
+		wallA = Color3.fromRGB(55, 45, 45), wallB = Color3.fromRGB(40, 32, 34),
+		cap = Color3.fromRGB(255, 95, 20), capB = Color3.fromRGB(230, 60, 15),
+		drip = Color3.fromRGB(255, 120, 20), dripNeon = true,
+		trunk = Color3.fromRGB(30, 25, 25), leaves = Color3.fromRGB(255, 110, 30), leavesB = Color3.fromRGB(200, 50, 20),
+		line = Color3.fromRGB(255, 160, 60),
+	},
+	Cosmos = {
+		floorA = Color3.fromRGB(70, 40, 150), floorB = Color3.fromRGB(45, 25, 110),
+		wallA = Color3.fromRGB(35, 25, 70), wallB = Color3.fromRGB(28, 18, 58),
+		cap = Color3.fromRGB(80, 230, 255), capB = Color3.fromRGB(200, 100, 255),
+		drip = Color3.fromRGB(120, 240, 255), dripNeon = true,
+		trunk = Color3.fromRGB(60, 40, 110), leaves = Color3.fromRGB(255, 120, 230), leavesB = Color3.fromRGB(120, 230, 255),
+		line = Color3.fromRGB(200, 160, 255),
+	},
+}
+
+-- A plastic block with studs on top and inlets on the sides.
+local function brick(parent: Instance, props: { [string]: any }): Part
+	local p = Instance.new("Part")
+	p.Anchored = true
+	p.Material = Enum.Material.Plastic
+	p.TopSurface = Enum.SurfaceType.Studs
+	p.BottomSurface = Enum.SurfaceType.Inlet
+	p.FrontSurface = Enum.SurfaceType.Inlet
+	p.BackSurface = Enum.SurfaceType.Inlet
+	p.LeftSurface = Enum.SurfaceType.Inlet
+	p.RightSurface = Enum.SurfaceType.Inlet
+	for k, v in props do
+		(p :: any)[k] = v
+	end
+	if Config.STUD_TEXTURE ~= "" then
+		local tex = Instance.new("Texture")
+		tex.Texture = Config.STUD_TEXTURE
+		tex.Face = Enum.NormalId.Top
+		tex.StudsPerTileU = 4
+		tex.StudsPerTileV = 4
+		tex.Transparency = 0.4
+		tex.Parent = p
+	end
+	p.Parent = parent
+	return p
+end
+
+local function blockTree(parent: Instance, pos: Vector3, scale: number, pal: Palette)
+	local h = rng:NextInteger(3, 5) * 4 * scale
+	brick(parent, { Size = Vector3.new(4, h, 4) * Vector3.new(scale, 1, scale), Position = pos + Vector3.new(0, h / 2, 0), Color = pal.trunk })
+	brick(parent, { Size = Vector3.new(6, 2, 6) * scale, Position = pos + Vector3.new(0, 1 * scale, 0), Color = pal.trunk })
+	local w = rng:NextInteger(3, 4) * 4 * scale
+	brick(parent, { Size = Vector3.new(w, 8 * scale, w), Position = pos + Vector3.new(0, h + 4 * scale, 0), Color = pal.leaves, CanCollide = false })
+	brick(parent, { Size = Vector3.new(w * 0.6, 4 * scale, w * 0.6), Position = pos + Vector3.new(rng:NextInteger(-1, 1) * 2 * scale, h + 10 * scale, 0), Color = pal.leavesB, CanCollide = false })
+end
+
+-- flat layered canopy (acacia-like)
+local function flatTree(parent: Instance, pos: Vector3, scale: number, pal: Palette)
+	local h = 16 * scale
+	brick(parent, { Size = Vector3.new(3, h, 3) * Vector3.new(scale, 1, scale), CFrame = CFrame.new(pos + Vector3.new(0, h / 2, 0)) * CFrame.Angles(0, 0, math.rad(6)), Color = pal.trunk })
+	for i = 0, 2 do
+		local w = (22 - i * 6) * scale
+		brick(parent, { Size = Vector3.new(w, 2 * scale, w * 0.8), Position = pos + Vector3.new(i * 1.5 * scale, h + i * 2 * scale, 0), Color = if i % 2 == 0 then pal.leaves else pal.leavesB, CanCollide = false })
 	end
 end
 
-local function flowers(parent: Instance, pos: Vector3)
-	local colors = { Color3.fromRGB(255, 90, 120), Color3.fromRGB(255, 230, 80), Color3.fromRGB(200, 120, 255), Color3.fromRGB(255, 255, 255) }
-	for _ = 1, 6 do
-		deco(parent, { Shape = Enum.PartType.Ball, Size = Vector3.one * 1.2, Position = pos + Vector3.new(rng:NextNumber(-6, 6), 0.6, rng:NextNumber(-6, 6)), Color = colors[rng:NextInteger(1, #colors)], Material = Enum.Material.SmoothPlastic, CastShadow = false })
-	end
+local function bush(parent: Instance, pos: Vector3, pal: Palette)
+	brick(parent, { Size = Vector3.new(8, 4, 6), Position = pos + Vector3.new(0, 2, 0), Color = pal.leavesB, CanCollide = false })
+	brick(parent, { Size = Vector3.new(4, 2, 4), Position = pos + Vector3.new(1, 5, 0), Color = pal.leaves, CanCollide = false })
 end
 
-local function acacia(parent: Instance, pos: Vector3, scale: number)
-	deco(parent, { Size = Vector3.new(1.6, 14, 1.6) * scale, CFrame = CFrame.new(pos + Vector3.new(0, 7 * scale, 0)) * CFrame.Angles(0, 0, math.rad(8)), Color = Color3.fromRGB(120, 85, 50), Material = Enum.Material.Wood, CanCollide = true })
-	deco(parent, { Shape = Enum.PartType.Cylinder, Size = Vector3.new(2.5, 22, 22) * scale, CFrame = CFrame.new(pos + Vector3.new(1, 15 * scale, 0)) * CFrame.Angles(0, 0, math.rad(90)), Color = Color3.fromRGB(110, 150, 60), Material = Enum.Material.Grass })
+local function blockRock(parent: Instance, pos: Vector3, pal: Palette)
+	brick(parent, { Size = Vector3.new(8, 4, 6), Position = pos + Vector3.new(0, 2, 0), Color = pal.wallA })
+	brick(parent, { Size = Vector3.new(4, 4, 4), Position = pos + Vector3.new(-1, 6, 0), Color = pal.wallB })
 end
 
-local function rock(parent: Instance, pos: Vector3, scale: number, color: Color3, material: Enum.Material)
-	deco(parent, { Size = Vector3.new(rng:NextNumber(4, 9), rng:NextNumber(3, 7), rng:NextNumber(4, 9)) * scale, CFrame = CFrame.new(pos) * CFrame.Angles(rng:NextNumber(0, 0.5), rng:NextNumber(0, 6), rng:NextNumber(0, 0.5)), Color = color, Material = material, CanCollide = true })
-end
-
-local function pine(parent: Instance, pos: Vector3, scale: number)
-	deco(parent, { Size = Vector3.new(1.5, 6, 1.5) * scale, Position = pos + Vector3.new(0, 3 * scale, 0), Color = Color3.fromRGB(90, 60, 40), Material = Enum.Material.Wood, CanCollide = true })
-	for i = 0, 3 do
-		local w = (10 - i * 2.2) * scale
-		deco(parent, { Size = Vector3.new(w, 3 * scale, w), CFrame = CFrame.new(pos + Vector3.new(0, (6 + i * 3) * scale, 0)) * CFrame.Angles(0, math.rad(i * 20), 0), Color = Color3.fromRGB(40, 90, 70), Material = Enum.Material.Grass })
-		deco(parent, { Size = Vector3.new(w * 0.9, 0.6 * scale, w * 0.9), CFrame = CFrame.new(pos + Vector3.new(0, (7.6 + i * 3) * scale, 0)) * CFrame.Angles(0, math.rad(i * 20), 0), Color = Color3.fromRGB(245, 250, 255), Material = Enum.Material.Snow })
+local function grassTuft(parent: Instance, pos: Vector3, pal: Palette)
+	for i = -1, 1 do
+		brick(parent, { Size = Vector3.new(0.6, 2 + math.abs(i), 0.6), Position = pos + Vector3.new(i * 0.8, 1, 0), Color = pal.cap:Lerp(Color3.new(1, 1, 1), 0.3), CanCollide = false })
 	end
 end
 
 local function iceSpike(parent: Instance, pos: Vector3, scale: number)
-	local h = rng:NextNumber(10, 25) * scale
-	deco(parent, { Size = Vector3.new(3 * scale, h, 3 * scale), CFrame = CFrame.new(pos + Vector3.new(0, h / 2 - 1, 0)) * CFrame.Angles(rng:NextNumber(-0.25, 0.25), rng:NextNumber(0, 6), rng:NextNumber(-0.25, 0.25)), Color = Color3.fromRGB(160, 215, 255), Material = Enum.Material.Ice, Transparency = 0.15, CanCollide = true })
+	local h = rng:NextInteger(3, 6) * 4 * scale
+	brick(parent, { Size = Vector3.new(4 * scale, h, 4 * scale), Position = pos + Vector3.new(0, h / 2, 0), Color = Color3.fromRGB(160, 215, 255), Material = Enum.Material.Ice, Transparency = 0.1 })
+	brick(parent, { Size = Vector3.new(2 * scale, h * 0.4, 2 * scale), Position = pos + Vector3.new(0, h + h * 0.2, 0), Color = Color3.fromRGB(210, 240, 255), Material = Enum.Material.Ice, Transparency = 0.1 })
 end
 
-local function lavaPool(parent: Instance, pos: Vector3, scale: number)
-	local size = rng:NextNumber(14, 30) * scale
-	local pool = deco(parent, { Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.4, size, size), CFrame = CFrame.new(pos + Vector3.new(0, 0.1, 0)) * CFrame.Angles(0, 0, math.rad(90)), Color = Color3.fromRGB(255, 100, 20), Material = Enum.Material.Neon, CastShadow = false })
+local function lavaTile(parent: Instance, pos: Vector3)
+	local pool = brick(parent, { Size = Vector3.new(TILE / 2, 0.4, TILE / 2), Position = pos + Vector3.new(0, 0.2, 0), Color = Color3.fromRGB(255, 110, 20), Material = Enum.Material.Neon, CanCollide = false })
 	local light = Instance.new("PointLight")
 	light.Color = Color3.fromRGB(255, 120, 40)
-	light.Range = 30
+	light.Range = 26
 	light.Brightness = 2
 	light.Parent = pool
 	local att = Instance.new("Attachment")
 	att.Parent = pool
-	local smoke = Instance.new("ParticleEmitter")
-	smoke.Texture = "rbxasset://textures/particles/fire_main.dds"
-	smoke.Color = ColorSequence.new(Color3.fromRGB(255, 160, 40), Color3.fromRGB(255, 60, 10))
-	smoke.Size = NumberSequence.new(3, 0)
-	smoke.Rate = 6
-	smoke.Lifetime = NumberRange.new(1, 2)
-	smoke.Speed = NumberRange.new(3, 6)
-	smoke.LightEmission = 1
-	smoke.Parent = att
+	local e = Instance.new("ParticleEmitter")
+	e.Texture = "rbxasset://textures/particles/fire_main.dds"
+	e.Color = ColorSequence.new(Color3.fromRGB(255, 160, 40), Color3.fromRGB(255, 60, 10))
+	e.Size = NumberSequence.new(2.5, 0)
+	e.Rate = 5
+	e.Lifetime = NumberRange.new(1, 2)
+	e.Speed = NumberRange.new(3, 6)
+	e.LightEmission = 1
+	e.Parent = att
 end
 
-local function crystal(parent: Instance, pos: Vector3, scale: number)
-	local colors = { Color3.fromRGB(170, 90, 255), Color3.fromRGB(90, 220, 255), Color3.fromRGB(255, 120, 220) }
-	local color = colors[rng:NextInteger(1, #colors)]
-	for _ = 1, 3 do
-		local h = rng:NextNumber(8, 20) * scale
-		local c = deco(parent, { Size = Vector3.new(2.5 * scale, h, 2.5 * scale), CFrame = CFrame.new(pos + Vector3.new(rng:NextNumber(-3, 3), h / 2 - 1, rng:NextNumber(-3, 3))) * CFrame.Angles(rng:NextNumber(-0.4, 0.4), rng:NextNumber(0, 6), rng:NextNumber(-0.4, 0.4)), Color = color, Material = Enum.Material.Neon, CanCollide = true })
-		if rng:NextNumber() < 0.3 then
+local function crystalCluster(parent: Instance, pos: Vector3, pal: Palette)
+	for i = 1, 3 do
+		local h = rng:NextInteger(2, 5) * 4
+		local c = brick(parent, { Size = Vector3.new(3, h, 3), CFrame = CFrame.new(pos + Vector3.new((i - 2) * 3, h / 2, rng:NextNumber(-2, 2))) * CFrame.Angles(0, 0, math.rad((i - 2) * 12)), Color = if i == 2 then pal.leaves else pal.leavesB, Material = Enum.Material.Neon })
+		if i == 2 then
 			local light = Instance.new("PointLight")
-			light.Color = color
-			light.Range = 24
+			light.Color = pal.leaves
+			light.Range = 20
 			light.Parent = c
 		end
 	end
 end
 
-local function floatingRock(parent: Instance, pos: Vector3, scale: number)
-	local y = rng:NextNumber(40, 140)
-	deco(parent, { Size = Vector3.new(rng:NextNumber(10, 24), rng:NextNumber(5, 10), rng:NextNumber(10, 24)) * scale, CFrame = CFrame.new(pos + Vector3.new(0, y, 0)) * CFrame.Angles(rng:NextNumber(-0.3, 0.3), rng:NextNumber(0, 6), 0), Color = Color3.fromRGB(60, 50, 90), Material = Enum.Material.Slate })
-	deco(parent, { Shape = Enum.PartType.Ball, Size = Vector3.one * 2, Position = pos + Vector3.new(0, y + 6, 0), Color = Color3.fromRGB(255, 255, 200), Material = Enum.Material.Neon, CastShadow = false })
+-- Prop on the canyon floor (sparse, small) or up on the plateau (trees).
+local function floorProp(zoneId: string, parent: Instance, pos: Vector3, pal: Palette)
+	local roll = rng:NextNumber()
+	if zoneId == "Volcano" then
+		if roll < 0.5 then
+			lavaTile(parent, pos)
+		else
+			blockRock(parent, pos, pal)
+		end
+	elseif zoneId == "Tundra" then
+		if roll < 0.5 then
+			iceSpike(parent, pos, 0.7)
+		else
+			blockRock(parent, pos, pal)
+		end
+	elseif zoneId == "Cosmos" then
+		crystalCluster(parent, pos, pal)
+	elseif roll < 0.35 then
+		blockTree(parent, pos, 0.8, pal)
+	elseif roll < 0.6 then
+		bush(parent, pos, pal)
+	elseif roll < 0.8 then
+		blockRock(parent, pos, pal)
+	else
+		grassTuft(parent, pos, pal)
+	end
 end
 
-local PROPS: { [string]: (Instance, Vector3, boolean) -> () } = {
-	Meadow = function(parent, pos, side)
-		if side and rng:NextNumber() < 0.6 then
-			tree(parent, pos, rng:NextNumber(0.9, 1.5))
-		else
-			flowers(parent, pos)
-		end
-	end,
-	Savanna = function(parent, pos, side)
-		if side and rng:NextNumber() < 0.5 then
-			acacia(parent, pos, rng:NextNumber(0.9, 1.4))
-		else
-			rock(parent, pos, 1, Color3.fromRGB(180, 140, 90), Enum.Material.Sandstone)
-		end
-	end,
-	Tundra = function(parent, pos, side)
-		if side and rng:NextNumber() < 0.6 then
-			pine(parent, pos, rng:NextNumber(1, 1.8))
-		else
-			iceSpike(parent, pos, rng:NextNumber(0.7, 1.3))
-		end
-	end,
-	Volcano = function(parent, pos, side)
-		if rng:NextNumber() < 0.5 then
-			lavaPool(parent, pos, rng:NextNumber(0.8, 1.4))
-		else
-			rock(parent, pos, if side then 2.5 else 1.4, Color3.fromRGB(40, 35, 35), Enum.Material.Basalt)
-		end
-	end,
-	Cosmos = function(parent, pos, side)
-		if side or rng:NextNumber() < 0.5 then
-			crystal(parent, pos, rng:NextNumber(1, 2))
-		else
-			floatingRock(parent, pos, rng:NextNumber(0.8, 1.6))
-		end
-	end,
-}
+local function plateauProp(zoneId: string, parent: Instance, pos: Vector3, pal: Palette)
+	if zoneId == "Savanna" then
+		flatTree(parent, pos, rng:NextNumber(0.9, 1.3), pal)
+	elseif zoneId == "Tundra" and rng:NextNumber() < 0.4 then
+		iceSpike(parent, pos, 1.3)
+	elseif zoneId == "Cosmos" then
+		crystalCluster(parent, pos, pal)
+	elseif zoneId == "Volcano" and rng:NextNumber() < 0.4 then
+		lavaTile(parent, pos)
+	else
+		blockTree(parent, pos, rng:NextNumber(1, 1.5), pal)
+	end
+end
 
 ---------------------------------------------------------------- sections
 
 local function buildTeeIsland()
 	local tee = folder("TeeIsland", mapFolder)
 	local o = Config.TEE_ORIGIN
-	block(tee, { Name = "Island", Size = Vector3.new(240, 8, 150), Position = Vector3.new(0, o.Y - 4, 45), Color = Color3.fromRGB(80, 175, 70), Material = Enum.Material.Grass })
-	-- cliff trim
-	block(tee, { Name = "Trim", Size = Vector3.new(244, 3, 154), Position = Vector3.new(0, o.Y - 9, 45), Color = Color3.fromRGB(120, 95, 70), Material = Enum.Material.Ground })
+	local pal = PALETTES.Meadow
+	-- checkerboard island top (8 x 5 tiles of 30 studs)
+	local T = 30
+	for ix = 0, 7 do
+		for iz = 0, 4 do
+			brick(tee, {
+				Name = "IslandTile",
+				Size = Vector3.new(T, 8, T),
+				Position = Vector3.new(-120 + T * (ix + 0.5), o.Y - 4, -30 + T * (iz + 0.5)),
+				Color = if (ix + iz) % 2 == 0 then pal.floorA else pal.floorB,
+			})
+		end
+	end
+	-- dirt skirt under the island
+	brick(tee, { Name = "Skirt", Size = Vector3.new(244, 30, 154), Position = Vector3.new(0, o.Y - 23, 45), Color = pal.wallA })
+	-- fence along the back edge
+	for x = -116, 116, 8 do
+		brick(tee, { Size = Vector3.new(1.5, 5, 1.5), Position = Vector3.new(x, o.Y + 2.5, 118), Color = Color3.fromRGB(200, 150, 90) })
+	end
+	brick(tee, { Size = Vector3.new(236, 1.2, 1), Position = Vector3.new(0, o.Y + 3.8, 118), Color = Color3.fromRGB(200, 150, 90) })
+	-- start line where the canyon begins
+	deco(tee, { Size = Vector3.new(240, 0.3, 2), Position = Vector3.new(0, o.Y + 0.15, -29), Color = Color3.new(1, 1, 1), Material = Enum.Material.Neon, CastShadow = false })
 
 	for i, x in Config.TEE_MATS do
-		local mat = block(tee, { Name = "TeeMat" .. i, Size = Vector3.new(12, 0.4, 12), Position = Vector3.new(x, o.Y + 0.2, 0), Color = Color3.fromRGB(45, 130, 55), Material = Enum.Material.Fabric })
+		local mat = brick(tee, { Name = "TeeMat" .. i, Size = Vector3.new(12, 0.4, 12), Position = Vector3.new(x, o.Y + 0.2, 0), Color = Color3.fromRGB(255, 170, 40) })
 		deco(tee, { Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.6, 0.25, 0.25), CFrame = CFrame.new(x, o.Y + 0.7, -3) * CFrame.Angles(0, 0, math.rad(90)), Color = Color3.new(1, 1, 1), Material = Enum.Material.SmoothPlastic })
-		deco(tee, { Size = Vector3.new(12.4, 0.42, 0.4), Position = Vector3.new(x, o.Y + 0.21, -6), Color = Color3.new(1, 1, 1), Material = Enum.Material.SmoothPlastic })
 		billboard(mat, "TEE " .. i, Color3.new(1, 1, 1), UDim2.fromOffset(90, 30), Vector3.new(0, 5, 0), 120)
 	end
 
@@ -226,98 +334,175 @@ local function buildTeeIsland()
 	spawn.Duration = 0
 	spawn.Parent = tee
 
+	-- a few blocky trees around the island
+	for _, p in { Vector3.new(-100, o.Y, 95), Vector3.new(100, o.Y, 95), Vector3.new(-105, o.Y, 10), Vector3.new(60, o.Y, 105) } do
+		blockTree(tee, p, 1, pal)
+	end
+
 	-- title sign
 	for _, x in { -14, 14 } do
-		block(tee, { Size = Vector3.new(1.5, 18, 1.5), Position = Vector3.new(x, o.Y + 9, 110), Color = Color3.fromRGB(120, 85, 55), Material = Enum.Material.Wood })
+		brick(tee, { Size = Vector3.new(2, 18, 2), Position = Vector3.new(x, o.Y + 9, 110), Color = Color3.fromRGB(150, 100, 60) })
 	end
-	local board = block(tee, { Name = "TitleBoard", Size = Vector3.new(34, 10, 1), Position = Vector3.new(0, o.Y + 15, 110), Color = Color3.fromRGB(40, 120, 60), Material = Enum.Material.SmoothPlastic })
+	local board = brick(tee, { Name = "TitleBoard", Size = Vector3.new(34, 10, 1), Position = Vector3.new(0, o.Y + 15, 110), Color = Color3.fromRGB(40, 160, 70) })
 	surfaceSign(board, Enum.NormalId.Front, "<b>GOLF FEED FRENZY</b>\n<font size=\"30\">Hit far. Feed animals. Get rich.</font>", Color3.fromRGB(255, 240, 120))
 end
 
 local function buildFairway()
 	local fairway = folder("Fairway", mapFolder)
 	local W = Config.FAIRWAY_WIDTH
-	local SIDE = 500
-	local maxSeg = 2000
+	local cols = math.max(1, math.floor(W / TILE + 0.5))
+	local tile = W / cols
+	local floorF = folder("Floor", fairway)
+	local wallF = folder("Walls", fairway)
+	local propF = folder("Props", fairway)
+	local START = 30 -- canyon begins just past the tee island edge
 
-	for zi, zone in Config.ZONES do
-		local zf = folder(zone.id, fairway)
-		local length = zone.endDist - zone.startDist
-		local segs = math.ceil(length / maxSeg)
-		local segLen = length / segs
-		for s = 0, segs - 1 do
-			local zStart = zone.startDist + s * segLen
-			local center = Config.fairwayPoint(zStart + segLen / 2, 0)
-			block(zf, { Name = "Ground", Size = Vector3.new(W, 6, segLen + 0.05), Position = center - Vector3.new(0, 3, 0), Color = zone.ground, Material = zone.material })
-			for _, side in { -1, 1 } do
-				block(zf, {
-					Name = "Rough",
-					Size = Vector3.new(SIDE, 6, segLen + 0.05),
-					Position = center + Vector3.new(side * (W / 2 + SIDE / 2), -2.6, 0),
-					Color = zone.ground:Lerp(Color3.new(0, 0, 0), 0.25),
-					Material = zone.material,
+	-- checkerboard canyon floor
+	local row = 0
+	local d = START
+	while d < Config.MAX_VISUAL_DISTANCE do
+		local zone = Config.zoneAt(d + tile / 2)
+		local pal = PALETTES[zone.id]
+		for c = 0, cols - 1 do
+			local center = Config.fairwayPoint(d + tile / 2, -W / 2 + tile * (c + 0.5))
+			brick(floorF, {
+				Size = Vector3.new(tile, 6, tile),
+				Position = center - Vector3.new(0, 3, 0),
+				Color = if (row + c) % 2 == 0 then pal.floorA else pal.floorB,
+			})
+		end
+		d += tile
+		row += 1
+	end
+
+	-- canyon walls with grassy caps and drips, one segment per tile
+	d = START
+	row = 0
+	while d < Config.MAX_VISUAL_DISTANCE do
+		local zone = Config.zoneAt(d + tile / 2)
+		local pal = PALETTES[zone.id]
+		for _, side in { -1, 1 } do
+			local h = PLATEAU_Y + rng:NextInteger(0, 3) * 4
+			local center = Config.fairwayPoint(d + tile / 2, side * (W / 2 + WALL_THICK / 2))
+			brick(wallF, {
+				Size = Vector3.new(WALL_THICK, h + 6, tile),
+				Position = center + Vector3.new(0, (h + 6) / 2 - 6, 0),
+				Color = if row % 2 == 0 then pal.wallA else pal.wallB,
+			})
+			-- grass cap overhanging the canyon edge
+			local capColor = if (row + (if side > 0 then 1 else 0)) % 2 == 0 then pal.cap else pal.capB
+			brick(wallF, {
+				Size = Vector3.new(WALL_THICK + 4, 4, tile),
+				Position = Config.fairwayPoint(d + tile / 2, side * (W / 2 + WALL_THICK / 2 - 2)) + Vector3.new(0, h + 2, 0),
+				Color = capColor,
+				Material = if pal.dripNeon then Enum.Material.Neon else Enum.Material.Plastic,
+			})
+			-- drips hanging down the inner wall face
+			local drips = rng:NextInteger(1, 3)
+			for k = 1, drips do
+				local len = rng:NextInteger(1, 4) * 4
+				local along = d + tile * (k / (drips + 1))
+				brick(wallF, {
+					Size = Vector3.new(2, len, rng:NextInteger(1, 2) * 4),
+					Position = Config.fairwayPoint(along, side * (W / 2 - 1)) + Vector3.new(0, h - len / 2, 0),
+					Color = pal.drip,
+					Material = if pal.dripNeon then Enum.Material.Neon else Enum.Material.Plastic,
+					CanCollide = false,
+				})
+			end
+			-- occasional block step for a jagged skyline
+			if rng:NextNumber() < 0.3 then
+				brick(wallF, {
+					Size = Vector3.new(8, 4, tile * 0.5),
+					Position = Config.fairwayPoint(d + tile * 0.5, side * (W / 2 + WALL_THICK - 4)) + Vector3.new(0, h + 6, 0),
+					Color = pal.cap,
 				})
 			end
 		end
-		-- zone gateway
-		if zi > 1 then
-			local gate = Config.fairwayPoint(zone.startDist, 0)
+		d += tile
+		row += 1
+	end
+
+	-- plateau land above the canyon + trees visible from below
+	for _, zone in Config.ZONES do
+		local pal = PALETTES[zone.id]
+		local zStart = math.max(zone.startDist, START)
+		local length = zone.endDist - zStart
+		local segs = math.ceil(length / 2000)
+		local segLen = length / segs
+		for s = 0, segs - 1 do
+			local mid = zStart + s * segLen + segLen / 2
 			for _, side in { -1, 1 } do
-				block(zf, { Name = "GatePillar", Size = Vector3.new(8, 60, 8), Position = gate + Vector3.new(side * (W / 2 + 4), 30, 0), Color = zone.ground:Lerp(Color3.new(1, 1, 1), 0.3), Material = Enum.Material.Marble })
+				brick(fairway, {
+					Name = "Plateau",
+					Size = Vector3.new(420, 6, segLen + 0.05),
+					Position = Config.fairwayPoint(mid, side * (W / 2 + WALL_THICK + 210)) + Vector3.new(0, PLATEAU_Y - 3, 0),
+					Color = pal.cap,
+					Material = Enum.Material.Plastic,
+				})
 			end
-			local beam = block(zf, { Name = "GateBeam", Size = Vector3.new(W + 16, 10, 6), Position = gate + Vector3.new(0, 64, 0), Color = zone.ground:Lerp(Color3.new(1, 1, 1), 0.3), Material = Enum.Material.Marble, CanCollide = false })
-			surfaceSign(beam, Enum.NormalId.Back, string.format("<b>%s</b>  •  %sm", string.upper(zone.name), Config.format(zone.startDist)), Color3.new(1, 1, 1), nil, 8)
-			surfaceSign(beam, Enum.NormalId.Front, string.format("<b>%s</b>", string.upper(zone.name)), Color3.new(1, 1, 1), nil, 8)
-			-- glowing line on the ground
-			deco(zf, { Size = Vector3.new(W, 0.2, 3), Position = gate + Vector3.new(0, 0.1, 0), Color = zone.fog, Material = Enum.Material.Neon, CastShadow = false })
+		end
+		local zf = folder(zone.id, propF)
+		for _ = 1, math.floor(length / 30) do
+			local side = if rng:NextNumber() < 0.5 then -1 else 1
+			local lateral = side * rng:NextNumber(W / 2 + WALL_THICK + 8, W / 2 + WALL_THICK + 160)
+			plateauProp(zone.id, zf, Config.fairwayPoint(rng:NextNumber(zStart, zone.endDist), lateral) + Vector3.new(0, PLATEAU_Y, 0), pal)
+		end
+		for _ = 1, math.floor(length / 90) do
+			local lateral = rng:NextNumber(-W / 2 + 10, W / 2 - 10)
+			floorProp(zone.id, zf, Config.fairwayPoint(rng:NextNumber(zStart + 20, zone.endDist - 20), lateral), pal)
 		end
 
-		-- props on the sides (dense) and a few in the fairway (sparse)
-		local propFn = PROPS[zone.id]
-		local sideCount = math.floor(length / 45)
-		for _ = 1, sideCount do
-			local d = rng:NextNumber(zone.startDist + 10, zone.endDist - 10)
-			local sideSign = if rng:NextNumber() < 0.5 then -1 else 1
-			local lateral = sideSign * rng:NextNumber(W / 2 + 10, W / 2 + SIDE - 40)
-			propFn(zf, Config.fairwayPoint(d, lateral), true)
-		end
-		local inCount = math.floor(length / 120)
-		for _ = 1, inCount do
-			local d = rng:NextNumber(zone.startDist + 30, zone.endDist - 30)
-			local lateral = rng:NextNumber(-W / 2 + 25, W / 2 - 25)
-			propFn(zf, Config.fairwayPoint(d, lateral), false)
+		-- zone gateway: glowing line + banner across the canyon
+		if zone.startDist > 0 then
+			local gate = Config.fairwayPoint(zone.startDist, 0)
+			deco(zf, { Size = Vector3.new(W, 0.3, 3), Position = gate + Vector3.new(0, 0.15, 0), Color = pal.line, Material = Enum.Material.Neon, CastShadow = false })
+			local glow = deco(zf, { Size = Vector3.new(W, 0.2, 10), Position = gate + Vector3.new(0, 0.1, 0), Color = pal.line, Material = Enum.Material.Neon, Transparency = 0.7, CastShadow = false })
+			local light = Instance.new("SurfaceLight")
+			light.Face = Enum.NormalId.Top
+			light.Color = pal.line
+			light.Range = 14
+			light.Brightness = 2
+			light.Parent = glow
+			local beam = brick(zf, { Name = "GateBeam", Size = Vector3.new(W + WALL_THICK * 2, 8, 4), Position = gate + Vector3.new(0, PLATEAU_Y + 22, 0), Color = pal.wallA, CanCollide = false })
+			for _, side in { -1, 1 } do
+				brick(zf, { Size = Vector3.new(6, 26, 6), Position = gate + Vector3.new(side * (W / 2 + WALL_THICK / 2), PLATEAU_Y + 13, 0), Color = pal.wallB })
+			end
+			surfaceSign(beam, Enum.NormalId.Back, string.format("<b>%s</b>  •  %sm", string.upper(zone.name), Config.format(zone.startDist)), Color3.new(1, 1, 1), nil, 8)
+			surfaceSign(beam, Enum.NormalId.Front, string.format("<b>%s</b>", string.upper(zone.name)), Color3.new(1, 1, 1), nil, 8)
 		end
 	end
 
 	-- distance markers
 	local markers = folder("Markers", fairway)
 	local step = 100
-	local d = step
+	d = step
 	while d < Config.MAX_VISUAL_DISTANCE do
 		local big = d % 500 == 0
 		local zone = Config.zoneAt(d)
-		deco(markers, { Size = Vector3.new(W, 0.15, if big then 2 else 0.8), Position = Config.fairwayPoint(d, 0) + Vector3.new(0, 0.08, 0), Color = Color3.new(1, 1, 1), Material = Enum.Material.SmoothPlastic, Transparency = if big then 0.1 else 0.5, CastShadow = false })
 		if big then
+			deco(markers, { Size = Vector3.new(W, 0.15, 1.5), Position = Config.fairwayPoint(d, 0) + Vector3.new(0, 0.08, 0), Color = Color3.new(1, 1, 1), Material = Enum.Material.SmoothPlastic, Transparency = 0.2, CastShadow = false })
 			for _, side in { -1, 1 } do
-				local pole = deco(markers, { Size = Vector3.new(0.8, 22, 0.8), Position = Config.fairwayPoint(d, side * (W / 2 - 4)) + Vector3.new(0, 11, 0), Color = Color3.new(1, 1, 1), Material = Enum.Material.SmoothPlastic, CanCollide = true })
-				deco(markers, { Size = Vector3.new(6, 4, 0.3), Position = pole.Position + Vector3.new(-side * 3.4, 9, 0), Color = zone.fog, Material = Enum.Material.Neon, CastShadow = false })
-				billboard(pole, Config.format(d) .. " m", Color3.new(1, 1, 1), UDim2.fromOffset(160, 50), Vector3.new(0, 15, 0), 900)
+				local sign = brick(markers, { Size = Vector3.new(2, 10, 12), Position = Config.fairwayPoint(d, side * (W / 2 - 1)) + Vector3.new(0, 18, 0), Color = PALETTES[zone.id].wallB })
+				billboard(sign, Config.format(d) .. " m", Color3.new(1, 1, 1), UDim2.fromOffset(160, 50), Vector3.new(0, 9, 0), 900)
 			end
+		else
+			deco(markers, { Size = Vector3.new(W, 0.12, 0.6), Position = Config.fairwayPoint(d, 0) + Vector3.new(0, 0.06, 0), Color = Color3.new(1, 1, 1), Material = Enum.Material.SmoothPlastic, Transparency = 0.6, CastShadow = false })
 		end
 		d += step
 	end
 
 	-- world's end
 	local endPos = Config.fairwayPoint(Config.MAX_VISUAL_DISTANCE, 0)
-	local portal = deco(fairway, { Name = "WorldsEnd", Size = Vector3.new(W + 200, 400, 4), Position = endPos + Vector3.new(0, 200, -10), Color = Color3.fromRGB(150, 80, 255), Material = Enum.Material.ForceField, Transparency = 0.2 })
-	surfaceSign(portal, Enum.NormalId.Back, "<b>WORLD'S END</b>\nShots beyond this still count!", Color3.new(1, 1, 1), nil, 1.5)
+	local portal = deco(fairway, { Name = "WorldsEnd", Size = Vector3.new(W + WALL_THICK * 2, 200, 4), Position = endPos + Vector3.new(0, 100, -10), Color = Color3.fromRGB(150, 80, 255), Material = Enum.Material.ForceField, Transparency = 0.2 })
+	surfaceSign(portal, Enum.NormalId.Back, "<b>WORLD'S END</b>\nShots beyond this still count!", Color3.new(1, 1, 1), nil, 3)
 end
 
 local function buildTraining()
 	local tf = folder("TrainingGrounds", mapFolder)
 	local o = Config.TRAINING_ORIGIN
-	block(tf, { Name = "Platform", Size = Vector3.new(80, 8, 220), Position = o - Vector3.new(0, 4, 0), Color = Color3.fromRGB(95, 85, 120), Material = Enum.Material.Slate })
-	block(tf, { Name = "Bridge", Size = Vector3.new(36, 2, 20), Position = Vector3.new(135, o.Y - 1, 40), Color = Color3.fromRGB(150, 110, 70), Material = Enum.Material.WoodPlanks })
+	brick(tf, { Name = "Platform", Size = Vector3.new(80, 8, 220), Position = o - Vector3.new(0, 4, 0), Color = Color3.fromRGB(110, 200, 255) })
+	brick(tf, { Name = "Bridge", Size = Vector3.new(36, 2, 20), Position = Vector3.new(135, o.Y - 1, 60), Color = Color3.fromRGB(200, 150, 90) })
 	local sign = block(tf, { Name = "Sign", Size = Vector3.new(30, 8, 1), Position = Vector3.new(o.X + 39, o.Y + 10, o.Z), Orientation = Vector3.new(0, 90, 0), Color = Color3.fromRGB(40, 30, 60), Material = Enum.Material.SmoothPlastic })
 	surfaceSign(sign, Enum.NormalId.Back, "<b>TRAINING GROUNDS</b>\nStand on a pad & train your POWER", Color3.fromRGB(255, 220, 120))
 
@@ -399,12 +584,12 @@ local function buildLighting()
 	sky.Parent = Lighting
 
 	local atmosphere = Instance.new("Atmosphere")
-	atmosphere.Density = 0.28
+	atmosphere.Density = 0.15
 	atmosphere.Offset = 0.1
 	atmosphere.Color = Config.ZONES[1].fog
 	atmosphere.Decay = Color3.fromRGB(110, 140, 180)
 	atmosphere.Glare = 0.3
-	atmosphere.Haze = 1.2
+	atmosphere.Haze = 0.6
 	atmosphere.Parent = Lighting
 
 	local bloom = Instance.new("BloomEffect")
@@ -415,7 +600,7 @@ local function buildLighting()
 
 	local cc = Instance.new("ColorCorrectionEffect")
 	cc.Name = "ZoneTint"
-	cc.Saturation = 0.15
+	cc.Saturation = 0.3
 	cc.Contrast = 0.05
 	cc.Parent = Lighting
 

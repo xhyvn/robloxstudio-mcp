@@ -6,10 +6,13 @@ local Config = {}
 ---------------------------------------------------------------- world layout
 Config.TEE_ORIGIN = Vector3.new(0, 4, 0) -- top surface of the tee island
 Config.FAIRWAY_DIR = Vector3.new(0, 0, -1) -- balls fly toward -Z
-Config.FAIRWAY_WIDTH = 420
+Config.FAIRWAY_WIDTH = 180 -- width of the canyon floor
 Config.MAX_VISUAL_DISTANCE = 12_000 -- world ends here; farther shots land at the edge
 Config.GROUND_Y = 0 -- top of the fairway ground
 Config.TEE_RADIUS = 70 -- you must be this close to the tee to swing
+-- Optional: a decal/texture asset id (e.g. "rbxassetid://123") tiled over every
+-- block top for a chunkier stud look. Empty = classic Roblox stud surfaces.
+Config.STUD_TEXTURE = ""
 
 ---------------------------------------------------------------- swing
 Config.SWING_COOLDOWN = 2.2
@@ -55,7 +58,7 @@ export type Pad = {
 }
 
 Config.TRAIN_COOLDOWN = 0.18
-Config.TRAINING_ORIGIN = Vector3.new(190, 4, 40) -- center of the training grounds
+Config.TRAINING_ORIGIN = Vector3.new(190, 4, 100) -- center of the training grounds
 Config.PAD_RADIUS = 14
 
 local PADS: { Pad } = {
