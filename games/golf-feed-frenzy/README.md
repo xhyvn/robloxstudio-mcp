@@ -27,6 +27,16 @@ Supaya progress tersimpan, aktifkan **Game Settings → Security → Enable Stud
 6. **Animal Index** (📖): setiap spesies baru yang kamu beri makan memberi **+5% koin permanen**.
 7. **Rebirth** (🔁): reset Coins & Power, lalu training gain x(rebirth+1) dan koin +50% per rebirth. Tongkat dan Index tetap disimpan.
 
+## Terrain gaya blocky
+
+Map berupa **ngarai (canyon)** dari bata plastik ber-stud: lantai papan catur yang warnanya berganti per zona, dinding tanah bertingkat dengan rumput menjuntai di atasnya, pohon blocky di atas tebing, dan garis bercahaya di setiap batas zona.
+
+![Preview dari tee](assets/previews/map_tee.jpg)
+![Tampak atas](assets/previews/map_aerial.jpg)
+
+Kalau mau stud yang lebih besar seperti tekstur custom, isi `Config.STUD_TEXTURE` dengan asset id tekstur Anda. Untuk preview tanpa Studio:
+`lune run tests/export_map.luau map.json` lalu `python blender/preview_map.py map.json out/`.
+
 ## 5 zona sepanjang 12.000 m
 
 | Zona | Jarak | Hewan |
