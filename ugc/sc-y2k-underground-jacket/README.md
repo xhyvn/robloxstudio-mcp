@@ -41,7 +41,7 @@ black in all three, as the brief requires.
 
 ```bash
 pip install bpy pillow            # or use Blender 4.2+ and `pip install pillow` into its Python
-python scripts/run_pipeline.py --out build                       # ~35 min on 4 CPU cores
+python scripts/run_pipeline.py --out build                       # ~26 min on 4 CPU cores
 python scripts/sc_board.py build                                  # presentation board
 # options: --res 4096 (4K masters)  --samples 128  --render-res 2000  --skip-renders
 # inside Blender:  blender -b -P scripts/run_pipeline.py -- --out build
