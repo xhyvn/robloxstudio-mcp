@@ -16,8 +16,9 @@ Steps:
      on, then bind the jacket to the template armature (same R15 bone names)
   3. SC_Jacket_InnerCage = the template's *_InnerCage, unchanged
   4. SC_Jacket_OuterCage = the template's *_OuterCage, inflated region by region (arm
-     cage around the sleeves, torso / head cage around body and hood) until it
-     encloses the jacket (same vertex count / order / UVs)
+     cage around the sleeves, torso / head cage around body and hood), every vertex
+     moving away from its bone, until it encloses the jacket by GAP (same vertex
+     count / order / UVs)
   5. export FBX + save a .blend + fit report + preview renders
 """
 import argparse
@@ -80,27 +81,6 @@ def world_verts(ob):
     return [mw @ v.co for v in ob.data.vertices]
 
 
-def jacket_bvh(jacket):
-    dg = bpy.context.evaluated_depsgraph_get()
-    ev = jacket.evaluated_get(dg)
-    me = ev.to_mesh()
-    mw = jacket.matrix_world
-    verts = [mw @ v.co for v in me.vertices]
-    polys = [tuple(p.vertices) for p in me.polygons]
-    ev.to_mesh_clear()
-    return BVHTree.FromPolygons(verts, polys), verts
-
-
-def signed_volume(ob):
-    me = ob.data
-    vol = 0.0
-    for p in me.polygons:
-        vs = [me.vertices[i].co for i in p.vertices]
-        for k in range(1, len(vs) - 1):
-            vol += vs[0].dot(vs[k].cross(vs[k + 1])) / 6.0
-    return vol
-
-
 def neighbours(me):
     nb = [set() for _ in me.vertices]
     for e in me.edges:
@@ -147,32 +127,26 @@ def closest_on_segment(p, a, b):
     return a + ab * t
 
 
-def jacket_vertex_classes(jacket):
-    names = {g.index: g.name for g in jacket.vertex_groups}
-    out = []
-    for v in jacket.data.vertices:
-        g = max(v.groups, key=lambda g: g.weight) if v.groups else None
-        out.append(bone_class(names[g.group]) if g else "T")
-    return out
-
-
 MAX_PUSH = 1.0  # studs: safety cap on any outer-cage vertex's push
 
 
 def fit_outer(outer, jacket, part_cages, arm):
     """Inflate the outer cage until it encloses the jacket by GAP.
 
-    Every jacket vertex is matched to the nearest face of *its own region* of the cage
-    (sleeves -> arm cage, body and hood -> torso / head cage), so a wide sleeve hanging
-    beside the hip never drags the hip cage out to it. Cage vertices move only outward
-    along smoothed normals, in small steps that are smoothed between neighbours, until
-    no jacket vertex is closer than GAP to the outside -- bulges, not spikes. Leg and
-    foot cage vertices stay put. Vertex count, order and UVs are untouched.
-
-    "Outward" never comes from the cage's face winding (not guaranteed consistent):
-    it is away from the bone of the body part each cage vertex belongs to."""
+    Everything is measured outward from the skeleton, never from face winding or
+    nearest faces (neither is reliable on a concave full-body cage):
+      * every outer-cage vertex belongs to one body part (nearest per-part cage of the
+        template's std_cage_parts) and can only move along its radial direction, away
+        from that part's bone segment;
+      * every jacket vertex is tested by a ray from the closest point on *its* bone
+        (dominant skin weight) through the vertex, against the cage faces of its own
+        region (sleeves -> arm cage, body and hood -> torso / head cage). If the cage is
+        nearer than the vertex + GAP, that cage face's vertices are pushed out by the
+        difference;
+      * pushes spread to neighbouring cage vertices with a falloff (never lowering a
+        push), so the cage bulges smoothly instead of spiking.
+    Leg / foot cage vertices never move. Vertex count, order and UVs are untouched."""
     me = outer.data
-    me.update()
     mw = outer.matrix_world
     mwi = mw.inverted()
     nb = neighbours(me)
@@ -186,70 +160,80 @@ def fit_outer(outer, jacket, part_cages, arm):
         h, t = bones.get(parts[i], bones["UpperTorso"])
         r = base[i] - closest_on_segment(base[i], h, t)
         radial.append(r.normalized() if r.length > 1e-6 else Vector((0, 0, 1)))
-    nrm = []
-    for i, v in enumerate(me.vertices):
-        n = (mw.to_3x3() @ v.normal).normalized()
-        nrm.append(n if n.dot(radial[i]) >= 0 else -n)
-    for _ in range(3):  # smoothed normals: no crossing directions in concave spots
-        nrm = [(nrm[i] + sum((nrm[j] for j in nb[i]), Vector()) / max(len(nb[i]), 1)).normalized()
-               for i in range(n_v)]
     movable = [c != "X" for c in cls]
     polys = [tuple(p.vertices) for p in me.polygons]
     fsets = {c: [f for f in polys if any(cls[i] == c for i in f)] for c in "LRT"}
-    fref = {c: [sum((nrm[i] for i in f), Vector()).normalized() for f in fsets[c]] for c in "LRT"}
+
     jverts = world_verts(jacket)
-    jcls = jacket_vertex_classes(jacket)
+    names = {g.index: g.name for g in jacket.vertex_groups}
+    jcls, jaxis = [], []
+    for v, g in zip(jacket.data.vertices, jverts):
+        grp = max(v.groups, key=lambda x: x.weight) if v.groups else None
+        bname = names[grp.group] if grp else "UpperTorso"
+        c = bone_class(bname)
+        jcls.append("T" if c == "X" else c)
+        h, t = bones.get(bname, bones["UpperTorso"])
+        jaxis.append(closest_on_segment(g, h, t))
 
     def deficits(pos):
         bv = {c: BVHTree.FromPolygons(pos, fsets[c]) for c in "LRT"}
+        bv_all = BVHTree.FromPolygons(pos, polys)
         req = [0.0] * n_v
-        outside, worst = 0, 0.0
-        for g, c in zip(jverts, jcls):
-            if c == "X":
-                c = "T"
-            loc, n, idx, d = bv[c].find_nearest(g)
-            if loc is None:
+        outside, worst, missed = {"L": 0, "R": 0, "T": 0}, 0.0, 0
+        for g, c, a in zip(jverts, jcls, jaxis):
+            d = g - a
+            L = d.length
+            if L < 1e-6:
                 continue
-            if n.dot(fref[c][idx]) < 0:  # face wound inward: orient by the anatomy
-                n = -n
-            s = (g - loc).dot(n)
+            d /= L
+            loc, n, idx, t = bv[c].ray_cast(a, d)
+            face = fsets[c][idx] if loc is not None else None
+            if loc is None:
+                loc, n, idx, t = bv_all.ray_cast(a, d)
+                face = polys[idx] if loc is not None else None
+            if loc is None:
+                missed += 1
+                continue
+            s = L - t  # > 0: the jacket vertex is outside the cage
             if s > 0:
-                outside += 1
+                outside[c] += 1
                 worst = max(worst, s)
-            if s + GAP > 0:
-                for vi in fsets[c][idx]:
-                    req[vi] = max(req[vi], s + GAP)
-        return req, outside, worst
+            if s + GAP > 1e-4:
+                for vi in face:
+                    if movable[vi]:
+                        k = max(radial[vi].dot(d), 0.35)  # vertex moves along its own radial
+                        req[vi] = max(req[vi], (s + GAP) / k)
+        return req, outside, worst, missed
 
     disp = [0.0] * n_v
     before = None
     it = 0
-    for it in range(1, 401):
-        pos = [base[i] + nrm[i] * disp[i] for i in range(n_v)]
-        req, outside, worst = deficits(pos)
+    for it in range(1, 201):
+        pos = [base[i] + radial[i] * disp[i] for i in range(n_v)]
+        req, outside, worst, missed = deficits(pos)
         if before is None:
-            before = outside
-        if max(req[i] for i in range(n_v) if movable[i]) < 2e-4:
+            before = dict(outside)
+        if max(req) < 1e-3:
             break
-        disp = [min(MAX_PUSH, disp[i] + 0.6 * req[i]) if movable[i] else 0.0 for i in range(n_v)]
-        for _ in range(2):  # spread each push over its neighbours (legs stay put)
-            disp = [min(MAX_PUSH, max(0.0, 0.5 * disp[i] + 0.5 * sum(disp[j] for j in nb[i])
-                                      / max(len(nb[i]), 1))) if movable[i] else 0.0
-                    for i in range(n_v)]
-    pos = [base[i] + nrm[i] * disp[i] for i in range(n_v)]
+        disp = [min(MAX_PUSH, disp[i] + 0.7 * req[i]) for i in range(n_v)]
+        for _ in range(3):  # smooth bulge: spread pushes to neighbours, never lower one
+            disp = [max(disp[i], 0.8 * sum(disp[j] for j in nb[i]) / max(len(nb[i]), 1))
+                    if movable[i] else 0.0 for i in range(n_v)]
+    pos = [base[i] + radial[i] * disp[i] for i in range(n_v)]
     for i, v in enumerate(me.vertices):
         v.co = mwi @ pos[i]
     me.update()
-    _, outside, worst = deficits(pos)
-    counts = {c: cls.count(c) for c in "LRTX"}
-    # outer cage must stay outside the inner cage / body: cage vertices that ended up
-    # moving inward along the radial direction would show here
-    inward = sum(1 for i in range(n_v) if (pos[i] - base[i]).dot(radial[i]) < -1e-5)
-    return dict(cage_vertices=n_v, cage_vertex_regions=counts, region_match_max_dist=round(class_d, 5),
+    _, outside, worst, missed = deficits(pos)
+    per_part = {}
+    for i in range(n_v):
+        per_part[parts[i]] = round(max(per_part.get(parts[i], 0.0), disp[i]), 3)
+    return dict(cage_vertices=n_v, cage_vertex_regions={c: cls.count(c) for c in "LRTX"},
+                region_match_max_dist=round(class_d, 5),
                 vertices_moved=sum(1 for d in disp if d > 1e-4), max_push=round(max(disp), 4),
-                iterations=it, jacket_vertices=len(jverts), jacket_vertices_inside_gap_before=before,
-                jacket_vertices_outside_after=outside, worst_outside_after=round(worst, 5),
-                vertices_moved_inward=inward, max_push_cap=MAX_PUSH)
+                max_push_per_part=per_part, iterations=it, jacket_vertices=len(jverts),
+                jacket_vertices_outside_before=before, jacket_vertices_outside_after=outside,
+                worst_outside_after=round(worst, 5), jacket_rays_missed=missed,
+                max_push_cap=MAX_PUSH)
 
 
 def main():
