@@ -15,8 +15,9 @@ Steps:
   2. check that the template armature's joints match the ones the jacket was built
      on, then bind the jacket to the template armature (same R15 bone names)
   3. SC_Jacket_InnerCage = the template's *_InnerCage, unchanged
-  4. SC_Jacket_OuterCage = the template's *_OuterCage, each vertex pushed out along
-     its normal until it encloses the jacket (same vertex count / order / UVs)
+  4. SC_Jacket_OuterCage = the template's *_OuterCage, inflated region by region (arm
+     cage around the sleeves, torso / head cage around body and hood) until it
+     encloses the jacket (same vertex count / order / UVs)
   5. export FBX + save a .blend + fit report + preview renders
 """
 import argparse
@@ -29,14 +30,13 @@ import bpy
 import bmesh
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
+from mathutils.kdtree import KDTree
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import sc_geometry as G  # noqa: E402  (numpy only: joint positions the jacket was built on)
 
 GAP = 0.025  # studs between the jacket's outer surface and the outer cage
-FIRST_HIT_MAX = 0.65  # a cage vertex looks this far out along its normal for the jacket
-LAYER_BREAK = 0.12  # hits further apart than this belong to another garment part
 
 
 def args():
@@ -110,83 +110,146 @@ def neighbours(me):
     return nb
 
 
-def fit_outer(outer, jacket):
-    """Push the outer cage out along its vertex normals so it encloses the jacket."""
-    bvh, jverts = jacket_bvh(jacket)
+def bone_class(name):
+    """Garment / cage region of an R15 part: 'L' / 'R' arm (incl. hand), 'T' torso + head,
+    'X' legs and feet (a cropped jacket never pushes those)."""
+    for side, c in (("Left", "L"), ("Right", "R")):
+        if name.startswith(side) and ("Arm" in name or "Hand" in name):
+            return c
+    if name.startswith(("UpperTorso", "LowerTorso", "Head")):
+        return "T"
+    return "X"
+
+
+def cage_vertex_classes(outer, part_cages):
+    """Region of every outer-cage vertex: the per-part cage (template's std_cage_parts)
+    nearest to it."""
+    pts = []
+    for ob in part_cages:
+        part = ob.name[:-len("_OuterCage")]
+        for v in world_verts(ob):
+            pts.append((v, part))
+    kd = KDTree(len(pts))
+    for i, (v, _) in enumerate(pts):
+        kd.insert(v, i)
+    kd.balance()
+    parts, dmax = [], 0.0
+    for v in world_verts(outer):
+        co, i, d = kd.find(v)
+        parts.append(pts[i][1])
+        dmax = max(dmax, d)
+    return [bone_class(p) for p in parts], parts, dmax
+
+
+def closest_on_segment(p, a, b):
+    ab = b - a
+    t = max(0.0, min(1.0, (p - a).dot(ab) / max(ab.length_squared, 1e-12)))
+    return a + ab * t
+
+
+def jacket_vertex_classes(jacket):
+    names = {g.index: g.name for g in jacket.vertex_groups}
+    out = []
+    for v in jacket.data.vertices:
+        g = max(v.groups, key=lambda g: g.weight) if v.groups else None
+        out.append(bone_class(names[g.group]) if g else "T")
+    return out
+
+
+MAX_PUSH = 1.0  # studs: safety cap on any outer-cage vertex's push
+
+
+def fit_outer(outer, jacket, part_cages, arm):
+    """Inflate the outer cage until it encloses the jacket by GAP.
+
+    Every jacket vertex is matched to the nearest face of *its own region* of the cage
+    (sleeves -> arm cage, body and hood -> torso / head cage), so a wide sleeve hanging
+    beside the hip never drags the hip cage out to it. Cage vertices move only outward
+    along smoothed normals, in small steps that are smoothed between neighbours, until
+    no jacket vertex is closer than GAP to the outside -- bulges, not spikes. Leg and
+    foot cage vertices stay put. Vertex count, order and UVs are untouched.
+
+    "Outward" never comes from the cage's face winding (not guaranteed consistent):
+    it is away from the bone of the body part each cage vertex belongs to."""
     me = outer.data
     me.update()
-    flip = -1.0 if signed_volume(outer) < 0 else 1.0
     mw = outer.matrix_world
     mwi = mw.inverted()
     nb = neighbours(me)
     n_v = len(me.vertices)
     base = [mw @ v.co for v in me.vertices]
-    nrm = [((mw.to_3x3() @ v.normal) * flip).normalized() for v in me.vertices]
-    disp = [0.0] * n_v
+    cls, parts, class_d = cage_vertex_classes(outer, part_cages)
+    bones = {b.name: (arm.matrix_world @ b.head_local, arm.matrix_world @ b.tail_local)
+             for b in arm.data.bones}
+    radial = []
     for i in range(n_v):
-        o = base[i] - nrm[i] * 0.03  # start slightly inside: catch fabric touching the cage
-        hits = []
-        t0 = -0.03
-        while True:
-            h = bvh.ray_cast(o, nrm[i], FIRST_HIT_MAX + 0.4)
-            if h[0] is None:
-                break
-            t = t0 + (h[0] - o).length
-            if not hits and t > FIRST_HIT_MAX:
-                break
-            if hits and t - hits[-1] > LAYER_BREAK:
-                break
-            hits.append(t)
-            o = h[0] + nrm[i] * 1e-4
-            t0 = t + 1e-4
-            if len(hits) > 12:
-                break
-        if hits:
-            disp[i] = max(hits[-1], 0.0) + GAP
-    # soften: no isolated spikes or pits, never less than what covers the jacket
-    for _ in range(2):
-        new = disp[:]
-        for i in range(n_v):
-            if nb[i]:
-                m = sum(disp[j] for j in nb[i]) / len(nb[i])
-                new[i] = max(disp[i], 0.5 * disp[i] + 0.5 * m) if disp[i] > 0 else disp[i]
-        disp = new
+        h, t = bones.get(parts[i], bones["UpperTorso"])
+        r = base[i] - closest_on_segment(base[i], h, t)
+        radial.append(r.normalized() if r.length > 1e-6 else Vector((0, 0, 1)))
+    nrm = []
+    for i, v in enumerate(me.vertices):
+        n = (mw.to_3x3() @ v.normal).normalized()
+        nrm.append(n if n.dot(radial[i]) >= 0 else -n)
+    for _ in range(3):  # smoothed normals: no crossing directions in concave spots
+        nrm = [(nrm[i] + sum((nrm[j] for j in nb[i]), Vector()) / max(len(nb[i]), 1)).normalized()
+               for i in range(n_v)]
+    movable = [c != "X" for c in cls]
+    polys = [tuple(p.vertices) for p in me.polygons]
+    fsets = {c: [f for f in polys if any(cls[i] == c for i in f)] for c in "LRT"}
+    fref = {c: [sum((nrm[i] for i in f), Vector()).normalized() for f in fsets[c]] for c in "LRT"}
+    jverts = world_verts(jacket)
+    jcls = jacket_vertex_classes(jacket)
+
+    def deficits(pos):
+        bv = {c: BVHTree.FromPolygons(pos, fsets[c]) for c in "LRT"}
+        req = [0.0] * n_v
+        outside, worst = 0, 0.0
+        for g, c in zip(jverts, jcls):
+            if c == "X":
+                c = "T"
+            loc, n, idx, d = bv[c].find_nearest(g)
+            if loc is None:
+                continue
+            if n.dot(fref[c][idx]) < 0:  # face wound inward: orient by the anatomy
+                n = -n
+            s = (g - loc).dot(n)
+            if s > 0:
+                outside += 1
+                worst = max(worst, s)
+            if s + GAP > 0:
+                for vi in fsets[c][idx]:
+                    req[vi] = max(req[vi], s + GAP)
+        return req, outside, worst
+
+    disp = [0.0] * n_v
+    before = None
+    it = 0
+    for it in range(1, 401):
+        pos = [base[i] + nrm[i] * disp[i] for i in range(n_v)]
+        req, outside, worst = deficits(pos)
+        if before is None:
+            before = outside
+        if max(req[i] for i in range(n_v) if movable[i]) < 2e-4:
+            break
+        disp = [min(MAX_PUSH, disp[i] + 0.6 * req[i]) if movable[i] else 0.0 for i in range(n_v)]
+        for _ in range(2):  # spread each push over its neighbours (legs stay put)
+            disp = [min(MAX_PUSH, max(0.0, 0.5 * disp[i] + 0.5 * sum(disp[j] for j in nb[i])
+                                      / max(len(nb[i]), 1))) if movable[i] else 0.0
+                    for i in range(n_v)]
     pos = [base[i] + nrm[i] * disp[i] for i in range(n_v)]
     for i, v in enumerate(me.vertices):
         v.co = mwi @ pos[i]
     me.update()
-    moved = sum(1 for d in disp if d > 1e-6)
-
-    # enclosure repair: any jacket vertex still outside -> push that cage face out
-    def outside_list():
-        cb = BVHTree.FromPolygons([mw @ v.co for v in me.vertices], [tuple(p.vertices) for p in me.polygons])
-        out = []
-        for g in jverts:
-            loc, n, idx, d = cb.find_nearest(g)
-            if loc is None:
-                continue
-            if (g - loc).dot(n * flip) > 0:
-                out.append((g, loc, n * flip, idx, d))
-        return out
-
-    before = outside_list()
-    for _ in range(6):
-        bad = outside_list()
-        if not bad:
-            break
-        push = {}
-        for g, loc, n, idx, d in bad:
-            for vi in me.polygons[idx].vertices:
-                push[vi] = max(push.get(vi, 0.0), d + GAP)
-        for vi, d in push.items():
-            v = me.vertices[vi]
-            w = mw @ v.co
-            v.co = mwi @ (w + nrm[vi] * d)
-        me.update()
-    after = outside_list()
-    return dict(cage_vertices=n_v, vertices_moved=moved, max_push=round(max(disp), 4),
-                jacket_vertices=len(jverts), jacket_vertices_outside_before_repair=len(before),
-                jacket_vertices_outside_after=len(after))
+    _, outside, worst = deficits(pos)
+    counts = {c: cls.count(c) for c in "LRTX"}
+    # outer cage must stay outside the inner cage / body: cage vertices that ended up
+    # moving inward along the radial direction would show here
+    inward = sum(1 for i in range(n_v) if (pos[i] - base[i]).dot(radial[i]) < -1e-5)
+    return dict(cage_vertices=n_v, cage_vertex_regions=counts, region_match_max_dist=round(class_d, 5),
+                vertices_moved=sum(1 for d in disp if d > 1e-4), max_push=round(max(disp), 4),
+                iterations=it, jacket_vertices=len(jverts), jacket_vertices_inside_gap_before=before,
+                jacket_vertices_outside_after=outside, worst_outside_after=round(worst, 5),
+                vertices_moved_inward=inward, max_push_cap=MAX_PUSH)
 
 
 def main():
@@ -247,7 +310,11 @@ def main():
 
     inner = copy_cage(inner_t, "SC_Jacket_InnerCage")
     outer = copy_cage(outer_t, "SC_Jacket_OuterCage")
-    rep = fit_outer(outer, jacket)
+    parts = [o for o in bpy.data.objects if o.type == "MESH" and o.name.endswith("_OuterCage")
+             and o.parent is not None and o.parent.name == "std_cage_parts"]
+    if not parts:
+        raise SystemExit("no per-part cages (std_cage_parts) in the template")
+    rep = fit_outer(outer, jacket, parts, arm)
     inner_unchanged = all((p.co - q.co).length < 1e-9 for p, q in zip(inner.data.vertices, inner_t.data.vertices))
     log("outer cage:", json.dumps(rep))
 
