@@ -259,15 +259,16 @@ def paint(cw_name, layout, parts_hero, parts_game, res, outdir, seed=7, decal_re
         if m is None:
             continue
         k = A.ppu(isl)
+        base = hood if isl == "hood_out" else main  # the hood is black in every colourway
         near_edge = np.clip(1 - blur(m, 0.05 * k) * 1.0, 0, 1) * m
-        lift = 0.10 if main.mean() < 0.4 else -0.06
+        lift = 0.10 if base.mean() < 0.4 else -0.06
         A.col += (lift * smooth(near_edge * (0.6 + 0.8 * n_mid), 0.15, 0.6))[..., None] * m[..., None]
         if isl.startswith("cuff"):
             continue
         band = edge_band(m, 0.018 * k, 0.026 * k)
         dash = ((np.floor((x + y * 0.999) / max(3, 0.018 * k)) % 2) > 0).astype(np.float32)
         st = band * dash
-        thread = np.clip(main * 0.75 + 0.18 if main.mean() < 0.4 else main * 0.72, 0, 1)
+        thread = np.clip(base * 0.75 + 0.18 if base.mean() < 0.4 else base * 0.72, 0, 1)
         A.col = A.col * (1 - st[..., None] * 0.8) + thread * st[..., None] * 0.8
         A.h += st * 0.5 - band * 0.25  # thread raised, seam allowance pressed down
 
