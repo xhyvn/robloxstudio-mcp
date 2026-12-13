@@ -97,16 +97,16 @@ def build(build_dir, out_path):
     y += 40
     y += put_text(board, "DESIGN FEATURES", "display_xb", 26, sx + 60, y, INK, 0.25) + 22
     for f in ("Cropped boxy silhouette", "Dropped shoulders, extra-wide sleeves",
-              "Oversized black hood + lining", "3-stripe taped sleeves",
+              "Lined black hood, worn down", "3-stripe taped sleeves",
               "Original SC gothic emblem", "Washed vintage texture + cracked print",
-              "Ribbed cuffs, drawcord hem + clips", "Full-length metal zipper"):
+              "Ribbed cuffs, drawcord hem + clips", "Metal zip worn open + facings"):
         y += put_text(board, "–  " + f, "sans_med", 22, sx + 60, y, DIM, 0.04) + 16
     y += 24
     d.line((sx + 60, y, sx + side_w - 60, y), fill=LINE, width=2)
     y += 40
     y += put_text(board, "ROBLOX LAYERED CLOTHING", "display_xb", 26, sx + 60, y, INK, 0.25) + 22
-    for f in ("Single mesh, one PBR texture set", "R15-named rig, <= 4 influences",
-              "Inner + outer cage (placeholder)", "Colour / Normal / Roughness / Metal"):
+    for f in ("Single mesh, 3,952 tris, 1 PBR set", "R15-named rig, <= 4 influences",
+              "Official cages via fit script", "Colour / Normal / Roughness / Metal"):
         y += put_text(board, "–  " + f, "sans_med", 22, sx + 60, y, DIM, 0.04) + 16
     uvp = os.path.join(build_dir, "uv", "uv_layout_preview.png")
     if os.path.exists(uvp):

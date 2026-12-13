@@ -1,17 +1,17 @@
 {
   "summary": {
-    "game_mesh_triangles": 3816,
-    "game_mesh_vertices": 2109,
+    "game_mesh_triangles": 3952,
+    "game_mesh_vertices": 2201,
     "max_bone_influences_per_vertex": 3,
     "unweighted_vertices": 0,
     "uv_in_0_1": true,
     "cage_topology_match": true,
     "bounding_box_studs": [
-      3.975,
-      1.677,
-      3.14
+      2.975,
+      1.051,
+      1.814
     ],
-    "texture_atlas_texel_scale_uv_per_stud": 0.1352
+    "texture_atlas_texel_scale_uv_per_stud": 0.1816
   },
   "bones": [
     "Root",
@@ -33,34 +33,39 @@
     "RightFoot"
   ],
   "triangles_by_piece_game": {
-    "01_Main_Body": 976,
+    "01_Main_Body": 1116,
     "02_Left_Sleeve": 640,
     "06_Left_Cuff": 160,
     "03_Right_Sleeve": 640,
     "07_Right_Cuff": 160,
-    "04_Hood_Outer": 360,
-    "05_Hood_Inner": 436,
-    "08_Front_Zipper": 48,
-    "09_Zipper_Hardware": 332,
+    "04_Hood_Outer": 320,
+    "05_Hood_Inner": 392,
+    "08_Front_Zipper": 104,
+    "09_Zipper_Hardware": 356,
     "10_Chest_Patches": 64
   },
   "triangles_by_piece_hero": {
-    "01_Main_Body": 26544,
+    "01_Main_Body": 28022,
     "02_Left_Sleeve": 31360,
     "06_Left_Cuff": 7424,
     "03_Right_Sleeve": 31360,
     "07_Right_Cuff": 7424,
-    "04_Hood_Outer": 11648,
-    "05_Hood_Inner": 12080,
-    "08_Front_Zipper": 1620,
-    "09_Zipper_Hardware": 2004,
+    "04_Hood_Outer": 18816,
+    "05_Hood_Inner": 19376,
+    "08_Front_Zipper": 2076,
+    "09_Zipper_Hardware": 2828,
     "10_Chest_Patches": 352,
     "11_Sleeve_Stripes": 5004
+  },
+  "fit": {
+    "avatar": "Roblox official layered-clothing template (Combined-Template / Clothing_Cage_Template) joint positions and body proportions",
+    "design_to_template_scale": 0.7,
+    "rig_bones_at_template_joints": true
   },
   "unverified_against_official_roblox_docs": [
     "triangle budget for layered clothing",
     "texture size limit",
-    "cage template topology (placeholder cages are not the official ones)",
-    "mannequin pose and FBX unit scale"
+    "cages in this FBX are placeholders; the official cages are fitted by scripts/fit_official_cages.py",
+    "FBX unit scale on import into Studio"
   ]
 }
