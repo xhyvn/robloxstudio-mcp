@@ -136,6 +136,7 @@ def closest_on_segment(p, a, b):
 MAX_PUSH = 1.0  # studs: safety cap on any outer-cage vertex's push
 MIN_ALIGN = 0.5  # cos of the widest angle between a push and the cage vertex's radial
 BODY_ROOM = 0.45  # share of the free distance to another body part a cage vertex may use
+SPIKE = 0.15  # studs a cage vertex's push may exceed the mean push of its neighbours
 
 
 def fit_outer(outer, inner, jacket, part_cages, arm):
@@ -244,9 +245,12 @@ def fit_outer(outer, inner, jacket, part_cages, arm):
             if max(req) < 1e-3:
                 break
             disp = [min(cap[i], disp[i] + 0.7 * req[i]) for i in range(n_v)]
-            for _ in range(3):  # smooth bulge: spread pushes to neighbours, never lower one
+            for _ in range(3):  # smooth bulge: spread pushes to neighbours ...
                 disp = [min(cap[i], max(disp[i], 0.8 * sum(disp[j] for j in nb[i]) / max(len(nb[i]), 1)))
                         if movable[i] else 0.0 for i in range(n_v)]
+            # ... and no vertex stands out of its neighbours by more than SPIKE
+            disp = [min(disp[i], sum(disp[j] for j in nb[i]) / max(len(nb[i]), 1) + SPIKE)
+                    for i in range(n_v)]
         return disp, it
 
     def outside_by_region(sj):
@@ -291,7 +295,7 @@ def fit_outer(outer, inner, jacket, part_cages, arm):
                 outside_after_z_range=[round(z, 3) for z in left_z] if left else None,
                 skipped_in_pass2=sum(skipped), jacket_rays_missed=missed,
                 jacket_rays_nearest_part_fallback=fallback,
-                max_push_cap=MAX_PUSH, min_align=MIN_ALIGN, body_room=BODY_ROOM,
+                max_push_cap=MAX_PUSH, min_align=MIN_ALIGN, body_room=BODY_ROOM, spike_limit=SPIKE,
                 vertices_limited_by_body=sum(1 for i in range(n_v) if movable[i] and cap[i] < MAX_PUSH),
                 vertices_at_their_limit=sum(1 for i in range(n_v) if movable[i] and disp[i] > cap[i] - 1e-4))
 
