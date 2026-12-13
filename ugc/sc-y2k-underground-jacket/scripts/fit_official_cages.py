@@ -135,9 +135,10 @@ def closest_on_segment(p, a, b):
 
 MAX_PUSH = 1.0  # studs: safety cap on any outer-cage vertex's push
 MIN_ALIGN = 0.5  # cos of the widest angle between a push and the cage vertex's radial
+BODY_ROOM = 0.45  # share of the free distance to another body part a cage vertex may use
 
 
-def fit_outer(outer, jacket, part_cages, arm):
+def fit_outer(outer, inner, jacket, part_cages, arm):
     """Inflate the outer cage until it encloses the jacket by GAP.
 
     Everything is measured outward from the skeleton, never from face winding or
@@ -152,6 +153,9 @@ def fit_outer(outer, jacket, part_cages, arm):
         difference;
       * pushes spread to neighbouring cage vertices with a falloff (never lowering a
         push), so the cage bulges smoothly instead of spiking;
+      * a cage vertex may move at most BODY_ROOM of the way to the body (inner cage)
+        along its radial: arm vertices in the armpit face the torso, and pushing them
+        across it would fold the cage through the body;
       * two passes: jacket vertices the first pass cannot enclose (armpit crease of an
         oversized jacket, where torso and arm cage face each other) are left out of the
         second pass, so they cannot drag the cage into spikes; the report lists them.
@@ -172,6 +176,11 @@ def fit_outer(outer, jacket, part_cages, arm):
         r = base[i] - closest_on_segment(base[i], h, t)
         radial.append(r.normalized() if r.length > 1e-6 else Vector((0, 0, 1)))
     movable = [c != "X" for c in cls]
+    inner_bvh = BVHTree.FromPolygons(world_verts(inner), [tuple(p.vertices) for p in inner.data.polygons])
+    cap = []
+    for i in range(n_v):
+        hit = inner_bvh.ray_cast(base[i] + radial[i] * 0.01, radial[i], 3 * MAX_PUSH)
+        cap.append(MAX_PUSH if hit[0] is None else min(MAX_PUSH, BODY_ROOM * (hit[3] + 0.01)))
     polys = [tuple(p.vertices) for p in me.polygons]
     fsets = {c: [f for f in polys if any(cls[i] == c for i in f)] for c in "LRT"}
 
@@ -234,9 +243,9 @@ def fit_outer(outer, jacket, part_cages, arm):
             req = deficits(pos, active)[0]
             if max(req) < 1e-3:
                 break
-            disp = [min(MAX_PUSH, disp[i] + 0.7 * req[i]) for i in range(n_v)]
+            disp = [min(cap[i], disp[i] + 0.7 * req[i]) for i in range(n_v)]
             for _ in range(3):  # smooth bulge: spread pushes to neighbours, never lower one
-                disp = [max(disp[i], 0.8 * sum(disp[j] for j in nb[i]) / max(len(nb[i]), 1))
+                disp = [min(cap[i], max(disp[i], 0.8 * sum(disp[j] for j in nb[i]) / max(len(nb[i]), 1)))
                         if movable[i] else 0.0 for i in range(n_v)]
         return disp, it
 
@@ -282,7 +291,9 @@ def fit_outer(outer, jacket, part_cages, arm):
                 outside_after_z_range=[round(z, 3) for z in left_z] if left else None,
                 skipped_in_pass2=sum(skipped), jacket_rays_missed=missed,
                 jacket_rays_nearest_part_fallback=fallback,
-                max_push_cap=MAX_PUSH, min_align=MIN_ALIGN)
+                max_push_cap=MAX_PUSH, min_align=MIN_ALIGN, body_room=BODY_ROOM,
+                vertices_limited_by_body=sum(1 for i in range(n_v) if movable[i] and cap[i] < MAX_PUSH),
+                vertices_at_their_limit=sum(1 for i in range(n_v) if movable[i] and disp[i] > cap[i] - 1e-4))
 
 
 def main():
@@ -347,7 +358,7 @@ def main():
              and o.parent is not None and o.parent.name == "std_cage_parts"]
     if not parts:
         raise SystemExit("no per-part cages (std_cage_parts) in the template")
-    rep = fit_outer(outer, jacket, parts, arm)
+    rep = fit_outer(outer, inner, jacket, parts, arm)
     inner_unchanged = all((p.co - q.co).length < 1e-9 for p, q in zip(inner.data.vertices, inner_t.data.vertices))
     log("outer cage:", json.dumps(rep))
 
