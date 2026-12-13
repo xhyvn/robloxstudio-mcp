@@ -27,8 +27,8 @@ only. None of their logos, stripes layout or signature graphics are copied.
 | F | Roughness | `build/textures/<colourway>/roughness.png` (+ `metalness.png`) |
 | G | Ambient Occlusion | `build/textures/<colourway>/ao.png` (Cycles bake × cavity) and `build/textures/ao_baked_2048.png` (raw bake) |
 | H | Front / back graphics | painted into the atlas; the back print is also a separate 4K RGBA decal: `build/textures/<colourway>/back_print_4k.png` |
-| I | Roblox preparation | collection `SC_Jacket_ROBLOX`: `SC_Jacket` (3,816 tris, 1 material), `SC_R15_Rig`, `SC_Jacket_InnerCage`, `SC_Jacket_OuterCage`; Roblox maps in `build/textures/<colourway>/roblox_1024/`; see [docs/ROBLOX_LAYERED_CLOTHING.md](docs/ROBLOX_LAYERED_CLOTHING.md) |
-| J | FBX | `build/fbx/SC_Jacket_Roblox_LayeredClothing.fbx` (rig + mesh + cages) |
+| I | Roblox preparation | collection `SC_Jacket_ROBLOX`: `SC_Jacket` (3,952 tris, 1 material), `SC_R15_Rig`, `SC_Jacket_InnerCage`, `SC_Jacket_OuterCage`; Roblox maps in `build/textures/<colourway>/roblox_1024/`; see [docs/ROBLOX_LAYERED_CLOTHING.md](docs/ROBLOX_LAYERED_CLOTHING.md) |
+| J | FBX | `build/fbx/SC_Jacket_Roblox_LayeredClothing.fbx` (rig + mesh + placeholder cages); the upload FBX with Roblox's official cages is made by `scripts/fit_official_cages.py` (not committed: it contains Roblox template data) |
 | K | Renders | `build/renders/A_WashedBlack/` (front, back, side, ¾, hood, sleeve stripes, SC logo, chest, Roblox fitting front/back) and front/back/¾ for `B_DarkMaroon` and `C_DirtyWhite`; board: `build/SC_Y2K_Presentation_Board.jpg` |
 | — | Validation | `build/validation_report.json` |
 
@@ -49,12 +49,13 @@ python scripts/sc_board.py build                                  # presentation
 
 | Script | Role |
 |---|---|
-| `sc_geometry.py` | Parametric garment (pure numpy): body, sleeves, cuffs, hood, zipper, hardware, patches, stripes, stand-in avatar, collisions, pattern UVs. Two LODs: `hero` (137k tris) and `game` (3.8k tris) |
+| `sc_geometry.py` | Parametric garment (pure numpy): body, sleeves, cuffs, hood, zipper, hardware, patches, stripes, template mannequin, collisions, pattern UVs. Two LODs: `hero` (154k tris) and `game` (3,952 tris) |
 | `sc_layout.py` | Packs the pattern pieces into one 0–1 atlas at a uniform texel density |
 | `sc_graphics.py` | Original SC artwork (emblem, monogram, labels, typography) |
 | `sc_textures.py` | Texture painter: washed twill, topstitching, cracked screen print, stripes, ribs, zipper teeth, labels → Base/Normal/Roughness/Metal |
 | `sc_blender.py` | Meshes, modifiers (Solidify, Subsurf, Bevel, Weighted Normal), materials, studio, cameras |
 | `sc_roblox.py` | Join, AO bake, R15 rig + skinning, cages, FBX export |
+| `fit_official_cages.py` | Puts the jacket on Roblox's official template (bring your own copy), adopts its inner cage, fits its outer cage, exports the upload FBX |
 | `run_pipeline.py` | Runs every phase in order |
 | `sc_board.py` | Presentation board |
 
@@ -66,27 +67,38 @@ Each phase lists what was done, the problems found, how it was validated,
 and the next step.
 
 ### Phase 1 · Design concept & proportions
-* **Done:** Avatar-relative proportions in studs. The stand-in avatar has a
-  0.84-stud half-shoulder, a 4.78 head centre and a 28° A-pose. Jacket hem
-  at z 2.72 (cropped above the waist), torso half-width 1.02 vs 0.80 body
-  (≈0.2 stud ease), dropped shoulder seam at x≈0.97, and sleeve radius up to
-  0.505 stud around a 0.23-stud arm.
+* **Done:** Proportions built on Roblox's official layered-clothing
+  mannequin (`Combined-Template`): its R15 joint positions and torso profile
+  were measured and stored in `sc_geometry.py` (`TEMPLATE_BONES`,
+  `TORSO_KEYS`). The garment is modelled in a design space
+  (template / 0.70, lifted 1.86) and converted back to template space (studs,
+  origin at the hips) on output. Cropped hem above the waist, boxy body with
+  ~0.13–0.35 ease, dropped shoulder, extra-wide sleeves.
+* **Worn state:** hood **down** (a pouch on the upper back, sewn into the
+  neckline) and front zip **open**.
 * **Problem:** a first pass with 0.585-stud sleeves read as a puffer
   balloon, so it was slimmed by 14%.
 * **Validated:** clay renders front, back, side and ¾ on the avatar.
-* **Next:** match `ARM_ANGLE` to the official Roblox mannequin once the
-  template is imported.
 
 ### Phase 2 · Blockout
 * **Done:** Every piece is a parametric surface, never a sculpt. Body:
   superellipse rings (boxy, n = 2.7) on a Catmull-Rom profile, with a hem
   folded inside as a facing. Sleeves: rings swept along a Bézier axis from
-  the dropped shoulder to the wrist. Hood: an open U loft. Cuffs: a folded
-  rib profile.
+  the dropped shoulder to the wrist. Hood (worn down): rows are arcs from one
+  opening edge through the centre seam to the other; the first row is the
+  jacket's open neckline itself, so the hood's front ends meet the zip edges.
+  From the neck it stands as a collar, folds over backwards, lies down the
+  back and turns back up as the visible outer layer. Cuffs: a folded rib
+  profile. Front: the body is split at centre front into two panels that
+  hang apart (wider at the hem), with facings turned in behind the edges.
 * **Problems:** sleeves intersected the torso sides, and the hood intersected
   the head.
 * **Fix:** simple cloth-like collision passes push each sleeve outside the
-  body shell and the arm capsule, and the hood outside the head ellipsoid.
+  body shell and the arm capsule, and the hood outside the jacket, neck and
+  head. Where the collar fold runs into the hood's opening edge the sheet
+  crumpled; it is relaxed there and the lining is offset along smoothed
+  normals (thinner in tight folds), with shell and lining split into
+  triangles along the same diagonals.
 * **Validated:** no avatar penetration in the side and ¾ clay renders.
 
 ### Phase 3 · Detailed modelling
@@ -94,14 +106,16 @@ and the next step.
   folds at the elbow and above the cuff. Heavy hood folds. 52-rib cuffs
   (geometry on the hero mesh). Zipper tape with about 230 alternating metal
   teeth, a slider and a pull. Metal grommets, a hem drawcord with stoppers
-  and teardrop clips, and hood drawstrings with aglets. Raised labels:
+  and teardrop clips, and hood drawcords with aglets that leave metal eyelets
+  on the hood's front ends and drape over the chest (a small chain
+  simulation against the hood and body). Raised labels:
   chest club patch, technical label and sleeve straps. Taped stripes 0.058
   wide with 0.042 gaps, at constant physical width.
 * **Modifiers:** Solidify for fabric thickness (0.6–1.4 cm scale), Subsurf on
   hardware only (selective), Bevel on labels, Weighted Normal everywhere.
 * **Problem:** *Even Thickness* Solidify produced spikes at the 180° hem,
   cuff and hood rim folds. It was turned off; quality normals are kept.
-* **Validated:** hero mesh is 136,820 tris. Close-up renders of hood,
+* **Validated:** hero mesh is ~154k tris. Close-up renders of hood,
   zipper and sleeve.
 
 ### Phase 4 · UV unwrapping
@@ -147,34 +161,35 @@ and the next step.
   spelling checked in the renders.
 
 ### Phase 7 · Roblox cage preparation
-* **Done:** Low-poly `SC_Jacket` (one mesh, one material, 3,816 tris). An
-  R15-named rig with geometric skinning: shoulder→elbow→wrist blends, and
-  the hood crown partly on `Head`. Max 3 influences per vertex and 0
-  unweighted vertices. Placeholder inner and outer cages with identical
-  topology (540 vertices each). The outer cage is raycast-fitted 0.035
-  stud outside the jacket.
-* **Problem:** the official template cages couldn't be fetched, and Roblox
-  docs couldn't be reached from the build machine.
-* **Next:** follow the manual procedure in
+* **Done:** Low-poly `SC_Jacket` (one mesh, one material, 3,952 tris). An
+  R15-named rig with geometric skinning: shoulder→elbow→wrist blends. Max 3
+  influences per vertex and 0 unweighted vertices. Placeholder inner and
+  outer cages with identical topology, for fitting checks in Blender.
+  `scripts/fit_official_cages.py` replaces them with Roblox's official
+  template cages (inner unchanged, outer pushed out to enclose the jacket).
+* **Problem:** Roblox docs couldn't be reached from the build machine, so the
+  platform limits stay **UNVERIFIED**. The template is Roblox's file and is
+  not committed here.
+* **Next:** run the official-cage script, see
   [docs/ROBLOX_LAYERED_CLOTHING.md](docs/ROBLOX_LAYERED_CLOTHING.md).
 
 ### Phase 8 · Export & validation
-* FBX re-imported in a clean Blender session: armature (17 bones), mesh
-  (2,109 verts / 3,816 tris, 1 material, UVs, vertex groups), and both cages
-  present and parented to the rig. Roblox maps exported at 1024². Report:
+* FBX re-imported in a clean Blender session: armature, mesh (3,952 tris,
+  1 material, UVs, vertex groups), and both cages present and parented to
+  the rig. Roblox maps exported at 1024². Report:
   `build/validation_report.json`.
 
 ### Phase 9 · Final presentation
 * Cycles renders on a dark studio cyclorama (key, fill, two rims, top), AgX
   view transform, ghost-mannequin product shots, plus a fitting preview of
-  the **low-poly Roblox mesh** on the stand-in avatar. The board follows the
+  the **low-poly Roblox mesh** on the template-proportion mannequin. The board follows the
   tech-pack layout of the reference sheet.
 
 ## Still open
 
-1. Swap in the **official Roblox template cages** and pose, then re-fit the
-   outer cage (scripted helper provided).
+1. Run `scripts/fit_official_cages.py` against the official template and
+   review its `fit_report.json` and previews.
 2. Confirm the **UNVERIFIED** platform limits (tris, texture size, bounding
    box, FBX scale) against the Creator Hub.
-3. Test in the Studio **Accessory Fitting Tool** on several bodies, and
-   decide whether the hood ships "up" (as designed) or "down".
+3. Test in the Studio **Accessory Fitting Tool** on several bodies (the open
+   front needs a shirt layer underneath).
