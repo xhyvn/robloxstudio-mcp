@@ -42,17 +42,47 @@ The script:
 2. checks that the template armature's joints match the ones the jacket was
    built on, and binds the jacket to the template armature (same R15 names);
 3. `SC_Jacket_InnerCage` = the template's `*_InnerCage`, unchanged;
-4. `SC_Jacket_OuterCage` = the template's `*_OuterCage`, each vertex pushed out
-   along its normal until it encloses the jacket (vertex count / order / UVs
-   unchanged);
+4. `SC_Jacket_OuterCage` = the template's `*_OuterCage`, inflated until it
+   encloses the jacket by `GAP` (0.025 stud); vertex count / order / UVs
+   unchanged. How:
+   * every cage vertex belongs to the body part whose per-part cage
+     (`std_cage_parts`) is nearest, and only moves along its radial direction,
+     away from that part's bone. Leg and foot cage never moves;
+   * every jacket vertex is tested with a ray from its own bone (dominant skin
+     weight) through the vertex, against the cage of its own region: sleeves
+     against the arm cage, body and hood against the torso / head cage. So a
+     wide sleeve hanging beside the hip never drags the hip cage out.
+     Dropped-shoulder vertices whose torso ray leaves the torso cage fall back
+     to the body part whose cage is nearest;
+   * pushes spread to neighbours as smooth bulges (`SPIKE` limit). A vertex
+     may use only `BODY_ROOM` (45 %) of the free distance to another body part,
+     so the armpit cage never folds through the torso;
+   * two passes: jacket vertices the first pass cannot enclose are left out of
+     the second, so they cannot pull the cage into spikes. They are listed in
+     the report;
 5. exports the FBX, saves a .blend, writes `fit_report.json` and preview
    renders.
 
-Check `fit_report.json` (joint mismatch, how many outer-cage vertices moved,
-any that could not clear the jacket) and the previews. Where the outer cage
-folds tightly (hood pouch, armpits, cuffs) it may still need a light manual
-smooth in Sculpt mode; don't let outer-cage vertices pass through the inner
-cage.
+Face winding and nearest-face distances are deliberately not used: on the
+concave full-body cage they made earlier versions balloon (head and hips
+pushed out by over 2 studs).
+
+Result on the official `Combined-Template.blend` (Blender 5.1):
+
+| | |
+|---|---|
+| jacket vertices outside the outer cage before → after | 2,193 → 13 (of 2,201) |
+| where the 13 are | armpit crease, z 0.86–1.11, worst 0.16 stud outside |
+| largest push | 0.53 stud (UpperTorso), arms ≤ 0.44, head 0.50 (hood), legs 0 |
+| inner cage | identical to the template |
+| FBX reimport | 17 bones, jacket 2,201 verts / 3,952 tris / 7 groups, both cages 1,358 verts |
+
+Check `fit_report.json` (joint mismatch, pushes per body part, the jacket
+vertices it could not enclose) and the previews. The armpit crease is where
+the torso and arm cage face each other: if Studio's validation complains
+there, smooth that area by hand in Sculpt mode, and don't let outer-cage
+vertices pass through the inner cage. How Roblox treats those few vertices
+outside the cage is **UNVERIFIED**.
 
 ## In Roblox Studio
 

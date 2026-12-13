@@ -166,11 +166,15 @@ and the next step.
   influences per vertex and 0 unweighted vertices. Placeholder inner and
   outer cages with identical topology, for fitting checks in Blender.
   `scripts/fit_official_cages.py` replaces them with Roblox's official
-  template cages (inner unchanged, outer pushed out to enclose the jacket).
+  template cages (inner unchanged, outer inflated region by region away from
+  the bones to enclose the jacket).
 * **Problem:** Roblox docs couldn't be reached from the build machine, so the
   platform limits stay **UNVERIFIED**. The template is Roblox's file and is
   not committed here.
-* **Next:** run the official-cage script, see
+* **Official template run (Blender 5.1, `Combined-Template.blend`):** inner
+  cage identical to the template. The outer cage encloses 2,188 of 2,201
+  jacket vertices; the 13 left are in the armpit crease, at most 0.16 stud
+  out. Largest push 0.53 stud; legs untouched. Details:
   [docs/ROBLOX_LAYERED_CLOTHING.md](docs/ROBLOX_LAYERED_CLOTHING.md).
 
 ### Phase 8 · Export & validation
@@ -187,8 +191,9 @@ and the next step.
 
 ## Still open
 
-1. Run `scripts/fit_official_cages.py` against the official template and
-   review its `fit_report.json` and previews.
+1. Import the official-cage FBX (`build/roblox_official*/`, made locally by
+   `scripts/fit_official_cages.py`) into Studio. If validation flags the armpit
+   crease, smooth that area of the outer cage by hand.
 2. Confirm the **UNVERIFIED** platform limits (tris, texture size, bounding
    box, FBX scale) against the Creator Hub.
 3. Test in the Studio **Accessory Fitting Tool** on several bodies (the open
