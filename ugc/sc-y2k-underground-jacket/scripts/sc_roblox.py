@@ -10,12 +10,12 @@ What this does (automatable parts):
     outer one pushed out to enclose the garment) and skins them
   * exports FBX
 
-IMPORTANT — what this does NOT replace (see docs/ROBLOX_LAYERED_CLOTHING.md):
-Roblox requires the cages to come from Roblox's official template files (their
-vertex count / order / UVs must match). The cages generated here are *fitting
-placeholders* built on a stand-in mannequin. Before upload, import the official
-template, keep its InnerCage untouched, and fit its OuterCage to this jacket
-(`fit_official_outer_cage()` automates the shrink-wrap part).
+The garment, rig and placeholder cages are in Roblox *template space*: the joint
+positions and body proportions of Roblox's official layered-clothing template.
+Roblox requires the cages themselves to come from the official template files
+(vertex count / order / UVs must match). The cages generated here are fitting
+placeholders; scripts/fit_official_cages.py (run in Blender next to the official
+template) swaps in the template InnerCage untouched and fits its OuterCage.
 """
 from __future__ import annotations
 
@@ -122,78 +122,56 @@ def bake_ao(ob, path, res=2048, samples=96):
 
 # ------------------------------------------------------------------------------ rig
 
-def bone_points():
-    J = G.SHOULDER_JOINT
-    D = G.ARM_DIR
-    pts = {
-        "LowerTorso": ((0, 0, 2.0), (0, 0, 2.45)),
-        "UpperTorso": ((0, 0, 2.45), (0, 0, 4.10)),
-        "Head": ((0, 0, 4.20), (0, 0, 5.30)),
-    }
-    for side, pre in ((1, "Left"), (-1, "Right")):  # wearer's left = +X
-        s = np.array([side, 1, 1])
-        j = J * s
-        d = D * s
-        pts[pre + "UpperArm"] = (tuple(j), tuple(j + d * G.UPPER_ARM))
-        pts[pre + "LowerArm"] = (tuple(j + d * G.UPPER_ARM), tuple(j + d * (G.UPPER_ARM + G.FORE_ARM)))
-        pts[pre + "Hand"] = (tuple(j + d * (G.UPPER_ARM + G.FORE_ARM)), tuple(j + d * (G.UPPER_ARM + G.FORE_ARM + G.HAND)))
-        h = np.array([0.34 * side, 0, 2.0])
-        pts[pre + "UpperLeg"] = (tuple(h), tuple(h + np.array([0, 0, -0.95])))
-        pts[pre + "LowerLeg"] = (tuple(h + np.array([0, 0, -0.95])), tuple(h + np.array([0, 0, -1.85])))
-        pts[pre + "Foot"] = (tuple(h + np.array([0, 0, -1.85])), tuple(h + np.array([0, -0.3, -2.0])))
-    return pts
+PARENTS = {"HumanoidRootNode": "Root", "LowerTorso": "HumanoidRootNode", "UpperTorso": "LowerTorso",
+           "Head": "UpperTorso",
+           "LeftUpperArm": "UpperTorso", "LeftLowerArm": "LeftUpperArm", "LeftHand": "LeftLowerArm",
+           "RightUpperArm": "UpperTorso", "RightLowerArm": "RightUpperArm", "RightHand": "RightLowerArm",
+           "LeftUpperLeg": "LowerTorso", "LeftLowerLeg": "LeftUpperLeg", "LeftFoot": "LeftLowerLeg",
+           "RightUpperLeg": "LowerTorso", "RightLowerLeg": "RightUpperLeg", "RightFoot": "RightLowerLeg"}
 
 
 def build_armature(coll):
+    """R15 armature with the joint positions of Roblox's official template (template
+    space), so the jacket's skin binds 1:1 to the template rig."""
     arm = bpy.data.armatures.new("SC_R15_Rig")
     ob = bpy.data.objects.new("SC_R15_Rig", arm)
     coll.objects.link(ob)
     bpy.context.view_layer.objects.active = ob
     bpy.ops.object.mode_set(mode="EDIT")
     eb = arm.edit_bones
-    root = eb.new("Root")
-    root.head, root.tail = (0, 0, 0), (0, 0, 0.5)
-    hrn = eb.new("HumanoidRootNode")
-    hrn.head, hrn.tail = (0, 0, 2.0), (0, 0, 2.3)
-    hrn.parent = root
-    parents = {"LowerTorso": "HumanoidRootNode", "UpperTorso": "LowerTorso", "Head": "UpperTorso",
-               "LeftUpperArm": "UpperTorso", "LeftLowerArm": "LeftUpperArm", "LeftHand": "LeftLowerArm",
-               "RightUpperArm": "UpperTorso", "RightLowerArm": "RightUpperArm", "RightHand": "RightLowerArm",
-               "LeftUpperLeg": "LowerTorso", "LeftLowerLeg": "LeftUpperLeg", "LeftFoot": "LeftLowerLeg",
-               "RightUpperLeg": "LowerTorso", "RightLowerLeg": "RightUpperLeg", "RightFoot": "RightLowerLeg"}
-    for name, (h, t) in bone_points().items():
+    for name in ["Root", "HumanoidRootNode"] + R15:
         b = eb.new(name)
-        b.head, b.tail = h, t
-    for name, par in parents.items():
+        b.head, b.tail = G.TEMPLATE_BONES[name]
+    for name, par in PARENTS.items():
         eb[name].parent = eb[par]
     bpy.ops.object.mode_set(mode="OBJECT")
     return ob
 
 
 def skin_weights(co):
-    """Geometric skinning for a jacket vertex -> {bone: weight} (<= 3 influences)."""
-    p = np.asarray(co)
+    """Geometric skinning for a jacket vertex (template space) -> {bone: weight},
+    <= 3 influences. Evaluated in design space, where the garment was modelled."""
+    p = G.to_design(co)
     side = 1 if p[0] >= 0 else -1
     pre = "Left" if side > 0 else "Right"
-    J = G.SHOULDER_JOINT * np.array([side, 1, 1])
-    D = G.ARM_DIR * np.array([side, 1, 1])
-    t = float(np.dot(p - J, D))
-    radial = np.linalg.norm((p - J) - D * t)
+    m = np.array([side, 1, 1])
+    t_raw = float(np.dot(p - G.SHOULDER_JOINT * m, G.ARM_DIR * m))
+    L, radial, _ = G.arm_project(p, side)
     w = {}
-    # how "arm-like" is this vertex: beyond the armhole and close to the arm axis
-    on_arm = G.smoothstep(0.80, 1.02, abs(p[0])) if p[2] < 4.02 else 0.0
+    # how "arm-like" is this vertex: outside the armhole and close to the arm axis
+    on_arm = G.smoothstep(0.80, 1.02, abs(p[0])) if p[2] < 3.95 else 0.0
     on_arm *= float(radial < 0.75)
-    a = on_arm * G.smoothstep(-0.05, 0.25, t)
+    a = on_arm * G.smoothstep(-0.05, 0.25, t_raw if t_raw < 0 else L)
     if a > 0:
-        lower = G.smoothstep(G.UPPER_ARM - 0.15, G.UPPER_ARM + 0.15, t)
-        hand = G.smoothstep(G.UPPER_ARM + G.FORE_ARM - 0.05, G.UPPER_ARM + G.FORE_ARM + 0.15, t)
+        lower = G.smoothstep(G.UPPER_ARM - 0.15, G.UPPER_ARM + 0.15, L)
+        hand = G.smoothstep(G.UPPER_ARM + G.FORE_ARM - 0.05, G.UPPER_ARM + G.FORE_ARM + 0.15, L)
         w[pre + "UpperArm"] = a * (1 - lower)
         w[pre + "LowerArm"] = a * lower * (1 - hand)
         if hand > 0:
             w[pre + "Hand"] = a * hand
     w["UpperTorso"] = 1 - a
-    if p[2] > 4.55 and abs(p[0]) < 0.8:  # top of the hood follows the head a little
-        h = 0.35 * G.smoothstep(4.55, 5.0, p[2])
+    if p[2] > 4.62 and abs(p[0]) < 0.8:  # top of the hood follows the head a little
+        h = 0.35 * G.smoothstep(4.62, 5.05, p[2])
         w["Head"] = h
         w["UpperTorso"] *= 1 - h
     tot = sum(w.values())
@@ -213,18 +191,19 @@ def skin(ob, rig):
 
 
 def cage_weights_body(co):
-    """Weights for full-body cage vertices (legs / head included)."""
+    """Weights for full-body cage vertices (template space; legs / head included)."""
     p = np.asarray(co)
-    if p[2] < 2.05 and abs(p[0]) > 0.02:
-        pre = "Left" if p[0] > 0 else "Right"
-        if p[2] > 1.05:
+    B = G.TEMPLATE_BONES
+    pre = "Left" if p[0] > 0 else "Right"
+    if p[2] < B["LeftUpperLeg"][0][2] and abs(p[0]) > 0.02:
+        if p[2] > B["LeftLowerLeg"][0][2]:
             return {pre + "UpperLeg": 1.0}
-        if p[2] > 0.15:
+        if p[2] > B["LeftLowerLeg"][1][2]:
             return {pre + "LowerLeg": 1.0}
         return {pre + "Foot": 1.0}
-    if p[2] < 2.45:
+    if p[2] < B["UpperTorso"][0][2]:
         return {"LowerTorso": 1.0}
-    if p[2] > 4.25 and abs(p[0]) < 0.7:
+    if p[2] > B["Head"][0][2] and abs(p[0]) < 0.3:
         return {"Head": 1.0}
     return skin_weights(co)
 
@@ -232,38 +211,42 @@ def cage_weights_body(co):
 # ------------------------------------------------------------------------------ cages
 
 def build_inner_cage():
-    """Placeholder inner cage: a low-res shell 0.02 outside the stand-in mannequin."""
+    """Placeholder inner cage: a low-res shell ~0.02 outside the template-proportion
+    mannequin. Replaced by the official template cage in scripts/fit_official_cages.py."""
     part = G.Part("SC_Jacket_InnerCage")
     cols = 16
-    zs = np.linspace(2.0, 4.30, 10)
+    zs = np.linspace(G.TORSO_KEYS[0, 0], G.TORSO_KEYS[-1, 0], 10)
     P = np.zeros((len(zs), cols, 3))
     for j, z in enumerate(zs):
-        a, b, n = G.torso_profile(z)
-        ring = G.resample_ring(a + 0.02, b + 0.02, n, 0, cols)
+        a, b, n, yc = G.torso_profile(z)
+        ring = G.resample_ring(a + 0.03, b + 0.03, n, yc, cols)
         P[j, :, 0], P[j, :, 1], P[j, :, 2] = ring[:, 0], ring[:, 1], z
     U, V = G.pattern_uv(P, list(range(cols)) + [0], 0)
     G.add_grid(part, P, U, V, "cage", "cage", closed_u=True, outward=lambda c: np.array([c[0], c[1], 0]))
+    total = G.UPPER_ARM + G.FORE_ARM + G.HAND
     for side in (1, -1):
-        J = G.SHOULDER_JOINT * np.array([side, 1, 1])
-        D = G.ARM_DIR * np.array([side, 1, 1])
-        L = np.linspace(-0.05, G.UPPER_ARM + G.FORE_ARM + G.HAND, 10)
-        r = np.interp(L, [-0.05, 0.0, 0.98, 1.88, 2.3], [0.2, 0.25, 0.23, 0.19, 0.08]) + 0.02
-        G.tube_along(J + D * L[:, None], r, 8, "cage", "cage", part)
-        hipJ = np.array([0.34 * side, 0, 2.05])
-        L2 = np.linspace(0, 2.05, 8)
-        G.tube_along(hipJ + np.array([0.03 * side, 0, -1]) * L2[:, None],
-                     np.interp(L2, [0, 0.9, 1.9, 2.05], [0.34, 0.27, 0.22, 0.12]), 8, "cage", "cage", part)
+        L = np.linspace(-0.05, total, 12)
+        pts = np.array([G.arm_point(max(l, 0.0), side) - (G.ARM_DIR * np.array([side, 1, 1]) * 0.05 if l < 0 else 0)
+                        for l in L])
+        r = np.array([G.arm_radius(max(l, 0.0)) for l in L]) + 0.03
+        G.tube_along(pts, r, 8, "cage", "cage", part)
+        pre = "Left" if side > 0 else "Right"
+        hip, knee = G._bone(pre + "UpperLeg")
+        ankle = G._bone(pre + "LowerLeg")[1]
+        L2 = np.linspace(0, 1, 8)
+        pts = np.array([hip + (knee - hip) * min(t * 2, 1) + (ankle - knee) * max(t * 2 - 1, 0) for t in L2])
+        G.tube_along(pts, np.interp(L2, [0, 0.5, 1.0], [0.50, 0.24, 0.14]), 8, "cage", "cage", part)
     th = np.linspace(0.15, np.pi - 0.15, 7)
     ph = np.linspace(0, 2 * np.pi, 12, endpoint=False)
-    H = G.HEAD_C + np.stack([np.sin(th)[:, None] * np.cos(ph)[None] * (G.HEAD_R[0] + 0.02),
-                             np.sin(th)[:, None] * np.sin(ph)[None] * (G.HEAD_R[1] + 0.02),
-                             np.cos(th)[:, None] * np.ones_like(ph)[None] * (G.HEAD_R[2] + 0.02)], -1)
+    H = G.HEAD_C + np.stack([np.sin(th)[:, None] * np.cos(ph)[None] * (G.HEAD_R[0] + 0.03),
+                             np.sin(th)[:, None] * np.sin(ph)[None] * (G.HEAD_R[1] + 0.03),
+                             np.cos(th)[:, None] * np.ones_like(ph)[None] * (G.HEAD_R[2] + 0.03)], -1)
     U, V = G.pattern_uv(H, list(range(12)) + [0], 0)
     G.add_grid(part, H, U, V, "cage", "cage", closed_u=True, outward=lambda c: c - G.HEAD_C)
-    return part
+    return G.part_to_template(part)
 
 
-def outer_from_inner(inner_ob, garment_ob, name="SC_Jacket_OuterCage", gap=0.035, reach=1.2):
+def outer_from_inner(inner_ob, garment_ob, name="SC_Jacket_OuterCage", gap=0.025, reach=0.85):
     """Same topology as the inner cage; every vertex is pushed out along its normal
     until it sits `gap` outside the outermost garment surface (if the garment covers it)."""
     depsgraph = bpy.context.evaluated_depsgraph_get()
@@ -286,7 +269,7 @@ def outer_from_inner(inner_ob, garment_ob, name="SC_Jacket_OuterCage", gap=0.035
     return ob, moved
 
 
-def fit_official_outer_cage(template_outer, garment_ob, gap=0.03):
+def fit_official_outer_cage(template_outer, garment_ob, gap=0.025):
     """For the *official* Roblox template: shrink-wrap its OuterCage outward onto
     this jacket without changing vertex count/order/UVs. Apply manually after
     importing the template FBX (see docs)."""

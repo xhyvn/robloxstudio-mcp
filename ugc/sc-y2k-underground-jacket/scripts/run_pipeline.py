@@ -104,7 +104,7 @@ def uv_preview(parts_game, layout, basecolor, path, res=2048):
     base.save(path)
 
 
-SHOTS = [  # name, turntable deg, cam loc, target, lens
+SHOTS = [  # name, turntable deg, cam loc, target, lens  (positions in design units)
     ("01_front", 0, (0, -13.5, 3.75), (0, 0, 3.72), 108),
     ("02_back", 180, (0, -13.5, 3.75), (0, 0, 3.72), 108),
     ("03_side", -90, (0, -13.5, 3.75), (0, 0, 3.72), 108),
@@ -225,12 +225,13 @@ def main():
     for o in (jacket, inner, outer):
         pass
     rig.parent = pivot
-    cam = B.camera("SC_Camera", (0, -13.5, 3.6), (0, 0, 3.5), 80)
+    cam = B.camera("SC_Camera", tuple(G.to_template((0, -13.5, 3.6))), tuple(G.to_template((0, 0, 3.5))), 80)
     B.render_settings(a.render_res, a.samples)
     bpy.context.scene.render.image_settings.file_format = "JPEG"
     bpy.context.scene.render.image_settings.quality = 93
 
     def shoot(name, rot, loc, tgt, lens, folder):
+        loc, tgt = tuple(G.to_template(loc)), tuple(G.to_template(tgt))
         pivot.rotation_euler[2] = math.radians(rot)
         cam.location = loc
         cam.data.lens = lens
@@ -258,8 +259,12 @@ def main():
         game_coll.hide_render = False
         jacket.parent = pivot
         log("render fitting previews")
-        shoot("09_roblox_fitting_preview_front", -28, (0, -17, 3.4), (0, 0, 2.95), 62, folder)
-        shoot("09b_roblox_fitting_preview_back", 152, (0, -17, 3.4), (0, 0, 2.95), 62, folder)
+        cyc = bpy.data.objects["Cyclorama"]
+        floor_z = cyc.location.z
+        cyc.location.z = G.TEMPLATE_BONES["LeftFoot"][0][2] - 0.053  # floor under the template feet
+        shoot("09_roblox_fitting_preview_front", -28, (0, -19.5, 2.3), (0, 0, 1.53), 72, folder)
+        shoot("09b_roblox_fitting_preview_back", 152, (0, -19.5, 2.3), (0, 0, 1.53), 72, folder)
+        cyc.location.z = floor_z
         bpy.data.collections[B.HERO_COLL].hide_render = False
         game_coll.hide_render = True
     # leave the file in a friendly state
@@ -320,16 +325,21 @@ def validate(jacket, inner, outer, rig, stats, layout, game_tris):
             "uv_in_0_1": bool(uvs.min() >= 0 and uvs.max() <= 1),
             "cage_topology_match": topo,
             "bounding_box_studs": [round(dims.x, 3), round(dims.y, 3), round(dims.z, 3)],
-            "texture_atlas_texel_scale_uv_per_stud": round(layout["texel_scale"], 4),
+            "texture_atlas_texel_scale_uv_per_stud": round(layout["texel_scale"] / G.KS, 4),
         },
         "bones": bones,
         "triangles_by_piece_game": stats["game"],
         "triangles_by_piece_hero": stats["hero"],
+        "fit": {
+            "avatar": "Roblox official layered-clothing template (Combined-Template / Clothing_Cage_Template) joint positions and body proportions",
+            "design_to_template_scale": G.KS,
+            "rig_bones_at_template_joints": True,
+        },
         "unverified_against_official_roblox_docs": [
             "triangle budget for layered clothing",
             "texture size limit",
-            "cage template topology (placeholder cages are not the official ones)",
-            "mannequin pose and FBX unit scale",
+            "cages in this FBX are placeholders; the official cages are fitted by scripts/fit_official_cages.py",
+            "FBX unit scale on import into Studio",
         ],
     }
 

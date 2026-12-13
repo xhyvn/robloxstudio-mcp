@@ -194,66 +194,181 @@ def pattern_uv(P, cols, anchor_k, v_anchor_cols=None):
 
 LOD = {
     # ring columns must be a multiple of 4
-    "game": dict(body_cols=36, body_rows=[1, 1, 1, 2, 2, 2, 2, 1, 1, 1], sleeve_cols=20,
+    "game": dict(body_cols=36, body_rows=[1, 1, 1, 2, 2, 2, 2, 1, 1, 1, 1], sleeve_cols=20,
                  sleeve_rows=16, hood_cols=20, hood_rows=[2, 2, 2, 2, 1], cuff_cols=16,
                  detail=False),
-    "hero": dict(body_cols=160, body_rows=[3, 3, 4, 10, 16, 18, 14, 8, 6, 5], sleeve_cols=112,
+    "hero": dict(body_cols=160, body_rows=[3, 3, 4, 10, 16, 16, 12, 8, 6, 5, 4], sleeve_cols=112,
                  sleeve_rows=140, hood_cols=112, hood_rows=[10, 12, 12, 10, 8], cuff_cols=128,
                  detail=True),
 }
 
-# Stand-in avatar (smooth Roblox-proportioned mannequin). Replace with the official
-# Roblox mannequin when caging (see docs/ROBLOX_LAYERED_CLOTHING.md).
-ARM_ANGLE = math.radians(28.0)  # A-pose, from vertical
-SHOULDER_JOINT = np.array([0.88, 0.0, 3.72])
-ARM_DIR = np.array([math.sin(ARM_ANGLE), 0.0, -math.cos(ARM_ANGLE)])
-UPPER_ARM, FORE_ARM, HAND = 0.98, 0.90, 0.42
-HEAD_C, HEAD_R = np.array([0.0, 0.0, 4.78]), np.array([0.52, 0.52, 0.56])
+# --- Avatar: the official Roblox layered-clothing mannequin ---------------------------
+# R15 joint positions of Roblox's Combined-Template / Clothing_Cage_Template in
+# *template space* (origin at the hips, Z up, avatar faces -Y, 1 unit = 1 stud), as
+# measured by scripts/measure_template.py. Body proportions further down come from
+# scripts/measure_profile.py (rays cast against the template's clothing InnerCage).
+TEMPLATE_BONES = {  # name: (head, tail)
+    "Root": ((0.0, 0.0, 0.0), (0.0, 0.0, 0.01)),
+    "HumanoidRootNode": ((0.0, 0.0, 0.0), (0.0, 0.0, 0.01)),
+    "LowerTorso": ((0.0, 0.0, 0.0), (0.0, 0.0, 0.3311)),
+    "UpperTorso": ((0.0, -0.0561, 0.3051), (0.0, -0.0561, 1.5398)),
+    "Head": ((0.0, -0.0197, 1.6627), (0.0, -0.0197, 2.8973)),
+    "LeftUpperArm": ((0.4696, -0.0121, 1.379), (0.8852, -0.0121, 0.8089)),
+    "LeftLowerArm": ((0.8852, -0.0121, 0.8089), (1.3504, -0.193, 0.1213)),
+    "LeftHand": ((1.3504, -0.193, 0.1213), (1.583, -0.2835, -0.2225)),
+    "LeftUpperLeg": ((0.3122, -0.0633, -0.1232), (0.4943, -0.0213, -1.4365)),
+    "LeftLowerLeg": ((0.4943, -0.0213, -1.4365), (0.6508, 0.0744, -2.7519)),
+    "LeftFoot": ((0.6508, 0.0744, -2.9222), (0.6508, -0.4256, -2.9222)),
+}
+for _n in [k for k in TEMPLATE_BONES if k.startswith("Left")]:  # right side = mirror in X
+    _h, _t = TEMPLATE_BONES[_n]
+    TEMPLATE_BONES["Right" + _n[4:]] = ((-_h[0], _h[1], _h[2]), (-_t[0], _t[1], _t[2]))
 
-TORSO_KEYS = np.array([  # z, a, b, n
-    [2.00, 0.64, 0.40, 2.6],
-    [2.45, 0.60, 0.38, 2.6],
-    [3.00, 0.72, 0.42, 2.6],
-    [3.45, 0.80, 0.45, 2.6],
-    [3.84, 0.84, 0.42, 2.6],
-    [3.97, 0.70, 0.37, 2.4],
-    [4.06, 0.40, 0.29, 2.2],
-    [4.13, 0.24, 0.22, 2.0],
-    [4.36, 0.22, 0.21, 2.0],
+# --- Design space ------------------------------------------------------------------
+# The garment is modelled in a design space = template space scaled by 1/KS and lifted
+# by Z_OFF. Pattern sizes, stitch pitch, hardware and print sizes are written in these
+# units. build_all() maps every vertex back with to_template(): a uniform scale, so
+# UVs and prints are not distorted.
+KS = 0.70     # template studs per design unit
+Z_OFF = 1.86  # design height of the template origin (hips)
+
+
+def to_design(p):
+    return np.asarray(p, float) / KS + np.array([0.0, 0.0, Z_OFF])
+
+
+def to_template(p):
+    return (np.asarray(p, float) - np.array([0.0, 0.0, Z_OFF])) * KS
+
+
+def _bone(name):
+    h, t = TEMPLATE_BONES[name]
+    return to_design(h), to_design(t)
+
+
+SHOULDER_JOINT, ELBOW = _bone("LeftUpperArm")
+WRIST = _bone("LeftLowerArm")[1]
+HAND_TIP = _bone("LeftHand")[1]
+UPPER_ARM = float(np.linalg.norm(ELBOW - SHOULDER_JOINT))
+FORE_ARM = float(np.linalg.norm(WRIST - ELBOW))
+HAND = float(np.linalg.norm(HAND_TIP - WRIST))
+ARM_DIR = (ELBOW - SHOULDER_JOINT) / UPPER_ARM  # upper arm: A-pose, ~36 deg from vertical
+FORE_DIR = (WRIST - ELBOW) / FORE_ARM  # forearm: bent ~12 deg forward at the elbow
+# arm radius along the arm (design units), from the template's arm cross-sections
+ARM_R_KEYS = np.array([
+    [0.0, 0.240], [0.2 * UPPER_ARM, 0.210], [0.4 * UPPER_ARM, 0.180], [UPPER_ARM, 0.150],
+    [UPPER_ARM + 0.4 * FORE_ARM, 0.137], [UPPER_ARM + 0.8 * FORE_ARM, 0.100],
+    [UPPER_ARM + FORE_ARM, 0.087], [UPPER_ARM + FORE_ARM + 0.3 * HAND, 0.120],
+    [UPPER_ARM + FORE_ARM + HAND, 0.050],
+])
+HEAD_C = to_design([0.0, -0.11, 2.15])
+HEAD_R = np.array([0.235, 0.33, 0.36]) / KS
+
+# Template torso (fitting-preview mannequin and placeholder cage), design space.
+TORSO_KEYS = np.array([  # z, a, b, n, yc
+    [1.624, 0.737, 0.406, 3.0, -0.068],
+    [1.817, 0.696, 0.469, 2.7, -0.060],
+    [2.201, 0.596, 0.470, 3.1, -0.111],
+    [2.587, 0.574, 0.449, 3.4, -0.145],
+    [2.973, 0.593, 0.455, 3.4, -0.138],
+    [3.357, 0.661, 0.464, 3.4, -0.102],
+    [3.454, 0.684, 0.459, 3.4, -0.092],
+    [3.743, 0.714, 0.419, 3.2, -0.052],
+    [3.936, 0.671, 0.352, 2.8, -0.015],
+    [4.031, 0.600, 0.301, 2.6, 0.003],
+    [4.129, 0.470, 0.245, 2.4, 0.019],
+    [4.224, 0.346, 0.236, 2.2, -0.019],
+    [4.321, 0.261, 0.228, 2.0, -0.056],
+    [4.431, 0.250, 0.214, 2.0, -0.071],
 ])
 
 # Jacket body profile from inside the hem facing, round the hem, up to the neckline.
+# Boxy oversized fit: ~0.13 ease at the front, ~0.2 at the back, ~0.35 at the sides;
+# cropped hem just below the natural waist; the shoulder line slopes from the neck
+# down to a seam dropped onto the upper arm.
 BODY_KEYS = np.array([  # z, a, b, n, yc
-    [2.86, 0.950, 0.585, 2.7, 0.0],
-    [2.725, 0.962, 0.596, 2.7, 0.0],
-    [2.715, 0.990, 0.618, 2.7, 0.0],
-    [2.80, 1.005, 0.628, 2.7, 0.0],
-    [3.00, 1.020, 0.640, 2.7, 0.0],
-    [3.35, 1.020, 0.645, 2.7, 0.0],
-    [3.75, 1.030, 0.630, 2.7, 0.0],
-    [3.97, 1.000, 0.585, 2.7, 0.0],
-    [4.045, 0.820, 0.500, 2.4, 0.01],
-    [4.11, 0.580, 0.410, 2.2, 0.02],
-    [4.165, 0.405, 0.352, 2.0, 0.03],
+    [2.72, 0.900, 0.590, 2.7, -0.10],
+    [2.585, 0.912, 0.601, 2.7, -0.10],
+    [2.575, 0.940, 0.623, 2.7, -0.10],
+    [2.66, 0.955, 0.633, 2.7, -0.10],
+    [2.90, 0.968, 0.645, 2.7, -0.10],
+    [3.30, 0.975, 0.650, 2.7, -0.09],
+    [3.68, 0.985, 0.632, 2.7, -0.065],
+    [3.87, 0.965, 0.605, 2.7, -0.05],
+    [4.00, 0.830, 0.540, 2.5, -0.04],
+    [4.115, 0.660, 0.460, 2.3, -0.03],
+    [4.18, 0.540, 0.400, 2.1, -0.03],
+    [4.24, 0.440, 0.360, 2.0, -0.03],
 ])
+HEM_Z = float(BODY_KEYS[2, 0])  # lowest point of the outer hem fold
+NECK_Z = float(BODY_KEYS[-1, 0])  # neckline (back), where the hood is sewn on
+
+
+def design_z(z):
+    """Print / label heights are drawn on a reference block (hem 2.715, neckline
+    4.165). Map them onto the current body so the artwork keeps its composition."""
+    return HEM_Z + (z - 2.715) * (NECK_Z - HEM_Z) / (4.165 - 2.715)
+
 HEM_INNER_ROWS = 2  # rows that belong to the folded-in hem facing (game LOD)
 NECK_FRONT_DROP = 0.11
-ARMHOLE = dict(c=np.array([0.97, 0.0, 3.66]), ry=0.27, rz=0.27)
+# deep dropped-shoulder armhole: the arm leaves the boxy body ~0.5 down the upper arm
+ARMHOLE = dict(c=np.array([0.955, -0.06, 3.44]), ry=0.23, rz=0.30)
 
 STRIPE_W, STRIPE_GAP = 0.058, 0.042
 STRIPE_PHI = math.radians(18.0)  # stripe centre, rotated slightly to the front
 
+# Hood worn down, standing up behind the head.
 HOOD_KEYS = np.array([  # z, a, b, cy, psi_max(deg)
-    [4.175, 0.430, 0.385, 0.03, 162],
-    [4.330, 0.560, 0.470, 0.17, 150],
-    [4.590, 0.670, 0.530, 0.36, 124],
-    [4.830, 0.650, 0.490, 0.53, 100],
-    [4.990, 0.500, 0.390, 0.62, 74],
-    [5.075, 0.150, 0.270, 0.67, 42],
+    [4.250, 0.460, 0.375, -0.03, 162],
+    [4.400, 0.520, 0.440, 0.08, 150],
+    [4.640, 0.560, 0.500, 0.25, 124],
+    [4.880, 0.530, 0.470, 0.40, 100],
+    [5.040, 0.410, 0.380, 0.48, 74],
+    [5.125, 0.120, 0.260, 0.52, 42],
 ])
 
 CUFF_LEN = 0.25
-SLEEVE_END_L = 1.60  # along arm, where sleeve gathers into the cuff
+SLEEVE_END_L = 2.00  # along the arm from the shoulder joint, where the sleeve meets the cuff
+
+
+def arm_point(L, side=1):
+    """Point on the (bent) arm axis at arc length L from the shoulder joint."""
+    m = np.array([side, 1.0, 1.0])
+    if L <= UPPER_ARM:
+        return (SHOULDER_JOINT + ARM_DIR * L) * m
+    if L <= UPPER_ARM + FORE_ARM:
+        return (ELBOW + FORE_DIR * (L - UPPER_ARM)) * m
+    hd = (HAND_TIP - WRIST) / HAND
+    return (WRIST + hd * (L - UPPER_ARM - FORE_ARM)) * m
+
+
+def arm_dir(L, side=1):
+    d = ARM_DIR if L <= UPPER_ARM else FORE_DIR
+    return d * np.array([side, 1.0, 1.0])
+
+
+def arm_radius(L):
+    return float(np.interp(L, ARM_R_KEYS[:, 0], ARM_R_KEYS[:, 1]))
+
+
+def arm_project(p, side=None):
+    """Closest point on the arm polyline (upper arm, forearm, hand) of p's side:
+    returns (L along the arm, distance from the axis, closest point)."""
+    sd = side if side is not None else (1.0 if p[0] >= 0 else -1.0)
+    m = np.array([sd, 1.0, 1.0])
+    best = None
+    L0 = 0.0
+    for a, b in ((SHOULDER_JOINT, ELBOW), (ELBOW, WRIST), (WRIST, HAND_TIP)):
+        a, b = a * m, b * m
+        seg = b - a
+        ln = float(np.linalg.norm(seg))
+        t = float(np.clip(np.dot(p - a, seg) / (ln * ln), 0.0, 1.0))
+        c = a + seg * t
+        d = float(np.linalg.norm(p - c))
+        if best is None or d < best[1]:
+            best = (L0 + t * ln, d, c)
+        L0 += ln
+    return best
 
 
 # --------------------------------------------------------------------------------------
@@ -288,7 +403,7 @@ def body_grid(lod):
     nrm = np.stack([nx, ny], -1)
     nrm /= np.linalg.norm(nrm, axis=-1, keepdims=True) + 1e-9
     z = P[:, :, 2]
-    hem = 1 - smoothstep(2.74, 2.98, z)
+    hem = 1 - smoothstep(HEM_Z + 0.025, HEM_Z + 0.265, z)
     d = 0.013 * np.sin(th * 18 + 0.4) * hem  # drawcord gathers
     if L["detail"]:
         d += 0.006 * np.sin(th * 41 + 1.1) * hem
@@ -301,7 +416,7 @@ def body_grid(lod):
 
 def in_armhole(p):
     c = ARMHOLE["c"]
-    return (abs(p[0]) > 0.75 and ((p[1] - c[1]) / ARMHOLE["ry"]) ** 2
+    return (abs(p[0]) > 0.72 and ((p[1] - c[1]) / ARMHOLE["ry"]) ** 2
             + ((p[2] - c[2]) / ARMHOLE["rz"]) ** 2 < 1.0)
 
 
@@ -353,15 +468,11 @@ def bezier_d(P0, P1, P2, P3, t):
     return 3 * ((1 - t) ** 2) * (P1 - P0) + 6 * (1 - t) * t * (P2 - P1) + 3 * t * t * (P3 - P2)
 
 
-def arm_point(L):
-    return SHOULDER_JOINT + ARM_DIR * L
-
-
 def sleeve_axis(side, s):
-    P0 = ARMHOLE["c"] + np.array([0.0, 0, 0])
-    P1 = P0 + np.array([0.30, 0, -0.02])
-    P2 = arm_point(0.86) + np.array([0.02, 0, 0.10])
-    P3 = arm_point(SLEEVE_END_L)
+    P0 = ARMHOLE["c"].copy()
+    P1 = P0 + np.array([0.24, 0.0, -0.10])  # leaves the body almost level, then drops
+    P3 = cuff_axis(1, SLEEVE_END_L)
+    P2 = P3 - FORE_DIR * 0.95  # near the elbow; end tangent = forearm, lines up with the cuff
     A = bezier(P0, P1, P2, P3, s)
     T = bezier_d(P0, P1, P2, P3, s)
     T /= np.linalg.norm(T, axis=1, keepdims=True)
@@ -372,18 +483,22 @@ def sleeve_axis(side, s):
 
 def sleeve_radius(s):
     keys_s = np.array([0.0, 0.10, 0.32, 0.55, 0.78, 0.90, 0.965, 1.0])
-    keys_r = np.array([0.340, 0.425, 0.485, 0.505, 0.490, 0.430, 0.360, 0.305])
-    # smooth monotone-ish interpolation
-    r = np.interp(s, keys_s, keys_r)
-    return r
+    keys_r = np.array([0.330, 0.372, 0.398, 0.405, 0.392, 0.350, 0.298, 0.250])
+    return np.interp(s, keys_s, keys_r)
+
+
+def sleeve_root_oval(s):
+    """Sleeve cross-section is taller than wide where it joins the deep armhole."""
+    return 0.17 * (1.0 - smoothstep(0.0, 0.3, s))
 
 
 def sleeve_frame(side, s):
     A, T = sleeve_axis(side, s)
-    N = np.stack([-T[:, 2] * side, np.zeros_like(s), T[:, 0] * side], 1)  # outward/up
-    N[:, 0] *= 1
+    N = np.stack([-T[:, 2] * side, np.zeros_like(s), T[:, 0] * side], 1)  # outward/up, normal to T
     N /= np.linalg.norm(N, axis=1, keepdims=True)
-    F = np.tile(np.array([0.0, -1.0, 0.0]), (len(s), 1))  # front
+    F = np.tile(np.array([0.0, -1.0, 0.0]), (len(s), 1))  # front, made normal to T
+    F -= T * np.sum(T * F, axis=1, keepdims=True)
+    F /= np.linalg.norm(F, axis=1, keepdims=True)
     return A, T, N, F
 
 
@@ -414,9 +529,10 @@ def sleeve_surface(side, s, phi, detail, extra=0.0):
     A, T, N, F = sleeve_frame(side, s)
     if phi.ndim == 1:
         phi = np.tile(phi, (len(s), 1))
-    r = sleeve_radius(s)[:, None] + sleeve_offset(s[:, None], phi, detail) + extra
     # phi measured from the stripe line; local angle relative to N/F frame
     ang = phi + STRIPE_PHI
+    r = (sleeve_radius(s)[:, None] * (1.0 + sleeve_root_oval(s)[:, None] * np.cos(2 * ang))
+         + sleeve_offset(s[:, None], phi, detail) + extra)
     P = A[:, None, :] + r[..., None] * (np.cos(ang)[..., None] * N[:, None, :]
                                         + side * np.sin(ang)[..., None] * F[:, None, :] * side)
     return P
@@ -452,23 +568,25 @@ def build_sleeve(side, lod):
 
 
 def torso_profile(z):
+    """Template torso at height z (design space): a, b, n, yc."""
     K = TORSO_KEYS
-    return [np.interp(z, K[:, 0], K[:, i]) for i in (1, 2, 3)]
+    return [float(np.interp(z, K[:, 0], K[:, i])) for i in (1, 2, 3, 4)]
 
 
 def body_profile_at(z):
+    """Jacket shell at height z: a, b, n, yc."""
     K = BODY_KEYS[3:]  # outer shell rows only
-    return [np.interp(z, K[:, 0], K[:, i]) for i in (1, 2, 3)]
+    return [float(np.interp(z, K[:, 0], K[:, i])) for i in (1, 2, 3, 4)]
 
 
-def push_out_superellipse(p, a, b, n, margin):
-    F = (np.abs(p[0]) / a) ** n + (np.abs(p[1]) / b) ** n
+def push_out_superellipse(p, a, b, n, margin, yc=0.0):
+    F = (np.abs(p[0]) / a) ** n + (np.abs(p[1] - yc) / b) ** n
     lim = (1 + margin) ** n
     if F < lim:
         k = (lim / max(F, 1e-6)) ** (1.0 / n)
         p = p.copy()
         p[0] *= k
-        p[1] *= k
+        p[1] = yc + (p[1] - yc) * k
     return p
 
 
@@ -476,33 +594,30 @@ def collide_sleeve(P, s):
     """Keep sleeves outside the jacket body (fabric resting on the torso) and
     outside the avatar arm."""
     rows, cols, _ = P.shape
+    z_lo, z_hi = BODY_KEYS[2, 0] - 0.015, BODY_KEYS[7, 0] + 0.01
     for j in range(rows):
         w = smoothstep(0.10, 0.25, s[j])
         if w <= 0:
             continue
         for i in range(cols):
             p = P[j, i]
-            if 2.70 < p[2] < 3.98:
-                a, b, n = body_profile_at(p[2])
-                q = push_out_superellipse(p, a, b, n, 0.012)
+            if z_lo < p[2] < z_hi:
+                a, b, n, yc = body_profile_at(p[2])
+                q = push_out_superellipse(p, a, b, n, 0.012, yc)
                 P[j, i] = p + (q - p) * w
     # avatar arm clearance
     for j in range(rows):
         for i in range(cols):
-            P[j, i] = push_from_capsule(P[j, i], 0.32)
+            P[j, i] = push_from_capsule(P[j, i], 0.09)
     return P
 
 
-def push_from_capsule(p, rmin, side=None):
-    sd = 1.0 if p[0] >= 0 else -1.0
-    J = SHOULDER_JOINT * np.array([sd, 1, 1])
-    D = ARM_DIR * np.array([sd, 1, 1])
-    t = np.clip(np.dot(p - J, D), 0.0, UPPER_ARM + FORE_ARM)
-    c = J + D * t
-    v = p - c
-    d = np.linalg.norm(v)
-    if d < rmin and d > 1e-6:
-        return c + v / d * rmin
+def push_from_capsule(p, clearance):
+    """Keep p at least arm radius + clearance away from the arm axis."""
+    L, d, c = arm_project(p)
+    rmin = arm_radius(max(L, 0.0)) + clearance
+    if 1e-6 < d < rmin:
+        return c + (p - c) / d * rmin
     return p
 
 
@@ -519,36 +634,41 @@ def push_from_head(p, margin=0.06):
 # --------------------------------------------------------------------------------------
 
 
+def cuff_axis(side, l):
+    """Cuff centre line: the forearm line, so the cuff lines up with the sleeve end."""
+    m = np.array([side, 1.0, 1.0])
+    return (ELBOW + FORE_DIR * (l - UPPER_ARM)) * m
+
+
 def build_cuff(side, lod):
     L = LOD[lod]
     cols = L["cuff_cols"]
-    D = ARM_DIR * np.array([side, 1, 1])
-    J = SHOULDER_JOINT * np.array([side, 1, 1])
+    D = FORE_DIR * np.array([side, 1, 1])
     # profile along the arm: (L, radius)
     prof = np.array([
-        [SLEEVE_END_L - 0.06, 0.300],
-        [SLEEVE_END_L + 0.04, 0.292],
-        [SLEEVE_END_L + CUFF_LEN - 0.02, 0.282],
-        [SLEEVE_END_L + CUFF_LEN, 0.266],
-        [SLEEVE_END_L + CUFF_LEN - 0.02, 0.252],
-        [SLEEVE_END_L + 0.02, 0.262],
+        [SLEEVE_END_L - 0.06, 0.245],
+        [SLEEVE_END_L + 0.04, 0.238],
+        [SLEEVE_END_L + CUFF_LEN - 0.02, 0.229],
+        [SLEEVE_END_L + CUFF_LEN, 0.216],
+        [SLEEVE_END_L + CUFF_LEN - 0.02, 0.203],
+        [SLEEVE_END_L + 0.02, 0.212],
     ])
     if L["detail"]:
         prof = catmull(prof, [3, 10, 3, 3, 10])
-    N = np.array([-D[2] * side, 0, D[0] * side])
+    N = np.array([-D[2] * side, 0, D[0] * side])  # normal to D, outward/up
     N /= np.linalg.norm(N)
-    F = np.array([0, -1.0, 0])
+    F = np.array([0, -1.0, 0]) - D * (-D[1])  # front, made normal to D
+    F /= np.linalg.norm(F)
     phi = np.linspace(0, 2 * np.pi, cols, endpoint=False)
-    rib = 0.0
     P = np.zeros((len(prof), cols, 3))
     for j, (l, r) in enumerate(prof):
         rr = r + (0.006 * np.sin(phi * 52) if L["detail"] else np.zeros(cols))
         ang = phi + STRIPE_PHI
-        P[j] = (J + D * l) + rr[:, None] * (np.cos(ang)[:, None] * N + np.sin(ang)[:, None] * F)
+        P[j] = cuff_axis(side, l) + rr[:, None] * (np.cos(ang)[:, None] * N + np.sin(ang)[:, None] * F)
     part = Part("06_Left_Cuff" if side > 0 else "07_Right_Cuff")
     icols = list(range(cols)) + [0]
     U, V = pattern_uv(P, icols, 0)
-    centre = J + D * (SLEEVE_END_L + CUFF_LEN / 2)
+    centre = cuff_axis(side, SLEEVE_END_L + CUFF_LEN / 2)
     outer_rows = 4 if not L["detail"] else 3 + 10 + 3 + 1
 
     def outward(c):
@@ -759,8 +879,10 @@ def build_hardware(lod, zip_top, body_P):
     # metal grommets + hem drawcord toggles with clips (as in the reference: hanging loops)
     for side in (1, -1):
         th = math.radians(38) * side
-        x, y = superellipse(th, 1.005, 0.628, 2.7)
-        base = np.array([x, y, 2.76])
+        z_g = BODY_KEYS[2, 0] + 0.045  # just above the hem fold
+        a, b, n, yc = body_profile_at(z_g)
+        x, y = superellipse(th, a, b, n, yc)
+        base = np.array([x, y, z_g])
         out = np.array([math.sin(th), -math.cos(th), 0])
         ring = [base + out * 0.012 + 0.020 * np.array([math.cos(a) * math.cos(th), math.cos(a) * math.sin(th), math.sin(a)])
                 for a in np.linspace(0, 2 * np.pi, 9 if detail else 6)]
@@ -775,8 +897,10 @@ def build_hardware(lod, zip_top, body_P):
                 for a in np.linspace(0, 2 * np.pi, 11 if detail else 5)]
         tube_along(loop, 0.007, sides, "hardware", "metal", part, cap=False)
     # hood drawstrings with aglets, exit eyelets at the hood front edge near the neck
+    hz, ha, hb, hcy, _ = HOOD_KEYS[0]
+    psi = math.radians(138)  # on the hood's base ring, near the front opening
     for side in (1, -1):
-        top = np.array([0.30 * side, -0.33, 4.16])
+        top = np.array([ha * math.sin(psi) * side, hcy + hb * math.cos(psi) - 0.074, hz - 0.015])
         pts = [top + np.array([0.02 * side * math.sin(t * 2), -0.05 * math.sin(t * math.pi) - 0.02 * t, -0.50 * t]) for t in np.linspace(0, 1, 10 if detail else 5)]
         tube_along(pts, 0.0125, sides, "cord", "cord", part)
         tip = pts[-1]
@@ -858,7 +982,7 @@ def build_patches(lod, body_hero_P, body_lod_P):
     stud_rows = (rows - 1) / 1.75
     for name, th, z, w, h in (("patch_club", 31, 3.47, 0.36, 0.12),
                               ("patch_tech", -33, 3.63, 0.30, 0.17)):
-        f = body_surface_fn(P, math.radians(th), zrow(z), w * stud_cols, h * stud_rows)
+        f = body_surface_fn(P, math.radians(th), zrow(design_z(z)), w * stud_cols, h * stud_rows)
         surface_patch(part, f, (w, h), res, 0.006, name, "patch")
     return part
 
@@ -910,14 +1034,27 @@ def build_stripes(side, lod):
 # --------------------------------------------------------------------------------------
 
 
+def tube_polyline(part, pts, radii, samples, sides, island, mat):
+    """Tube through a polyline (arc-length sampled) with radius keyed along it."""
+    pts = np.asarray(pts, float)
+    seg = np.linalg.norm(np.diff(pts, axis=0), axis=1)
+    s = np.concatenate([[0], np.cumsum(seg)])
+    t = np.linspace(0, s[-1], samples)
+    P = np.stack([np.interp(t, s, pts[:, i]) for i in range(3)], 1)
+    rk = np.asarray(radii, float)
+    tube_along(P, np.interp(t / s[-1], rk[:, 0], rk[:, 1]), sides, island, mat, part)
+
+
 def build_mannequin():
-    part = Part("Mannequin_RobloxProportions")
+    """Fitting-preview stand-in for the official Roblox mannequin, rebuilt from the
+    template measurements (torso slices, bone positions, limb radii). Template space."""
+    part = Part("Mannequin_RobloxTemplateProportions")
     cols = 48
-    zs = np.linspace(TORSO_KEYS[0, 0], TORSO_KEYS[-1, 0], 40)
+    zs = np.linspace(TORSO_KEYS[0, 0], TORSO_KEYS[-1, 0], 44)
     P = np.zeros((len(zs), cols, 3))
     for j, z in enumerate(zs):
-        a, b, n = torso_profile(z)
-        ring = resample_ring(a, b, n, 0, cols)
+        a, b, n, yc = torso_profile(z)
+        ring = resample_ring(a, b, n, yc, cols)
         P[j, :, 0], P[j, :, 1], P[j, :, 2] = ring[:, 0], ring[:, 1], z
     U, V = pattern_uv(P, list(range(cols)) + [0], 0)
     add_grid(part, P, U, V, "body", "skin", closed_u=True, outward=lambda c: np.array([c[0], c[1], 0]))
@@ -929,18 +1066,29 @@ def build_mannequin():
                            np.cos(th)[:, None] * np.ones_like(ph)[None] * HEAD_R[2]], -1)
     U, V = pattern_uv(H, list(range(40)) + [0], 0)
     add_grid(part, H, U, V, "body", "skin", closed_u=True, outward=lambda c: c - HEAD_C)
-    # arms, legs
+    # arms (bent at the elbow), legs and feet along the template bones
+    total = UPPER_ARM + FORE_ARM + HAND
     for side in (1, -1):
-        J = SHOULDER_JOINT * np.array([side, 1, 1])
-        D = ARM_DIR * np.array([side, 1, 1])
-        L = np.linspace(-0.12, UPPER_ARM + FORE_ARM + HAND, 30)
-        r = np.interp(L, [-0.12, 0.0, 0.5, 0.98, 1.88, 1.95, 2.2, 2.3],
-                      [0.05, 0.23, 0.23, 0.21, 0.165, 0.19, 0.17, 0.04])
-        tube_along(J + D * L[:, None], r, 20, "body", "skin", part)
-        hipJ = np.array([0.34 * side, 0, 2.05])
-        L2 = np.linspace(0, 2.05, 20)
-        pts = hipJ + np.array([0.03 * side, 0, -1]) * L2[:, None]
-        tube_along(pts, np.interp(L2, [0, 0.9, 1.9, 2.05], [0.32, 0.25, 0.2, 0.1]), 20, "body", "skin", part)
+        m = np.array([side, 1.0, 1.0])
+        pts = [(SHOULDER_JOINT - ARM_DIR * 0.12) * m, SHOULDER_JOINT * m, ELBOW * m, WRIST * m, HAND_TIP * m]
+        rk = [[0.0, 0.06]] + [[(L + 0.12) / (total + 0.12), r] for L, r in ARM_R_KEYS]
+        tube_polyline(part, pts, rk, 40, 20, "body", "skin")
+        pre = "Left" if side > 0 else "Right"
+        hip, knee = _bone(pre + "UpperLeg")
+        ankle = _bone(pre + "LowerLeg")[1]
+        tube_polyline(part, [hip + np.array([0, 0, 0.08]), hip, knee, ankle],
+                      np.array([[0.0, 0.40], [0.03, 0.49], [0.25, 0.30], [0.45, 0.24], [0.5, 0.21],
+                                [0.75, 0.17], [0.97, 0.12], [1.0, 0.08]]), 32, 20, "body", "skin")
+        heel, toe = _bone(pre + "Foot")
+        tube_polyline(part, [heel + np.array([0, 0.12, 0.02]), toe + np.array([0, 0, 0.02])],
+                      [[0, 0.09], [0.5, 0.10], [1.0, 0.06]], 8, 14, "body", "skin")
+    return part_to_template(part)
+
+
+def part_to_template(part: Part) -> Part:
+    """Design space -> Roblox template space (uniform scale + offset)."""
+    if part.verts:
+        part.verts = list(map(tuple, to_template(np.array(part.verts))))
     return part
 
 
@@ -976,6 +1124,8 @@ def build_all(lod):
         for side in (1, -1):
             merge_into(st, build_stripes(side, lod))
         parts[st.name] = st
+    for p in parts.values():
+        part_to_template(p)
     return parts
 
 

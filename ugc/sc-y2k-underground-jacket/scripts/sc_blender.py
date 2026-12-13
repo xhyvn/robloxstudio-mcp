@@ -97,16 +97,17 @@ def add_mod(ob, kind, **kw):
 def hero_modifiers(ob):
     """Fabric thickness + selective smoothing. Order: Solidify -> Subsurf -> WeightedNormal."""
     n = ob.name
+    k = G.KS  # sizes below are in design units; meshes are in template studs
     if n.startswith(("01_", "02_", "03_", "04_", "05_", "06_", "07_")):
         thick = {"04_Hood_Outer": 0.010, "05_Hood_Inner": 0.006}.get(n, 0.014)
-        add_mod(ob, "SOLIDIFY", thickness=thick, offset=-1.0, use_even_offset=False,
+        add_mod(ob, "SOLIDIFY", thickness=thick * k, offset=-1.0, use_even_offset=False,
                 use_quality_normals=True)
     elif n.startswith(("10_",)):
-        add_mod(ob, "BEVEL", width=0.0025, segments=2, limit_method="ANGLE")
+        add_mod(ob, "BEVEL", width=0.0025 * k, segments=2, limit_method="ANGLE")
     elif n.startswith("09_"):
         add_mod(ob, "SUBSURF", levels=1, render_levels=2)
     elif n.startswith("11_"):
-        add_mod(ob, "SOLIDIFY", thickness=0.003, offset=-1.0)
+        add_mod(ob, "SOLIDIFY", thickness=0.003 * k, offset=-1.0)
     wn = add_mod(ob, "WEIGHTED_NORMAL", keep_sharp=True)
     wn.weight = 50
 
@@ -147,7 +148,7 @@ def build_back_graphic_decal(hero_body_obj, layout, graphic_path):
     bmesh.ops.delete(bm, geom=[f for f in bm.faces if f not in keep], context="FACES")
     bm.normal_update()
     for v in bm.verts:
-        v.co += v.normal * 0.0008
+        v.co += v.normal * 0.0008 * G.KS
     # decal UVs: remap the graphic rectangle to 0..1 of the decal image
     for f in bm.faces:
         for l in f.loops:
@@ -281,7 +282,19 @@ def studio(bg=(0.012, 0.012, 0.014)):
     r1 = area("RimL", (-3.8, 3.6, 5.0), (0, 0, 0), 1.2, 420, (0.85, 0.9, 1.0)); aim(r1)
     r2 = area("RimR", (3.8, 3.8, 4.6), (0, 0, 0), 1.2, 420, (0.85, 0.9, 1.0)); aim(r2)
     t = area("Top", (0, -0.6, 8.0), (0, 0, 0), 2.0, 160); aim(t, (0, 0, 3.6))
+    # The studio is laid out in design units; move it into template space with the
+    # garment (uniform scale), keeping the same exposure (irradiance ~ power / d^2).
+    M = design_to_template_matrix()
+    for ob in coll.objects:
+        ob.matrix_world = M @ ob.matrix_world
+        if ob.type == "LIGHT":
+            ob.data.energy *= G.KS ** 2
     return coll
+
+
+def design_to_template_matrix():
+    from mathutils import Matrix
+    return Matrix.Translation((0.0, 0.0, -G.Z_OFF * G.KS)) @ Matrix.Scale(G.KS, 4)
 
 
 def camera(name, loc, target, lens=85, ortho=None):

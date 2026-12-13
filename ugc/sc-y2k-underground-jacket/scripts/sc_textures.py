@@ -281,7 +281,7 @@ def paint(cw_name, layout, parts_hero, parts_game, res, outdir, seed=7, decal_re
         sl = A.island_slice(isl)
         m = masks[isl]
         k = A.ppu(isl)
-        for z in (2.80, 2.785):
+        for z in (G.HEM_Z + 0.085, G.HEM_Z + 0.07):
             v = body.v_at(isl, 0.0, z)
             _, py = A.px(isl, 0.0, v)
             yy = int(py)
@@ -292,19 +292,19 @@ def paint(cw_name, layout, parts_hero, parts_game, res, outdir, seed=7, decal_re
             A.col = A.col * (1 - line[..., None] * 0.7) + (np.clip(main * 0.7 + 0.2, 0, 1) if main.mean() < 0.4 else main * 0.7) * line[..., None] * 0.7
             A.h += line * 0.4
         # channel shadow above the hem (drawcord tunnel)
-        v_top = body.v_at(isl, 0.0, 2.80)
+        v_top = body.v_at(isl, 0.0, G.HEM_Z + 0.085)
         _, py = A.px(isl, 0.0, v_top)
         ramp = np.clip((y - py) / (0.03 * k), 0, 1) * np.clip((py + 0.08 * k - y) / (0.05 * k), 0, 1)
         A.h += ramp * m * 0.3
 
     # FRONT graphics ------------------------------------------------------------
     mono = GX.monogram(1024)
-    A.stamp(mono, "front", 0.50, body.v_at("front", 0.50, 3.71), 0.30, print_col, 0.95, height=0.25, rough=0.62, distress=soft)
-    A.stamp(GX.text_mask("SPACE CLUB", "display_xb", 200, 0.3), "front", 0.50, body.v_at("front", 0.50, 3.56), 0.26, print_col, 0.9, height=0.15, rough=0.65, distress=soft)
+    A.stamp(mono, "front", 0.50, body.v_at("front", 0.50, G.design_z(3.71)), 0.30, print_col, 0.95, height=0.25, rough=0.62, distress=soft)
+    A.stamp(GX.text_mask("SPACE CLUB", "display_xb", 200, 0.3), "front", 0.50, body.v_at("front", 0.50, G.design_z(3.56)), 0.26, print_col, 0.9, height=0.15, rough=0.65, distress=soft)
     for (u, z, s_) in ((-0.62, 3.84, 0.05), (-0.38, 3.86, 0.035), (0.80, 3.80, 0.04), (0.30, 3.08, 0.03)):
-        A.stamp(GX.star4(256), "front", u, body.v_at("front", u, z), s_, print_col, 0.8, height=0.1, distress=distress)
-    A.stamp(GX.text_mask("UNDERGROUND ARCHIVE // 026", "mono", 120, 0.15).convert("L"), "front", -0.55, body.v_at("front", -0.55, 2.90), 0.42, print_col, 0.55, height=0.08, distress=distress)
-    A.stamp(GX.text_mask("SC/Y2K", "mono", 120, 0.1), "front", 0.62, body.v_at("front", 0.62, 2.90), 0.13, print_col, 0.5, distress=distress)
+        A.stamp(GX.star4(256), "front", u, body.v_at("front", u, G.design_z(z)), s_, print_col, 0.8, height=0.1, distress=distress)
+    A.stamp(GX.text_mask("UNDERGROUND ARCHIVE // 026", "mono", 120, 0.15).convert("L"), "front", -0.55, body.v_at("front", -0.55, G.design_z(2.90)), 0.42, print_col, 0.55, height=0.08, distress=distress)
+    A.stamp(GX.text_mask("SC/Y2K", "mono", 120, 0.1), "front", 0.62, body.v_at("front", 0.62, G.design_z(2.90)), 0.13, print_col, 0.5, distress=distress)
 
     # BACK graphics (also rendered to the 4K decal) -----------------------------
     back_specs = back_graphic_specs(body)
@@ -312,8 +312,8 @@ def paint(cw_name, layout, parts_hero, parts_game, res, outdir, seed=7, decal_re
     for spec in back_specs:
         A.stamp(spec["mask"], "back", spec["u"], spec["v"], spec["w"], print_col, spec["a"],
                 height=0.3, rough=0.6, distress=distress if spec.get("hard") else soft, rot=spec.get("rot", 0))
-    gx0, gy0 = LY.phys_to_uv(layout, "back", -0.95, body.v_at("back", 0, 2.81))
-    gx1, gy1 = LY.phys_to_uv(layout, "back", 0.95, body.v_at("back", 0, 3.93))
+    gx0, gy0 = LY.phys_to_uv(layout, "back", -0.95, body.v_at("back", 0, G.design_z(2.81)))
+    gx1, gy1 = LY.phys_to_uv(layout, "back", 0.95, body.v_at("back", 0, G.design_z(3.93)))
     layout["back_graphic_uv"] = [gx0, gy0, gx1, gy1]
     render_back_decal(back_specs, layout, print_col, (gx0, gy0, gx1, gy1), decal_res, seed,
                       os.path.join(outdir, "back_print_4k.png"))
@@ -408,7 +408,7 @@ def paint(cw_name, layout, parts_hero, parts_game, res, outdir, seed=7, decal_re
 
 
 def back_graphic_specs(body):
-    vb = lambda z: body.v_at("back", 0.0, z)  # noqa: E731
+    vb = lambda z: body.v_at("back", 0.0, G.design_z(z))  # noqa: E731
     specs = [
         dict(mask=GX.back_header(1600), u=0.0, v=vb(3.845), w=0.92, a=0.95),
         dict(mask=GX.emblem(2048), u=0.0, v=vb(3.39), w=0.80, a=0.97, hard=True),

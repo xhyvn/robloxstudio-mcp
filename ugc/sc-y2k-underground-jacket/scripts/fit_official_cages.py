@@ -1,0 +1,399 @@
+"""
+Put the SC jacket on Roblox's *official* layered-clothing template and export the
+upload FBX with the official cages.
+
+Run with Blender (4.2+ / 5.x) next to the template you downloaded from Roblox:
+
+    blender -b -Y --factory-startup -P scripts/fit_official_cages.py -- \
+        --template <Combined-Template.blend> \
+        --jacket   build/blender/SC_Y2K_Underground_Jacket.blend \
+        --out      build/roblox_official
+
+The template file is opened read-only (the result is saved under --out).
+Steps:
+  1. append SC_Jacket (game mesh, R15 skin, atlas material) from the jacket .blend
+  2. check that the template armature's joints match the ones the jacket was built
+     on, then bind the jacket to the template armature (same R15 bone names)
+  3. SC_Jacket_InnerCage = the template's *_InnerCage, unchanged
+  4. SC_Jacket_OuterCage = the template's *_OuterCage, each vertex pushed out along
+     its normal until it encloses the jacket (same vertex count / order / UVs)
+  5. export FBX + save a .blend + fit report + preview renders
+"""
+import argparse
+import json
+import math
+import os
+import sys
+
+import bpy
+import bmesh
+from mathutils import Vector
+from mathutils.bvhtree import BVHTree
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import sc_geometry as G  # noqa: E402  (numpy only: joint positions the jacket was built on)
+
+GAP = 0.025  # studs between the jacket's outer surface and the outer cage
+FIRST_HIT_MAX = 0.65  # a cage vertex looks this far out along its normal for the jacket
+LAYER_BREAK = 0.12  # hits further apart than this belong to another garment part
+
+
+def args():
+    argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+    p = argparse.ArgumentParser()
+    p.add_argument("--template", required=True)
+    p.add_argument("--jacket", required=True)
+    p.add_argument("--out", required=True)
+    p.add_argument("--renders", type=int, default=1)
+    return p.parse_args(argv)
+
+
+def log(*a):
+    print("[SC-FIT]", *a, flush=True)
+
+
+def append_object(blend, name):
+    with bpy.data.libraries.load(blend, link=False) as (src, dst):
+        if name not in src.objects:
+            raise SystemExit("%s has no object %r" % (blend, name))
+        dst.objects = [name]
+    ob = dst.objects[0]
+    bpy.context.scene.collection.objects.link(ob)
+    return ob
+
+
+def absolutize_images(lib_blend):
+    """Appended image paths are relative to the jacket .blend; make them absolute
+    so they survive saving the result somewhere else."""
+    base = os.path.dirname(os.path.abspath(lib_blend))
+    for img in bpy.data.images:
+        fp = img.filepath
+        if fp.startswith("//"):
+            cand = os.path.normpath(os.path.join(base, fp[2:]))
+            if os.path.exists(cand):
+                img.filepath = cand
+
+
+def world_verts(ob):
+    mw = ob.matrix_world
+    return [mw @ v.co for v in ob.data.vertices]
+
+
+def jacket_bvh(jacket):
+    dg = bpy.context.evaluated_depsgraph_get()
+    ev = jacket.evaluated_get(dg)
+    me = ev.to_mesh()
+    mw = jacket.matrix_world
+    verts = [mw @ v.co for v in me.vertices]
+    polys = [tuple(p.vertices) for p in me.polygons]
+    ev.to_mesh_clear()
+    return BVHTree.FromPolygons(verts, polys), verts
+
+
+def signed_volume(ob):
+    me = ob.data
+    vol = 0.0
+    for p in me.polygons:
+        vs = [me.vertices[i].co for i in p.vertices]
+        for k in range(1, len(vs) - 1):
+            vol += vs[0].dot(vs[k].cross(vs[k + 1])) / 6.0
+    return vol
+
+
+def neighbours(me):
+    nb = [set() for _ in me.vertices]
+    for e in me.edges:
+        a, b = e.vertices
+        nb[a].add(b)
+        nb[b].add(a)
+    return nb
+
+
+def fit_outer(outer, jacket):
+    """Push the outer cage out along its vertex normals so it encloses the jacket."""
+    bvh, jverts = jacket_bvh(jacket)
+    me = outer.data
+    me.update()
+    flip = -1.0 if signed_volume(outer) < 0 else 1.0
+    mw = outer.matrix_world
+    mwi = mw.inverted()
+    nb = neighbours(me)
+    n_v = len(me.vertices)
+    base = [mw @ v.co for v in me.vertices]
+    nrm = [((mw.to_3x3() @ v.normal) * flip).normalized() for v in me.vertices]
+    disp = [0.0] * n_v
+    for i in range(n_v):
+        o = base[i] - nrm[i] * 0.03  # start slightly inside: catch fabric touching the cage
+        hits = []
+        t0 = -0.03
+        while True:
+            h = bvh.ray_cast(o, nrm[i], FIRST_HIT_MAX + 0.4)
+            if h[0] is None:
+                break
+            t = t0 + (h[0] - o).length
+            if not hits and t > FIRST_HIT_MAX:
+                break
+            if hits and t - hits[-1] > LAYER_BREAK:
+                break
+            hits.append(t)
+            o = h[0] + nrm[i] * 1e-4
+            t0 = t + 1e-4
+            if len(hits) > 12:
+                break
+        if hits:
+            disp[i] = max(hits[-1], 0.0) + GAP
+    # soften: no isolated spikes or pits, never less than what covers the jacket
+    for _ in range(2):
+        new = disp[:]
+        for i in range(n_v):
+            if nb[i]:
+                m = sum(disp[j] for j in nb[i]) / len(nb[i])
+                new[i] = max(disp[i], 0.5 * disp[i] + 0.5 * m) if disp[i] > 0 else disp[i]
+        disp = new
+    pos = [base[i] + nrm[i] * disp[i] for i in range(n_v)]
+    for i, v in enumerate(me.vertices):
+        v.co = mwi @ pos[i]
+    me.update()
+    moved = sum(1 for d in disp if d > 1e-6)
+
+    # enclosure repair: any jacket vertex still outside -> push that cage face out
+    def outside_list():
+        cb = BVHTree.FromPolygons([mw @ v.co for v in me.vertices], [tuple(p.vertices) for p in me.polygons])
+        out = []
+        for g in jverts:
+            loc, n, idx, d = cb.find_nearest(g)
+            if loc is None:
+                continue
+            if (g - loc).dot(n * flip) > 0:
+                out.append((g, loc, n * flip, idx, d))
+        return out
+
+    before = outside_list()
+    for _ in range(6):
+        bad = outside_list()
+        if not bad:
+            break
+        push = {}
+        for g, loc, n, idx, d in bad:
+            for vi in me.polygons[idx].vertices:
+                push[vi] = max(push.get(vi, 0.0), d + GAP)
+        for vi, d in push.items():
+            v = me.vertices[vi]
+            w = mw @ v.co
+            v.co = mwi @ (w + nrm[vi] * d)
+        me.update()
+    after = outside_list()
+    return dict(cage_vertices=n_v, vertices_moved=moved, max_push=round(max(disp), 4),
+                jacket_vertices=len(jverts), jacket_vertices_outside_before_repair=len(before),
+                jacket_vertices_outside_after=len(after))
+
+
+def main():
+    a = args()
+    os.makedirs(a.out, exist_ok=True)
+    bpy.ops.wm.open_mainfile(filepath=a.template, load_ui=False)
+    sc = bpy.context.scene
+    arm = next(o for o in bpy.data.objects if o.type == "ARMATURE")
+    inner_t = next(o for o in bpy.data.objects if o.type == "MESH" and o.name.endswith("_InnerCage")
+                   and "std" not in o.name)
+    outer_t = next(o for o in bpy.data.objects if o.type == "MESH" and o.name.endswith("_OuterCage")
+                   and o.name.startswith(inner_t.name[:-len("_InnerCage")]))
+    log("template:", os.path.basename(a.template), "armature", arm.name, "cages", inner_t.name, outer_t.name)
+
+    # joints must match the ones the jacket was modelled on
+    dev = 0.0
+    for b in arm.data.bones:
+        if b.name in G.TEMPLATE_BONES:
+            h, t = G.TEMPLATE_BONES[b.name]
+            dev = max(dev, (arm.matrix_world @ b.head_local - Vector(h)).length)
+            if b.name not in ("Root", "HumanoidRootNode"):
+                dev = max(dev, (arm.matrix_world @ b.tail_local - Vector(t)).length)
+    log("max joint deviation template vs jacket build: %.5f studs" % dev)
+    if dev > 0.01:
+        raise SystemExit("this template's joints differ from the ones the jacket was built on")
+
+    jacket = append_object(a.jacket, "SC_Jacket")
+    absolutize_images(a.jacket)
+    mw = jacket.matrix_world.copy()
+    jacket.parent = None
+    jacket.matrix_world = mw
+    if any(abs(mw[i][j] - (1.0 if i == j else 0.0)) > 1e-6 for i in range(4) for j in range(4)):
+        jacket.data.transform(mw)
+        jacket.matrix_world.identity()
+    for m in list(jacket.modifiers):
+        jacket.modifiers.remove(m)
+    for o in list(bpy.data.objects):  # rig appended as a dependency of the old modifier
+        if o.name.startswith("SC_R15_Rig") or o.name.startswith("SC_Turntable"):
+            bpy.data.objects.remove(o)
+    missing = [g.name for g in jacket.vertex_groups if g.name not in arm.data.bones]
+    if missing:
+        raise SystemExit("jacket vertex groups without a template bone: %s" % missing)
+    jacket.parent = arm
+    jacket.matrix_parent_inverse = arm.matrix_world.inverted()
+    mod = jacket.modifiers.new("R15", "ARMATURE")
+    mod.object = arm
+
+    # cages: official topology, renamed to the jacket
+    def copy_cage(src, name):
+        ob = src.copy()
+        ob.data = src.data.copy()
+        ob.name = ob.data.name = name
+        sc.collection.objects.link(ob)
+        w = src.matrix_world.copy()
+        ob.parent = None
+        ob.matrix_world = w
+        return ob
+
+    inner = copy_cage(inner_t, "SC_Jacket_InnerCage")
+    outer = copy_cage(outer_t, "SC_Jacket_OuterCage")
+    rep = fit_outer(outer, jacket)
+    inner_unchanged = all((p.co - q.co).length < 1e-9 for p, q in zip(inner.data.vertices, inner_t.data.vertices))
+    log("outer cage:", json.dumps(rep))
+
+    # the template's own objects stay in the file as hidden reference
+    refc = bpy.data.collections.new("Template_Reference (do not export)")
+    sc.collection.children.link(refc)
+    for o in list(sc.collection.all_objects):
+        if o in (arm, jacket, inner, outer) or o.name.startswith("SC_"):
+            continue
+        for c in list(o.users_collection):
+            c.objects.unlink(o)
+        refc.objects.link(o)
+    refc.hide_render = True
+    for c in list(sc.collection.children):
+        if c is not refc and not c.all_objects:
+            bpy.data.collections.remove(c)
+
+    # export -----------------------------------------------------------------------
+    for o in bpy.context.view_layer.objects:
+        o.select_set(False)
+    for o in (arm, jacket, inner, outer):
+        o.hide_set(False)
+        o.select_set(True)
+    bpy.context.view_layer.objects.active = arm
+    fbx = os.path.join(a.out, "SC_Jacket_Roblox_LayeredClothing_OfficialCages.fbx")
+    bpy.ops.export_scene.fbx(filepath=fbx, use_selection=True, object_types={"ARMATURE", "MESH"},
+                             add_leaf_bones=False, bake_anim=False, use_mesh_modifiers=False,
+                             mesh_smooth_type="OFF", use_tspace=True, path_mode="STRIP",
+                             axis_forward="-Z", axis_up="Y", apply_unit_scale=True,
+                             apply_scale_options="FBX_SCALE_NONE", armature_nodetype="NULL")
+    blend = os.path.join(a.out, "SC_Jacket_OfficialTemplate_Fitted.blend")
+    bpy.ops.wm.save_as_mainfile(filepath=blend, relative_remap=True, compress=True)
+
+    # validation ---------------------------------------------------------------------
+    me = jacket.data
+    infl = max(sum(1 for g in v.groups if g.weight > 1e-4) for v in me.vertices)
+    unweighted = sum(1 for v in me.vertices if not any(g.weight > 1e-4 for g in v.groups))
+    report = {
+        "template_file": os.path.basename(a.template),
+        "fbx": os.path.basename(fbx), "fbx_bytes": os.path.getsize(fbx),
+        "blend": os.path.basename(blend),
+        "joint_deviation_studs": round(dev, 6),
+        "jacket": {"vertices": len(me.vertices), "triangles": sum(len(p.vertices) - 2 for p in me.polygons),
+                   "max_bone_influences": infl, "unweighted_vertices": unweighted,
+                   "materials": [m.name for m in me.materials]},
+        "inner_cage": {"name": inner.name, "vertices": len(inner.data.vertices),
+                       "polygons": len(inner.data.polygons), "uv_layers": len(inner.data.uv_layers),
+                       "identical_to_template": inner_unchanged},
+        "outer_cage": dict(name=outer.name, vertices=len(outer.data.vertices),
+                           polygons=len(outer.data.polygons), uv_layers=len(outer.data.uv_layers), **rep),
+        "cage_topology_match": len(inner.data.vertices) == len(outer.data.vertices)
+        and [tuple(p.vertices) for p in inner.data.polygons] == [tuple(p.vertices) for p in outer.data.polygons],
+    }
+
+    # re-import the FBX in an empty scene and count what came back
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    bpy.ops.import_scene.fbx(filepath=fbx)
+    back = {}
+    for o in bpy.data.objects:
+        if o.type == "MESH":
+            back[o.name] = {"vertices": len(o.data.vertices), "polygons": len(o.data.polygons),
+                            "vertex_groups": len(o.vertex_groups), "uv_layers": len(o.data.uv_layers)}
+        elif o.type == "ARMATURE":
+            back[o.name] = {"bones": len(o.data.bones)}
+    report["fbx_reimport"] = back
+    with open(os.path.join(a.out, "fit_report.json"), "w") as f:
+        json.dump(report, f, indent=2)
+    log("report:", json.dumps(report))
+
+    if a.renders:
+        render_previews(blend, a.out)
+
+
+def render_previews(blend, out):
+    """Jacket on the template body (its InnerCage) + the fitted outer cage as wire."""
+    bpy.ops.wm.open_mainfile(filepath=blend, load_ui=False)
+    sc = bpy.context.scene
+    inner = bpy.data.objects["SC_Jacket_InnerCage"]
+    outer = bpy.data.objects["SC_Jacket_OuterCage"]
+    body = inner.copy()
+    body.data = inner.data.copy()
+    body.name = "preview_body"
+    sc.collection.objects.link(body)
+    skin = bpy.data.materials.new("preview_skin")
+    skin.use_nodes = True
+    bs = skin.node_tree.nodes["Principled BSDF"]
+    bs.inputs["Base Color"].default_value = (0.55, 0.52, 0.5, 1)
+    bs.inputs["Roughness"].default_value = 0.6
+    body.data.materials.clear()
+    body.data.materials.append(skin)
+    sub = body.modifiers.new("smooth", "SUBSURF")
+    sub.levels = sub.render_levels = 2
+    wire = outer.copy()
+    wire.data = outer.data.copy()
+    wire.name = "preview_outer_wire"
+    sc.collection.objects.link(wire)
+    wm = wire.modifiers.new("wire", "WIREFRAME")
+    wm.thickness = 0.006
+    em = bpy.data.materials.new("preview_wire")
+    em.use_nodes = True
+    nt = em.node_tree
+    nt.nodes.clear()
+    o_ = nt.nodes.new("ShaderNodeOutputMaterial")
+    e_ = nt.nodes.new("ShaderNodeEmission")
+    e_.inputs["Color"].default_value = (0.2, 0.85, 1.0, 1)
+    e_.inputs["Strength"].default_value = 2.0
+    nt.links.new(e_.outputs[0], o_.inputs[0])
+    wire.data.materials.clear()
+    wire.data.materials.append(em)
+    for o in (inner, outer):
+        o.hide_render = True
+    w = bpy.data.worlds.new("preview_world")
+    w.use_nodes = True
+    w.node_tree.nodes["Background"].inputs[0].default_value = (0.05, 0.05, 0.06, 1)
+    w.node_tree.nodes["Background"].inputs[1].default_value = 1.0
+    sc.world = w
+    for name, loc, energy in (("key", (-4, -6, 5), 3.0), ("rim", (4, 5, 4), 2.0), ("fill", (6, -3, 1), 1.0)):
+        ld = bpy.data.lights.new(name, "SUN")
+        ld.energy = energy
+        lo = bpy.data.objects.new(name, ld)
+        lo.rotation_euler = (Vector((0, 0, 0)) - Vector(loc)).to_track_quat("-Z", "Y").to_euler()
+        sc.collection.objects.link(lo)
+    cd = bpy.data.cameras.new("preview_cam")
+    cd.lens = 70
+    cam = bpy.data.objects.new("preview_cam", cd)
+    sc.collection.objects.link(cam)
+    sc.camera = cam
+    sc.render.engine = "CYCLES"
+    sc.cycles.samples = 24
+    sc.cycles.use_denoising = True
+    sc.render.resolution_x, sc.render.resolution_y = 900, 1100
+    sc.view_settings.view_transform = "AgX"
+
+    def shot(name, loc, tgt, wire_on):
+        wire.hide_render = not wire_on
+        cam.location = loc
+        cam.rotation_euler = (Vector(tgt) - Vector(loc)).to_track_quat("-Z", "Y").to_euler()
+        sc.render.filepath = os.path.join(out, name + ".png")
+        bpy.ops.render.render(write_still=True)
+
+    shot("fit_on_template_front", (-3.2, -9.0, 1.6), (0, 0, 1.0), False)
+    shot("fit_on_template_back", (3.2, 9.0, 1.6), (0, 0, 1.0), False)
+    shot("outer_cage_wire_front", (0, -9.5, 1.3), (0, 0, 1.0), True)
+    shot("outer_cage_wire_side", (9.5, 0, 1.3), (0, 0, 1.0), True)
+    shot("fit_full_body", (-2.0, -15.0, 0.2), (0, 0, -0.25), False)
+
+
+if __name__ == "__main__":
+    main()
