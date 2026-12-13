@@ -134,6 +134,7 @@ def closest_on_segment(p, a, b):
 
 
 MAX_PUSH = 1.0  # studs: safety cap on any outer-cage vertex's push
+MIN_ALIGN = 0.5  # cos of the widest angle between a push and the cage vertex's radial
 
 
 def fit_outer(outer, jacket, part_cages, arm):
@@ -214,8 +215,11 @@ def fit_outer(outer, jacket, part_cages, arm):
                 worst = max(worst, s)
             if s + GAP > 1e-4:
                 for vi in face:
-                    if movable[vi]:
-                        k = max(radial[vi].dot(d), 0.35)  # vertex moves along its own radial
+                    k = radial[vi].dot(d)
+                    # a cage vertex only takes pushes that roughly follow its own outward
+                    # direction: in the armpit crease the torso and arm cages face each
+                    # other, and pushing them across would make spikes
+                    if movable[vi] and k >= MIN_ALIGN:
                         req[vi] = max(req[vi], (s + GAP) / k)
         return req, outside, worst, missed, fallback
 
@@ -248,7 +252,7 @@ def fit_outer(outer, jacket, part_cages, arm):
                 jacket_vertices_outside_before=before, jacket_vertices_outside_after=outside,
                 worst_outside_after=round(worst, 5), jacket_rays_missed=missed,
                 jacket_rays_nearest_part_fallback=fallback,
-                max_push_cap=MAX_PUSH)
+                max_push_cap=MAX_PUSH, min_align=MIN_ALIGN)
 
 
 def main():
