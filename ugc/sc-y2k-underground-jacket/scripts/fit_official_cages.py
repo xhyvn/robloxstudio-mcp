@@ -151,7 +151,10 @@ def fit_outer(outer, jacket, part_cages, arm):
         nearer than the vertex + GAP, that cage face's vertices are pushed out by the
         difference;
       * pushes spread to neighbouring cage vertices with a falloff (never lowering a
-        push), so the cage bulges smoothly instead of spiking.
+        push), so the cage bulges smoothly instead of spiking;
+      * two passes: jacket vertices the first pass cannot enclose (armpit crease of an
+        oversized jacket, where torso and arm cage face each other) are left out of the
+        second pass, so they cannot drag the cage into spikes; the report lists them.
     Leg / foot cage vertices never move. Vertex count, order and UVs are untouched."""
     me = outer.data
     mw = outer.matrix_world
@@ -189,11 +192,14 @@ def fit_outer(outer, jacket, part_cages, arm):
         jrays.append((ray_setup(g, names[grp.group] if grp else "UpperTorso"),
                       ray_setup(g, locate(g)[0])))
 
-    def deficits(pos):
+    def deficits(pos, active=None):
         bv = {c: BVHTree.FromPolygons(pos, fsets[c]) for c in "LRT"}
         req = [0.0] * n_v
-        outside, worst, missed, fallback = {"L": 0, "R": 0, "T": 0}, 0.0, 0, 0
-        for g, rays in zip(jverts, jrays):
+        sj = [None] * len(jverts)  # signed distance outside the cage, per jacket vertex
+        missed, fallback = 0, 0
+        for j, (g, rays) in enumerate(zip(jverts, jrays)):
+            if active is not None and not active[j]:
+                continue
             loc = None
             for k_ray, (c, a) in enumerate(rays):
                 d = g - a
@@ -208,49 +214,73 @@ def fit_outer(outer, jacket, part_cages, arm):
                 missed += 1
                 continue
             fallback += k_ray
-            face = fsets[c][idx]
             s = L - t  # > 0: the jacket vertex is outside the cage
-            if s > 0:
-                outside[c] += 1
-                worst = max(worst, s)
+            sj[j] = s
             if s + GAP > 1e-4:
-                for vi in face:
+                for vi in fsets[c][idx]:
                     k = radial[vi].dot(d)
                     # a cage vertex only takes pushes that roughly follow its own outward
                     # direction: in the armpit crease the torso and arm cages face each
                     # other, and pushing them across would make spikes
                     if movable[vi] and k >= MIN_ALIGN:
                         req[vi] = max(req[vi], (s + GAP) / k)
-        return req, outside, worst, missed, fallback
+        return req, sj, missed, fallback
 
-    disp = [0.0] * n_v
-    before = None
-    it = 0
-    for it in range(1, 201):
-        pos = [base[i] + radial[i] * disp[i] for i in range(n_v)]
-        req, outside, worst, missed, fallback = deficits(pos)
-        if before is None:
-            before = dict(outside)
-        if max(req) < 1e-3:
-            break
-        disp = [min(MAX_PUSH, disp[i] + 0.7 * req[i]) for i in range(n_v)]
-        for _ in range(3):  # smooth bulge: spread pushes to neighbours, never lower one
-            disp = [max(disp[i], 0.8 * sum(disp[j] for j in nb[i]) / max(len(nb[i]), 1))
-                    if movable[i] else 0.0 for i in range(n_v)]
+    def solve(active):
+        disp = [0.0] * n_v
+        it = 0
+        for it in range(1, 201):
+            pos = [base[i] + radial[i] * disp[i] for i in range(n_v)]
+            req = deficits(pos, active)[0]
+            if max(req) < 1e-3:
+                break
+            disp = [min(MAX_PUSH, disp[i] + 0.7 * req[i]) for i in range(n_v)]
+            for _ in range(3):  # smooth bulge: spread pushes to neighbours, never lower one
+                disp = [max(disp[i], 0.8 * sum(disp[j] for j in nb[i]) / max(len(nb[i]), 1))
+                        if movable[i] else 0.0 for i in range(n_v)]
+        return disp, it
+
+    def outside_by_region(sj):
+        out = {"L": 0, "R": 0, "T": 0}
+        for s, rays in zip(sj, jrays):
+            if s is not None and s > 0:
+                out[rays[0][0]] += 1
+        return out
+
+    sj0 = deficits(base)[1]
+    # pass 1: everything. Jacket vertices still outside afterwards cannot be enclosed by
+    # this cage topology (armpit crease of an oversized jacket); chasing them only grows
+    # spikes, so pass 2 starts again without them and the report lists them.
+    disp1, it1 = solve(None)
+    sj1 = deficits([base[i] + radial[i] * disp1[i] for i in range(n_v)])[1]
+    skipped = [s is not None and s > 0 for s in sj1]
+    disp, it2 = solve([not k for k in skipped])
     pos = [base[i] + radial[i] * disp[i] for i in range(n_v)]
     for i, v in enumerate(me.vertices):
         v.co = mwi @ pos[i]
     me.update()
-    _, outside, worst, missed, fallback = deficits(pos)
+    _, sj, missed, fallback = deficits(pos)
     per_part = {}
     for i in range(n_v):
         per_part[parts[i]] = round(max(per_part.get(parts[i], 0.0), disp[i]), 3)
+    left = [(s, j) for j, s in enumerate(sj) if s is not None and s > 0]
+    left_bones, left_z = {}, [9e9, -9e9]
+    for s, j in left:
+        v = jacket.data.vertices[j]
+        bn = names[max(v.groups, key=lambda x: x.weight).group] if v.groups else "-"
+        left_bones[bn] = left_bones.get(bn, 0) + 1
+        left_z = [min(left_z[0], jverts[j].z), max(left_z[1], jverts[j].z)]
+    worst = max((s for s, _ in left), default=0.0)
     return dict(cage_vertices=n_v, cage_vertex_regions={c: cls.count(c) for c in "LRTX"},
                 region_match_max_dist=round(class_d, 5),
                 vertices_moved=sum(1 for d in disp if d > 1e-4), max_push=round(max(disp), 4),
-                max_push_per_part=per_part, iterations=it, jacket_vertices=len(jverts),
-                jacket_vertices_outside_before=before, jacket_vertices_outside_after=outside,
-                worst_outside_after=round(worst, 5), jacket_rays_missed=missed,
+                max_push_per_part=per_part, iterations=[it1, it2], jacket_vertices=len(jverts),
+                jacket_vertices_outside_before=outside_by_region(sj0),
+                jacket_vertices_outside_after=outside_by_region(sj),
+                worst_outside_after=round(worst, 5),
+                outside_after_by_bone=left_bones,
+                outside_after_z_range=[round(z, 3) for z in left_z] if left else None,
+                skipped_in_pass2=sum(skipped), jacket_rays_missed=missed,
                 jacket_rays_nearest_part_fallback=fallback,
                 max_push_cap=MAX_PUSH, min_align=MIN_ALIGN)
 
