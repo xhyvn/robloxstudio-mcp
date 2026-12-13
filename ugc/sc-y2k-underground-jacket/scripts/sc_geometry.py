@@ -18,6 +18,7 @@ Two levels of detail are produced from the same functions:
 """
 from __future__ import annotations
 
+import functools
 import math
 from dataclasses import dataclass, field
 
@@ -125,18 +126,20 @@ class Part:
 
 
 def add_grid(part: Part, P, U, V, island, mat, closed_u=False, cols=None,
-             outward=None, face_mask=None):
+             outward=None, face_mask=None, flip=None, diag=None):
     """Add a (rows, ncols, 3) grid to `part`.
 
     U, V: (rows, len(cols)) pattern coordinates for the island columns (cols is a
     list of column indices in order, may wrap). `outward(P_face_centre) -> vec` is
     used to orient faces; UVs are mirrored if needed so prints never read backwards.
+    diag: optional (rows-1, len(cols)-1) bools -> emit triangles, splitting each quad
+    along a->c (True) or b->d, so two offset layers (shell / lining) share diagonals.
     """
     rows, ncols, _ = P.shape
     base = part.add_verts(P)
     if cols is None:
         cols = list(range(ncols)) + ([0] if closed_u else [])
-    faces, fuv = [], []
+    faces, fuv, fk = [], [], []
     for r in range(rows - 1):
         for k in range(len(cols) - 1):
             c0, c1 = cols[k], cols[k + 1]
@@ -148,6 +151,7 @@ def add_grid(part: Part, P, U, V, island, mat, closed_u=False, cols=None,
                   (U[r + 1, k + 1], V[r + 1, k + 1]), (U[r + 1, k], V[r + 1, k])]
             faces.append(idx)
             fuv.append(uv)
+            fk.append((r, k))
     # orientation
     Vv = np.array(part.verts)
     flip_votes = 0
@@ -156,7 +160,16 @@ def add_grid(part: Part, P, U, V, island, mat, closed_u=False, cols=None,
         n = np.cross(p[1] - p[0], p[3] - p[0]) + np.cross(p[2] - p[1], p[0] - p[1]) * 0
         if outward is not None and np.dot(n, outward(p.mean(0))) < 0:
             flip_votes += 1
-    flip = flip_votes > len(faces) / 2
+    if flip is None:
+        flip = flip_votes > len(faces) / 2
+    if diag is not None:
+        tf, tu = [], []
+        for f, u, (r, k) in zip(faces, fuv, fk):
+            sel = ((0, 1, 2), (0, 2, 3)) if diag[r, k] else ((0, 1, 3), (1, 2, 3))
+            for t in sel:
+                tf.append([f[i] for i in t])
+                tu.append([u[i] for i in t])
+        faces, fuv = tf, tu
     if flip:
         faces = [f[::-1] for f in faces]
         fuv = [u[::-1] for u in fuv]
@@ -195,10 +208,10 @@ def pattern_uv(P, cols, anchor_k, v_anchor_cols=None):
 LOD = {
     # ring columns must be a multiple of 4
     "game": dict(body_cols=36, body_rows=[1, 1, 1, 2, 2, 2, 2, 1, 1, 1, 1], sleeve_cols=20,
-                 sleeve_rows=16, hood_cols=20, hood_rows=[2, 2, 2, 2, 1], cuff_cols=16,
+                 sleeve_rows=16, hood_cols=16, hood_rows=10, cuff_cols=16,
                  detail=False),
     "hero": dict(body_cols=160, body_rows=[3, 3, 4, 10, 16, 16, 12, 8, 6, 5, 4], sleeve_cols=112,
-                 sleeve_rows=140, hood_cols=112, hood_rows=[10, 12, 12, 10, 8], cuff_cols=128,
+                 sleeve_rows=140, hood_cols=112, hood_rows=84, cuff_cols=128,
                  detail=True),
 }
 
@@ -310,22 +323,64 @@ def design_z(z):
     return HEM_Z + (z - 2.715) * (NECK_Z - HEM_Z) / (4.165 - 2.715)
 
 HEM_INNER_ROWS = 2  # rows that belong to the folded-in hem facing (game LOD)
+# Worn OPEN: the front zip is undone and the two front panels hang apart, a little
+# wider at the hem. Gap between the two zip edges, by height:
+FRONT_GAP = np.array([[2.575, 0.30], [3.20, 0.23], [3.90, 0.15], [4.30, 0.13]])
+FACING_W = 0.12  # facing turned in behind each front edge (visible when open)
+FACING_INSET = 0.035  # facing distance behind the shell
 NECK_FRONT_DROP = 0.11
-# deep dropped-shoulder armhole: the arm leaves the boxy body ~0.5 down the upper arm
-ARMHOLE = dict(c=np.array([0.955, -0.06, 3.44]), ry=0.23, rz=0.30)
+# deep dropped-shoulder armhole: the arm leaves the boxy body ~0.5 down the upper arm.
+# c is the sleeve root (on the avatar's upper-arm axis, inside the side wall): the open
+# root ring stays ~0.04 inside the body, its top just under the shoulder corner.
+# The hole (y/z ellipse centred where the sleeve axis crosses the side wall) stays inside
+# the sleeve's footprint on the wall, so no opening shows around the seam.
+ARMHOLE = dict(c=np.array([0.833, -0.06, 3.48]), hz=3.445, ry=0.25, rz=0.34)
+SLEEVE_ROOT_DIR = np.array([0.25, 0.0, -0.065])  # leaves the body ~15 deg below level
 
 STRIPE_W, STRIPE_GAP = 0.058, 0.042
 STRIPE_PHI = math.radians(18.0)  # stripe centre, rotated slightly to the front
 
-# Hood worn down, standing up behind the head.
-HOOD_KEYS = np.array([  # z, a, b, cy, psi_max(deg)
-    [4.250, 0.460, 0.375, -0.03, 162],
-    [4.400, 0.520, 0.440, 0.08, 150],
-    [4.640, 0.560, 0.500, 0.25, 124],
-    [4.880, 0.530, 0.470, 0.40, 100],
-    [5.040, 0.410, 0.380, 0.48, 74],
-    [5.125, 0.120, 0.260, 0.52, 42],
+# Hood, worn DOWN and collapsed into a pouch on the upper back (how a hood actually
+# lies once pushed off the head): from the neck seam it stands up as a collar, folds
+# over backwards, runs down the back (inner layer, lying on the jacket), turns at the
+# bottom and comes back up on the outside (outer layer: the top of the hood, which
+# is what you see from behind). The face opening becomes a crescent behind the neck,
+# its edge running from the front of the neck round the neck sides to the tip.
+# Every row of the hood grid is an arc from the left opening edge (rim) through the
+# centre seam to the right rim.
+HOOD_C_KEYS = np.array([  # v, depth off the jacket back (neckline back above it), z
+    [0.00, 0.015, 4.250],  # neck seam                      -- centre seam (x = 0)
+    [0.10, 0.060, 4.400],
+    [0.18, 0.120, 4.470],  # collar top, folds over
+    [0.26, 0.110, 4.385],
+    [0.36, 0.045, 4.140],  # inner layer, on the back
+    [0.48, 0.040, 3.880],
+    [0.56, 0.065, 3.745],  # bottom of the pouch
+    [0.64, 0.115, 3.760],
+    [0.76, 0.130, 3.960],  # outer layer, coming back up
+    [0.88, 0.160, 4.200],
+    [1.00, 0.200, 4.380],  # tip (front of the hood when worn), just under the fold
 ])
+HOOD_R_KEYS = np.array([  # v, x, y, z, psi  -- opening edge (rim), wearer's left;
+    [0.00, 0.142, -0.387, 4.250, 162],  # front end of the neck seam  psi: angular
+    [0.10, 0.270, -0.300, 4.360, 148],  # extent of the row arc (> 90: the row wraps
+    [0.18, 0.400, -0.100, 4.400, 124],  # round the neck, wider than at its ends)
+    [0.30, 0.480, 0.180, 4.330, 100],
+    [0.45, 0.470, 0.400, 4.280, 90],  # over the shoulder blades
+    [0.60, 0.420, 0.500, 4.290, 90],
+    [0.75, 0.320, 0.540, 4.330, 90],
+    [0.90, 0.170, 0.545, 4.365, 90],
+    [1.00, 0.025, 0.535, 4.385, 90],
+])
+HOOD_REST = 0.035  # fabric rests this far off the jacket / the neck
+HOOD_LINING = 0.022  # shell-to-lining distance
+# The hood is sewn into the jacket's neckline: its first row IS the open neckline,
+# zip edge to zip edge (front scoop included); the correction fades over these rows.
+HOOD_SEAM_BLEND = 0.16
+# Drawcord exit eyelets: on the hood shell, this far up the hood (v) and in from the
+# opening edge (design units); the cords hang from them down over the chest.
+EYELET_V, EYELET_IN = 0.06, 0.045
+HOOD_CORD_LEN = 0.46
 
 CUFF_LEN = 0.25
 SLEEVE_END_L = 2.00  # along the arm from the shoulder joint, where the sleeve meets the cuff
@@ -417,31 +472,103 @@ def body_grid(lod):
 def in_armhole(p):
     c = ARMHOLE["c"]
     return (abs(p[0]) > 0.72 and ((p[1] - c[1]) / ARMHOLE["ry"]) ** 2
-            + ((p[2] - c[2]) / ARMHOLE["rz"]) ** 2 < 1.0)
+            + ((p[2] - ARMHOLE["hz"]) / ARMHOLE["rz"]) ** 2 < 1.0)
+
+
+def front_gap(z):
+    return float(np.interp(z, FRONT_GAP[:, 0], FRONT_GAP[:, 1]))
+
+
+def front_open_dx(theta, z):
+    """x shift that opens the front: each panel swings out to its zip edge at
+    +-gap/2, fading to nothing at the side seam (theta = +-90 deg)."""
+    t = np.angle(np.exp(1j * np.asarray(theta, float)))  # -pi..pi, 0 = centre front
+    w = np.clip(1 - np.abs(t) / (np.pi / 2), 0, 1) ** 1.2
+    g = np.interp(z, FRONT_GAP[:, 0], FRONT_GAP[:, 1])
+    return np.sign(t + 1e-12) * 0.5 * g * w
+
+
+def open_front(P, TH):
+    """Closed body grid -> open one. Column 0 (centre front) becomes the left zip
+    edge; the returned column is the right zip edge."""
+    Po = P.copy()
+    Re = P[:, 0].copy()
+    Po[:, :, 0] += front_open_dx(TH, P[:, :, 2])
+    Po[:, 0, 0] = P[:, 0, 0] + 0.5 * np.interp(P[:, 0, 2], FRONT_GAP[:, 0], FRONT_GAP[:, 1])
+    Re[:, 0] = P[:, 0, 0] - 0.5 * np.interp(P[:, 0, 2], FRONT_GAP[:, 0], FRONT_GAP[:, 1])
+    return Po, Re
+
+
+def open_body_grid(lod):
+    P, TH = body_grid(lod)
+    Po, Re = open_front(P, TH)
+    return Po, Re, TH
+
+
+def front_panels(Po, Re):
+    """(left panel grid, right panel grid): columns from the zip edge to the side seam
+    (left) / from the side seam to the zip edge (right)."""
+    cols = Po.shape[1]
+    q = cols // 4
+    left = Po[:, :q + 1]
+    right = np.concatenate([Po[:, 3 * q:], Re[:, None]], 1)
+    return left, right
 
 
 def build_body(lod):
     P, TH = body_grid(lod)
+    Po, Re = open_front(P, TH)
     rows, cols, _ = P.shape
     q = cols // 4
     part = Part("01_Main_Body")
+    gap = np.interp(P[:, 0, 2], FRONT_GAP[:, 0], FRONT_GAP[:, 1])[:, None]
 
     def outward(c):
         return np.array([c[0], c[1], 0.0])
 
-    def mask(r, c0):
-        quad = P[r:r + 2, [c0, (c0 + 1) % cols]].reshape(-1, 3).mean(0)
-        return not in_armhole(quad)
+    def mask(Pg):
+        def m(r, c0):
+            # cut a face only if all its corners are in the hole: the opening never
+            # grows past the ellipse (and the sleeve covering it) at coarse LODs
+            quad = Pg[r:r + 2, [c0, c0 + 1]].reshape(-1, 3)
+            return not all(in_armhole(qq) for qq in quad)
+        return m
 
-    # front island: columns 3q..cols-1, 0..q (anchor = column 0 = centre front)
-    fcols = list(range(3 * q, cols)) + list(range(0, q + 1))
-    U, V = pattern_uv(P, fcols, fcols.index(0))
-    add_grid(part, P, U, V, "front", "shell", cols=fcols, outward=outward, face_mask=mask)
-    # The grid vertices were added once per island; merge happens in Blender.
+    # front panels: u measured from a virtual centre front (the closed zip line), so
+    # the front prints keep their places
+    Lg, Rg = front_panels(Po, Re)
+    icl = list(range(Lg.shape[1]))
+    U, V = pattern_uv(Lg, icl, 0)
+    add_grid(part, Lg, U + gap / 2, V, "front", "shell", cols=icl, outward=outward, face_mask=mask(Lg))
+    icr = list(range(Rg.shape[1]))
+    U, V = pattern_uv(Rg, icr, len(icr) - 1)
+    add_grid(part, Rg, U - gap / 2, V, "front", "shell", cols=icr, outward=outward, face_mask=mask(Rg))
+    # back panel
     bcols = list(range(q, 3 * q + 1))
-    U, V = pattern_uv(P, bcols, bcols.index(2 * q))
-    add_grid(part, P, U, V, "back", "shell", cols=bcols, outward=outward, face_mask=mask)
-    return part, P
+    U, V = pattern_uv(Po, bcols, bcols.index(2 * q))
+    Pm = Po
+
+    def mask_b(r, c0):
+        quad = Pm[r:r + 2, [c0, c0 + 1]].reshape(-1, 3)
+        return not all(in_armhole(qq) for qq in quad)
+    add_grid(part, Po, U, V, "back", "shell", cols=bcols, outward=outward, face_mask=mask_b)
+    # facings turned in behind the zip edges (seen when the jacket hangs open)
+    j0 = 3 if lod == "hero" else HEM_INNER_ROWS
+    for Pg, isl, edge, step in ((Lg, "facing_L", 0, 1), (Rg, "facing_R", Rg.shape[1] - 1, -1)):
+        nrm = grid_normals(Pg, False)
+        nrm[..., 2] = 0
+        nrm /= np.linalg.norm(nrm, axis=2, keepdims=True) + 1e-12
+        out_ = np.sign(np.sum(nrm[:, :, :2] * Pg[:, :, :2], axis=2, keepdims=True))
+        nrm *= out_  # outward
+        seg = np.linalg.norm(Pg[j0:, edge + step, :] - Pg[j0:, edge, :], axis=1).mean()
+        k = max(1, int(round(FACING_W / max(seg, 1e-6))))
+        cols_f = [edge + step * i for i in range(k + 1)]
+        F = [Pg[j0:, edge]] + [Pg[j0:, c] - nrm[j0:, c] * FACING_INSET for c in cols_f[1:]]
+        Fg = np.stack(F, 1)
+        icf = list(range(Fg.shape[1]))
+        U, V = pattern_uv(Fg, icf, 0)
+        add_grid(part, Fg, U, V, isl, "shell", cols=icf, outward=lambda c: -np.array([c[0], c[1] + 0.1, 0.0]))
+    return part, Po
 
 
 def body_point(theta, z_or_row, lod="hero"):
@@ -470,7 +597,7 @@ def bezier_d(P0, P1, P2, P3, t):
 
 def sleeve_axis(side, s):
     P0 = ARMHOLE["c"].copy()
-    P1 = P0 + np.array([0.24, 0.0, -0.10])  # leaves the body almost level, then drops
+    P1 = P0 + SLEEVE_ROOT_DIR  # leaves the body almost level, then drops
     P3 = cuff_axis(1, SLEEVE_END_L)
     P2 = P3 - FORE_DIR * 0.95  # near the elbow; end tangent = forearm, lines up with the cuff
     A = bezier(P0, P1, P2, P3, s)
@@ -605,10 +732,14 @@ def collide_sleeve(P, s):
                 a, b, n, yc = body_profile_at(p[2])
                 q = push_out_superellipse(p, a, b, n, 0.012, yc)
                 P[j, i] = p + (q - p) * w
-    # avatar arm clearance
+    # avatar arm clearance; the root rows sit inside the jacket body (hidden), and
+    # pushing them off the shoulder joint would lift the root ring out through the body
     for j in range(rows):
+        wc = smoothstep(0.03, 0.12, s[j])
+        if wc <= 0:
+            continue
         for i in range(cols):
-            P[j, i] = push_from_capsule(P[j, i], 0.09)
+            P[j, i] = P[j, i] + (push_from_capsule(P[j, i], 0.09) - P[j, i]) * wc
     return P
 
 
@@ -685,77 +816,210 @@ def build_cuff(side, lod):
 # --------------------------------------------------------------------------------------
 
 
-def hood_grid(lod, inset=0.0):
+def jacket_back_y(x, z):
+    """y of the jacket's outer back surface at (x, z) (z clamped to the neckline)."""
+    a, b, n, yc = body_profile_at(min(z, NECK_Z))
+    t = min(abs(x) / a, 1.0)
+    return yc + b * (1.0 - t ** n) ** (1.0 / n)
+
+
+def cubic_keys(K, v):
+    """Smooth (Catmull-Rom style, non-uniform) interpolation of key rows K[:, 1:]
+    at parameters v, K[:, 0] being the key parameters."""
+    t, Y = K[:, 0], K[:, 1:]
+    m = np.gradient(Y, t, axis=0)
+    out = np.zeros((len(v), Y.shape[1]))
+    for n_, x in enumerate(v):
+        k = int(np.clip(np.searchsorted(t, x) - 1, 0, len(t) - 2))
+        h = t[k + 1] - t[k]
+        s_ = (x - t[k]) / h
+        h00, h10 = 2 * s_ ** 3 - 3 * s_ ** 2 + 1, s_ ** 3 - 2 * s_ ** 2 + s_
+        h01, h11 = -2 * s_ ** 3 + 3 * s_ ** 2, s_ ** 3 - s_ ** 2
+        out[n_] = h00 * Y[k] + h10 * h * m[k] + h01 * Y[k + 1] + h11 * h * m[k + 1]
+    return out
+
+
+def neckline_curve(lod):
+    """The open jacket's neckline (top row of the body grid), from the wearer's right
+    zip edge round the back to the left one: x < 0 first, like the hood's columns."""
+    Po, Re, _ = open_body_grid(lod)
+    return np.concatenate([Po[-1], Re[-1][None]], 0)[::-1]
+
+
+def resample_polyline(N, f):
+    """Points at arc-length fractions f (0..1) along polyline N."""
+    s = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(N, axis=0), axis=1))])
+    t = np.asarray(f) * s[-1]
+    return np.stack([np.interp(t, s, N[:, k]) for k in range(3)], 1)
+
+
+def hood_keep_clear(q, rest=HOOD_REST, body=True):
+    """Keep a hood point outside the jacket shell, the neck and the head. body=False
+    (the rows next to the neck seam): only the avatar's neck / chest, since the
+    shell's profile ignores the front neckline scoop."""
+    q = q.copy()
+    if q[2] < NECK_Z and body:
+        a_, b_, n_, yc_ = body_profile_at(q[2])
+        F = (abs(q[0]) / a_) ** n_ + (abs(q[1] - yc_) / b_) ** n_
+        if F < (1 + rest / a_) ** n_:
+            if q[1] > yc_ + 0.3 * b_:  # over the back: straight back out
+                q[1] = max(q[1], jacket_back_y(q[0], q[2]) + rest)
+            else:
+                q = push_out_superellipse(q, a_, b_, n_, rest / a_, yc_)
+    elif q[2] < TORSO_KEYS[-1, 0]:  # the neck
+        a_, b_, n_, yc_ = torso_profile(q[2])
+        q = push_out_superellipse(q, a_, b_, n_, 0.06 / a_, yc_)
+    return push_from_head(q, 0.07)
+
+
+HOOD_RELAX = 0.02  # relaxation iterations per (rows - 1)^2: same smoothing at any LOD
+
+
+def relax_grid(P, W, iters, fixed_rows=(0,)):
+    """Masked Laplacian smoothing of a grid: interior points move toward the mean of
+    their 4 neighbours (weight W in 0..1); the two edge columns only along themselves,
+    so an opening edge keeps its line. fixed_rows stay put."""
+    P = P.copy()
+    fr = list(fixed_rows)
+    keep = P[fr].copy()
+    for _ in range(iters):
+        S = np.zeros_like(P)
+        c = np.zeros(P.shape[:2] + (1,))
+        S[1:] += P[:-1]
+        c[1:] += 1
+        S[:-1] += P[1:]
+        c[:-1] += 1
+        S[:, 1:-1] += P[:, :-2] + P[:, 2:]
+        c[:, 1:-1] += 2
+        P += (S / c - P) * (0.5 * W)[..., None]
+        P[fr] = keep
+    return P
+
+
+def smooth_normals(P, iters):
+    """Grid normals (du x dv), blurred over the 4-neighbourhood `iters` times."""
+    n = grid_normals(P, False)
+    n[-1] = n[-2]
+    for _ in range(iters):
+        S = n.copy()
+        S[1:] += n[:-1]
+        S[:-1] += n[1:]
+        S[:, 1:] += n[:, :-1]
+        S[:, :-1] += n[:, 1:]
+        n = S / (np.linalg.norm(S, axis=2, keepdims=True) + 1e-12)
+    return n
+
+
+def hood_grid(lod):
+    """Shell P and lining Pi of the laid-down hood, rows x cols x 3, and the sign
+    that turns grid_normals(P) into the shell's outward normal."""
+    P, Pi, sgn = _hood_grid(lod)
+    return P.copy(), Pi.copy(), sgn
+
+
+@functools.lru_cache(maxsize=None)
+def _hood_grid(lod):
     L = LOD[lod]
-    K = catmull(HOOD_KEYS, L["hood_rows"])
-    cols = L["hood_cols"] + 1
-    u = np.linspace(-1, 1, cols)
-    P = np.zeros((len(K), cols, 3))
-    for j, (z, a, b, cy, pm) in enumerate(K):
-        psi = u * math.radians(pm)
-        P[j, :, 0] = a * np.sin(psi)
-        P[j, :, 1] = cy + b * np.cos(psi)
-        P[j, :, 2] = z
-    v = np.linspace(0, 1, len(K))[:, None]
+    rows, cols = L["hood_rows"] + 1, L["hood_cols"] + 1
+    v = np.linspace(0, 1, rows)
+    C = cubic_keys(HOOD_C_KEYS, v)  # depth, z
+    R = cubic_keys(HOOD_R_KEYS, v)  # x, y, z, psi
+    uu1 = np.linspace(-1, 1, cols)
+    P = np.zeros((rows, cols, 3))
+    for j in range(rows):
+        cz = C[j, 1]
+        c = np.array([0.0, jacket_back_y(0.0, cz) + C[j, 0], cz])
+        r, pm = R[j, :3], math.radians(R[j, 3])
+        # elliptical arc from the centre seam (tangent along x) out to the rims:
+        # c + A sin(psi) x + B (1 - cos psi) e, |psi| <= pm, through both rims
+        psi = uu1 * pm
+        A = r[0] / math.sin(pm)
+        k = (1 - np.cos(psi)) / (1 - math.cos(pm))
+        P[j, :, 0] = A * np.sin(psi)
+        P[j, :, 1] = c[1] + (r[1] - c[1]) * k
+        P[j, :, 2] = c[2] + (r[2] - c[2]) * k
+    # sewn on: row 0 becomes the jacket's open neckline (same arc-length spacing), the
+    # rows above follow it less and less -- the front ends start at the zip edges
+    seg = np.linalg.norm(np.diff(P[0], axis=0), axis=1)
+    N0 = resample_polyline(neckline_curve(lod), np.concatenate([[0], np.cumsum(seg)]) / seg.sum())
+    P += (1 - smoothstep(0.0, HOOD_SEAM_BLEND, v))[:, None, None] * (N0 - P[0])[None]
+    # the pouch bulges a little where it lies on the back (fabric volume)
+    vv, uu = v[:, None], np.linspace(-1, 1, cols)[None, :]
+    P[:, :, 1] += 0.03 * np.cos(uu * np.pi / 2) * bump(vv, 0.7, 0.18)
+    def keep_clear_all(P):
+        for j in range(1, rows):
+            rest = HOOD_REST * smoothstep(0.0, 0.08, v[j])
+            for i in range(cols):
+                P[j, i] = hood_keep_clear(P[j, i], rest, body=v[j] >= 0.2)
+        P[0] = N0
+
+    keep_clear_all(P)
+    # where the collar's fold runs out into the opening edge (over the shoulders) the
+    # rows meet the edge almost tangentially and the sheet crumples: relax it there
+    W = (smoothstep(0.03, 0.10, vv) * (1 - smoothstep(0.40, 0.55, vv))
+         * smoothstep(0.20, 0.45, np.abs(uu)))
+    P = relax_grid(P, W, max(1, int(round(HOOD_RELAX * (rows - 1) ** 2))))
+    keep_clear_all(P)
+    # soft folds (along smoothed normals, so they never crumple the sheet)
+    nb = (rows - 1) / 84.0  # normal blur radius scales with the grid (hero: 84 rows)
+    n = smooth_normals(P, int(round(4 * nb)))
+    d = 0.014 * np.sin(uu * 6.0 + vv * 9.0) * smoothstep(0.05, 0.3, vv)
     if L["detail"]:
-        # soft folds of a heavy oversized hood
-        uu = u[None, :]
-        n = grid_normals(P, False)
-        d = (0.018 * np.sin(uu * 7.0 + v * 3.0) * smoothstep(0.05, 0.4, v)
-             + 0.010 * np.sin(uu * 15 - v * 8) * smoothstep(0.1, 0.5, v)
-             + 0.022 * np.sin(v * 9 + uu * 2) * (np.abs(uu) > 0.6) * smoothstep(0.0, 0.3, v))
-        P += n * d[..., None]
-    else:
-        uu = u[None, :]
-        n = grid_normals(P, False)
-        P += n * (0.018 * np.sin(uu * 7.0 + v * 3.0) * smoothstep(0.05, 0.4, v))[..., None]
-    # keep clear of the head
-    for j in range(P.shape[0]):
-        for i in range(P.shape[1]):
-            P[j, i] = push_from_head(P[j, i], 0.07)
-    if inset:
-        n = grid_normals(P, False)
-        # outward normal of the shell points away from the hood centre line
-        cen = np.stack([np.zeros(len(K)), K[:, 3], K[:, 0]], 1)[:, None, :]
-        sgn = np.sign(np.sum(n * (P - cen), axis=2, keepdims=True))
-        P = P - n * sgn * inset
-    return P, K
+        d = d + (0.008 * np.sin(uu * 15 - vv * 21) * smoothstep(0.1, 0.4, vv)
+                 + 0.012 * np.sin(vv * 25 + uu * 3) * smoothstep(0.4, 0.6, np.abs(uu)) * smoothstep(0.05, 0.3, vv))
+    d *= 1 - smoothstep(0.85, 1.0, np.abs(uu))  # the rim stays clean
+    # ... and so do the tight fold over the shoulders and the small tip row
+    Wf = (smoothstep(0.05, 0.12, vv) * (1 - smoothstep(0.38, 0.50, vv))
+          * smoothstep(0.30, 0.55, np.abs(uu)))
+    Wb = bump(vv, 0.56, 0.07) * np.ones_like(uu)  # the pouch's bottom turn
+    d *= (1 - 0.85 * Wf) * (1 - 0.6 * Wb) * (1 - smoothstep(0.88, 1.0, vv))
+    P = P + n * d[..., None]
+    # lining: offset to the inside of the pouch. du x dv points away from the inside
+    # (checked at the collar's back centre, where outside = away from the neck).
+    n = smooth_normals(P, int(round(6 * nb)))
+    jc = int(round(0.10 * (rows - 1)))
+    sgn = 1.0 if n[jc, cols // 2, 1] > 0 else -1.0
+    # both layers close into the neck seam
+    lw = (0.25 + 0.75 * smoothstep(0.0, 0.10, vv)) * (1 - 0.65 * Wf) * (1 - 0.6 * Wb) * (1 - 0.5 * smoothstep(0.9, 1.0, vv))
+    Pi = P - sgn * n * HOOD_LINING * lw[..., None]
+    return P, Pi, sgn
 
 
 def build_hood(lod):
-    P, K = hood_grid(lod)
+    P, Pi, sgn = hood_grid(lod)
     rows, cols, _ = P.shape
-    cen = np.stack([np.zeros(len(K)), K[:, 3], K[:, 0]], 1)
-
-    def outward(c):
-        j = np.argmin(np.abs(cen[:, 2] - c[2]))
-        return c - cen[j]
-
-    outer = Part("04_Hood_Outer")
     icols = list(range(cols))
+    flip = sgn < 0  # faces wind du x dv: keep them facing out of the pouch
+    # shell and lining are split into triangles along the same diagonals (the shorter
+    # one of the shell's quad): with independent splits a bent quad of the lining
+    # can cross its shell twin
+    ac = np.linalg.norm(P[:-1, :-1] - P[1:, 1:], axis=2)
+    bd = np.linalg.norm(P[:-1, 1:] - P[1:, :-1], axis=2)
+    diag = ac <= bd
+    outer = Part("04_Hood_Outer")
     U, V = pattern_uv(P, icols, cols // 2)
-    add_grid(outer, P, U, V, "hood_out", "shell", cols=icols, outward=outward)
-
-    Pi, _ = hood_grid(lod, inset=0.022)
+    add_grid(outer, P, U, V, "hood_out", "shell", cols=icols, flip=flip, diag=diag)
     inner = Part("05_Hood_Inner")
     U, V = pattern_uv(Pi, icols, cols // 2)
-    add_grid(inner, Pi, U, V, "hood_in", "lining", cols=icols, outward=lambda c: -outward(c))
-    # rim: stitch outer and inner along the face opening (cols 0 and -1) and the
-    # crown row, so the hood reads as a thick, double-layer piece.
+    add_grid(inner, Pi, U, V, "hood_in", "lining", cols=icols, flip=not flip, diag=diag)
+    # rim: stitch shell and lining along the opening edge (cols 0 and -1) and the
+    # tip row, so the hood reads as a thick, double-layer piece.
     rim = Part("hood_rim")
-    for col in (0, cols - 1):
-        G = np.stack([P[:, col], Pi[:, col]], 1)  # rows x 2
-        U = np.stack([np.zeros(rows), np.full(rows, 0.022)], 1)
-        segv = np.linalg.norm(np.diff(G[:, 0], axis=0), axis=1)
+    du = np.gradient(P, axis=1)
+    for col, sd in ((0, -1.0), (cols - 1, 1.0)):
+        Gr = np.stack([P[:, col], Pi[:, col]], 1)  # rows x 2
+        U = np.stack([np.zeros(rows), np.full(rows, HOOD_LINING)], 1)
+        segv = np.linalg.norm(np.diff(Gr[:, 0], axis=0), axis=1)
         Vv = np.concatenate([[0], np.cumsum(segv)])[:, None] * np.ones((1, 2))
-        add_grid(rim, G, U, Vv, "hood_rim", "lining", cols=[0, 1],
-                 outward=lambda c: np.array([np.sign(c[0]) * 0.3, -1.0, 0.2]))
-    G = np.stack([P[-1], Pi[-1]], 0)  # 2 x cols
-    segu = np.linalg.norm(np.diff(G[0], axis=0), axis=1)
+        edge_out = du[:, col] * sd
+        add_grid(rim, Gr, U, Vv, "hood_rim", "lining", cols=[0, 1],
+                 outward=lambda c, e=edge_out, g=Gr: e[np.argmin(np.linalg.norm(g[:, 0] - c, axis=1))])
+    Gr = np.stack([P[-1], Pi[-1]], 0)  # 2 x cols
+    segu = np.linalg.norm(np.diff(Gr[0], axis=0), axis=1)
     Uu = np.concatenate([[0], np.cumsum(segu)])[None, :] * np.ones((2, 1))
-    Vv = np.stack([np.zeros(cols), np.full(cols, 0.022)], 0) + 0.6
-    add_grid(rim, G, Uu, Vv, "hood_rim", "lining", cols=list(range(cols)),
-             outward=lambda c: np.array([0, 0.3, 1.0]))
+    Vv = np.stack([np.zeros(cols), np.full(cols, HOOD_LINING)], 0) + 0.6
+    tip_out = P[-1].mean(0) - P[-2].mean(0)
+    add_grid(rim, Gr, Uu, Vv, "hood_rim", "lining", cols=list(range(cols)), outward=lambda c: tip_out)
     merge_into(inner, rim)
     return outer, inner, P, Pi
 
@@ -838,50 +1102,70 @@ def box(part: Part, centre, axes, half, island, mat):
         part.mats.append(mat)
 
 
-def build_zipper(lod, body_P):
-    """Zipper tape following the centre-front column of the body; teeth on hero."""
+def build_zipper(lod, Po, Re):
+    """Open separating zip: one tape along each front edge, teeth on the edge (hero).
+    Returns the part and, per side, (edge points, outward normals, across-tape dirs)."""
     detail = LOD[lod]["detail"]
-    rows = body_P.shape[0]
     j0 = 3 if lod == "hero" else HEM_INNER_ROWS  # start at the hem edge
-    C = body_P[j0:, 0]  # centre-front column
-    # use outer-normal estimate
-    nrm = np.stack([np.zeros(len(C)), -np.ones(len(C)), np.zeros(len(C))], 1)
-    X = np.array([1.0, 0, 0])
-    w = 0.042
-    off = 0.010
-    G = np.stack([C - X * w + nrm * off, C + nrm * (off + 0.002), C + X * w + nrm * off], 1)
+    Lg, Rg = front_panels(Po, Re)
     part = Part("08_Front_Zipper")
-    icols = [0, 1, 2]
-    U, V = pattern_uv(G, icols, 1)
-    add_grid(part, G, U, V, "zipper", "zip_tape", cols=icols, outward=lambda c: np.array([0, -1.0, 0]))
-    if detail:
-        seg = np.linalg.norm(np.diff(C, axis=0), axis=1)
-        s = np.concatenate([[0], np.cumsum(seg)])
-        pitch = 0.0145
-        for k, t in enumerate(np.arange(0.01, s[-1] - 0.03, pitch)):
-            p = np.array([np.interp(t, s, C[:, i]) for i in range(3)]) + nrm[0] * (off + 0.004)
-            sx = 1 if k % 2 else -1
-            box(part, p + X * sx * 0.004, np.eye(3)[[0, 1, 2]], (0.0105, 0.0045, 0.0050),
-                "zipper_teeth", "metal")
-    return part, C, nrm[0], off
+    off = 0.006
+    sides = {}
+    v_shift = 0.0
+    for side, Pg, edge, step in ((1, Lg, 0, 1), (-1, Rg, Rg.shape[1] - 1, -1)):
+        E = Pg[j0:, edge]
+        t = Pg[j0:, edge + step] - E  # across the tape, into the panel
+        t /= np.linalg.norm(t, axis=1, keepdims=True)
+        T = np.gradient(E, axis=0)  # along the edge (up)
+        T /= np.linalg.norm(T, axis=1, keepdims=True)
+        n = np.cross(t, T) * side  # out of the shell
+        if np.mean(n[:, 1]) > 0:
+            n = -n
+        G = np.stack([E - t * 0.010 + n * off, E + t * 0.010 + n * (off + 0.002), E + t * 0.040 + n * off], 1)
+        U = np.tile(np.array([-0.010, 0.010, 0.040]) * side, (G.shape[0], 1))
+        segv = np.linalg.norm(np.diff(E, axis=0), axis=1)
+        Vv = np.concatenate([[0], np.cumsum(segv)])[:, None] * np.ones((1, 3)) + v_shift
+        v_shift = Vv[-1, 0] + 0.06  # the second tape sits after the first in UV
+        add_grid(part, G, U, Vv, "zipper", "zip_tape", cols=[0, 1, 2], outward=lambda c, nn=n.mean(0): nn)
+        if detail:
+            s_ = np.concatenate([[0], np.cumsum(segv)])
+            pitch = 0.029
+            start = 0.01 if side > 0 else 0.01 + pitch / 2
+            for tt in np.arange(start, s_[-1] - 0.03, pitch):
+                k = int(np.clip(np.searchsorted(s_, tt), 1, len(s_) - 1))
+                f = (tt - s_[k - 1]) / (s_[k] - s_[k - 1])
+                p = E[k - 1] * (1 - f) + E[k] * f
+                ax = np.array([t[k], n[k], T[k]])
+                box(part, p - t[k] * 0.001 + n[k] * (off + 0.004), ax, (0.0105, 0.0045, 0.0050),
+                    "zipper_teeth", "metal")
+        sides[side] = (E, n, t)
+    return part, sides
 
 
-def build_hardware(lod, zip_top, body_P):
+def build_hardware(lod, zip_sides, body_P):
     detail = LOD[lod]["detail"]
     part = Part("09_Zipper_Hardware")
     sides = 10 if detail else 4
-    # slider at the top of the zipper + pull tab hanging down
-    z0 = zip_top
-    box(part, z0 + np.array([0, -0.020, -0.025]), np.eye(3), (0.028, 0.010, 0.032), "hardware", "metal")
-    pull = [z0 + np.array([0, -0.034, -0.03 - 0.10 * t]) + np.array([0, -0.008 * math.sin(t * 3), 0])
-            for t in np.linspace(0, 1, 6)]
-    tube_along(pull, 0.011 if detail else 0.014, 6 if detail else 4, "hardware", "metal", part)
+    # open separating zip: slider parked at the bottom of the wearer's right tape with
+    # its pull hanging down; retainer box / insertion pin at the bottom of each tape
+    for side in (1, -1):
+        E, n, t = zip_sides[side]
+        b0 = E[0] + n[0] * 0.012
+        ax = np.array([t[0], n[0], [0, 0, 1.0]])
+        box(part, b0 + np.array([0, 0, 0.022]), ax, (0.014, 0.008, 0.022), "hardware", "metal")
+        if side < 0:
+            z0 = b0 + np.array([0, 0, 0.075])
+            box(part, z0 + n[0] * 0.006, ax, (0.024, 0.010, 0.030), "hardware", "metal")
+            pull = [z0 + n[0] * (0.020 + 0.010 * math.sin(tt * 3)) + np.array([0, 0, -0.025 - 0.10 * tt])
+                    for tt in np.linspace(0, 1, 6)]
+            tube_along(pull, 0.011 if detail else 0.014, 6 if detail else 4, "hardware", "metal", part)
     # metal grommets + hem drawcord toggles with clips (as in the reference: hanging loops)
     for side in (1, -1):
         th = math.radians(38) * side
         z_g = BODY_KEYS[2, 0] + 0.045  # just above the hem fold
         a, b, n, yc = body_profile_at(z_g)
         x, y = superellipse(th, a, b, n, yc)
+        x += float(front_open_dx(th, z_g))
         base = np.array([x, y, z_g])
         out = np.array([math.sin(th), -math.cos(th), 0])
         ring = [base + out * 0.012 + 0.020 * np.array([math.cos(a) * math.cos(th), math.cos(a) * math.sin(th), math.sin(a)])
@@ -896,19 +1180,89 @@ def build_hardware(lod, zip_top, body_P):
         loop = [end - np.array([0, 0, 0.05]) + 0.032 * np.array([math.sin(a) * math.cos(th), math.sin(a) * math.sin(th), -0.04 / 0.032 - math.cos(a) * 1.4])
                 for a in np.linspace(0, 2 * np.pi, 11 if detail else 5)]
         tube_along(loop, 0.007, sides, "hardware", "metal", part, cap=False)
-    # hood drawstrings with aglets, exit eyelets at the hood front edge near the neck
-    hz, ha, hb, hcy, _ = HOOD_KEYS[0]
-    psi = math.radians(138)  # on the hood's base ring, near the front opening
-    for side in (1, -1):
-        top = np.array([ha * math.sin(psi) * side, hcy + hb * math.cos(psi) - 0.074, hz - 0.015])
-        pts = [top + np.array([0.02 * side * math.sin(t * 2), -0.05 * math.sin(t * math.pi) - 0.02 * t, -0.50 * t]) for t in np.linspace(0, 1, 10 if detail else 5)]
-        tube_along(pts, 0.0125, sides, "cord", "cord", part)
-        tip = pts[-1]
-        tube_along([tip + np.array([0, 0, 0.005]), tip - np.array([0, 0, 0.07])], 0.0145, sides, "hardware", "metal", part)
+    # hood drawcords: out through metal eyelets on the hood's front ends, hanging down
+    # over the chest, aglet at the end
+    for side, (c, nrm, t, X) in hood_cords().items():
+        n_ = len(X)
+        pts = X if detail else X[[0, 1, n_ // 3, 2 * n_ // 3, n_ - 1]].copy()
+        if not detail:  # clear of the coarse game chest (cords were draped on the hero body)
+            pts[2:, 1] -= 0.018
+        tube_along(pts, HOOD_CORD_R, sides, "cord", "cord", part)
+        d = X[-1] - X[-2]
+        d /= np.linalg.norm(d)
+        tube_along([X[-1] - d * 0.005, X[-1] + d * 0.07], 0.0145, sides, "hardware", "metal", part)
         if detail:
-            ring = [top + np.array([0, -0.004, 0.02]) + 0.02 * np.array([math.cos(a), -0.2, math.sin(a)]) for a in np.linspace(0, 2 * np.pi, 9)]
-            tube_along(ring, 0.006, sides, "hardware", "metal", part, cap=False)
+            b = np.cross(nrm, t)
+            ring = [c + nrm * 0.004 + 0.017 * (math.cos(a) * t + math.sin(a) * b)
+                    for a in np.linspace(0, 2 * np.pi, 13)]
+            tube_along(ring, 0.0055, sides, "hardware", "metal", part, cap=False)
     return part
+
+
+HOOD_CORD_R = 0.0125
+
+
+def hood_eyelets():
+    """Drawcord eyelets on the (hero) hood shell, per side: centre, outward normal,
+    unit tangent along the hood row."""
+    P, _, sgn = hood_grid("hero")
+    rows, cols, _ = P.shape
+    n = grid_normals(P, False) * sgn
+    du = np.gradient(P, axis=1)
+    j = int(round(EYELET_V * (rows - 1)))
+    out = {}
+    for side, rim, step in ((1, cols - 1, -1), (-1, 0, 1)):
+        s, i = 0.0, rim
+        while s < EYELET_IN:
+            s += float(np.linalg.norm(P[j, i + step] - P[j, i]))
+            i += step
+        out[side] = (P[j, i], n[j, i], du[j, i] / np.linalg.norm(du[j, i]))
+    return out
+
+
+@functools.lru_cache(maxsize=None)
+def hood_cords(nseg=24, iters=320):
+    """Each drawcord leaves its eyelet along the hood's normal and hangs under gravity,
+    resting on the hood's front and the chest: a small position-based simulation (chain
+    of fixed-length links) against the front of the hero hood shell and open body.
+    Returns {side: (eyelet centre, normal, tangent, cord polyline)}."""
+    P, _, sgn = hood_grid("hero")
+    Hn = grid_normals(P, False) * sgn
+    k = int(0.35 * P.shape[0])  # the hood's front ends / collar
+    Po, Re, _ = open_body_grid("hero")
+    Bd = np.concatenate([Po, Re[:, None]], 1)
+    Bn = grid_normals(Bd, False)
+    Bn *= np.sign(np.sum(Bn[..., :2] * Bd[..., :2], axis=2, keepdims=True))  # outward
+    sel = (Bd[..., 1] < -0.12) & (Bd[..., 2] > 3.2)
+    CP = np.concatenate([P[:k].reshape(-1, 3), Bd[sel]])
+    CN = np.concatenate([Hn[:k].reshape(-1, 3), Bn[sel]])
+    clr = HOOD_CORD_R + 0.006
+    seg = HOOD_CORD_LEN / nseg
+    out = {}
+    for side, (c, nrm, t) in hood_eyelets().items():
+        p1 = c + nrm * 0.02
+        X = np.array([c - nrm * 0.01, p1] + [p1 - np.array([0, 0, seg * m]) for m in range(1, nseg + 1)])
+        x0 = p1[0]
+        for _ in range(iters):
+            X[2:, 2] -= 0.003  # gravity
+            for _ in range(3):  # inextensible links; X[0], X[1] are held by the eyelet
+                for m in range(1, len(X) - 1):
+                    d = X[m + 1] - X[m]
+                    ln = float(np.linalg.norm(d))
+                    corr = d * (ln - seg) / max(ln, 1e-9)
+                    if m == 1:
+                        X[m + 1] -= corr
+                    else:
+                        X[m] += corr * 0.5
+                        X[m + 1] -= corr * 0.5
+            Q = X[2:]
+            idx = np.argmin(np.sum((Q[:, None, :] - CP[None]) ** 2, axis=2), axis=1)
+            sd = np.sum((Q - CP[idx]) * CN[idx], axis=1)
+            Q += CN[idx] * np.clip(clr - sd, 0, None)[:, None]
+            Q[:, 0] += (x0 - Q[:, 0]) * 0.05  # friction: no sliding round the chest
+            X[2:] = Q
+        out[side] = (c, nrm, t, X)
+    return out
 
 
 def surface_patch(part, P_func, rect, res, lift, island, mat, rim=0.008):
@@ -983,7 +1337,8 @@ def build_patches(lod, body_hero_P, body_lod_P):
     for name, th, z, w, h in (("patch_club", 31, 3.47, 0.36, 0.12),
                               ("patch_tech", -33, 3.63, 0.30, 0.17)):
         f = body_surface_fn(P, math.radians(th), zrow(design_z(z)), w * stud_cols, h * stud_rows)
-        surface_patch(part, f, (w, h), res, 0.006, name, "patch")
+        # game: lifted clear of the coarse (undraped) game body
+        surface_patch(part, f, (w, h), res, 0.006 if detail else 0.02, name, "patch")
     return part
 
 
@@ -1099,8 +1454,8 @@ def part_to_template(part: Part) -> Part:
 
 def build_all(lod):
     parts = {}
-    body, P = build_body(lod)
-    hero_P = P if lod == "hero" else body_grid("hero")[0]
+    body, P = build_body(lod)  # P: the opened body grid
+    hero_P = P if lod == "hero" else open_body_grid("hero")[0]
     parts[body.name] = body
     for side in (1, -1):
         sl, Ps, s, phi = build_sleeve(side, lod)
@@ -1112,9 +1467,11 @@ def build_all(lod):
     outer, inner, _, _ = build_hood(lod)
     parts[outer.name] = outer
     parts[inner.name] = inner
-    zp, C, nrm, off = build_zipper(lod, P)
+    _, Re = open_front(*body_grid(lod))
+    zp, zsides = build_zipper(lod, P, Re)
     parts[zp.name] = zp
-    parts[build_hardware(lod, C[-1] + nrm * off, P).name] = build_hardware(lod, C[-1] + nrm * off, P)
+    hw = build_hardware(lod, zsides, P)
+    parts[hw.name] = hw
     patches = build_patches(lod, hero_P, P)
     for sp in parts.pop("_sleeve_patches"):
         merge_into(patches, sp)

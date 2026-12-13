@@ -100,8 +100,12 @@ def hero_modifiers(ob):
     k = G.KS  # sizes below are in design units; meshes are in template studs
     if n.startswith(("01_", "02_", "03_", "04_", "05_", "06_", "07_")):
         thick = {"04_Hood_Outer": 0.010, "05_Hood_Inner": 0.006}.get(n, 0.014)
-        add_mod(ob, "SOLIDIFY", thickness=thick * k, offset=-1.0, use_even_offset=False,
-                use_quality_normals=True)
+        sol = add_mod(ob, "SOLIDIFY", thickness=thick * k, offset=-1.0, use_even_offset=False,
+                      use_quality_normals=True)
+        if n.startswith(("01_", "02_", "03_")):  # inner wall: plain fabric, not the prints
+            ob.data.materials.append(get_material("inside"))
+            sol.material_offset = len(ob.data.materials) - 1
+            sol.material_offset_rim = len(ob.data.materials) - 1
     elif n.startswith(("10_",)):
         add_mod(ob, "BEVEL", width=0.0025 * k, segments=2, limit_method="ANGLE")
     elif n.startswith("09_"):
@@ -183,8 +187,10 @@ def image(path, colorspace="sRGB"):
     return img
 
 
-def setup_texture_material(mat_names, tex_paths, hero=True):
-    """All jacket slots share one texture set (atlas)."""
+def setup_texture_material(mat_names, tex_paths, hero=True, layout=None):
+    """All jacket slots share one texture set (atlas). The "inside" slot (inner wall
+    of the solidified hero shell) reads plain fabric from the facing island instead
+    of the prints on the outside."""
     for n in mat_names:
         m = get_material(n)
         nt = m.node_tree
@@ -202,6 +208,20 @@ def setup_texture_material(mat_names, tex_paths, hero=True):
         met.image = image(tex_paths["metalness"], "Non-Color"); met.location = (-900, -300)
         nrm = nt.nodes.new("ShaderNodeTexImage"); nrm.name = "Normal"
         nrm.image = image(tex_paths["normal"], "Non-Color"); nrm.location = (-900, -600)
+        if n == "inside" and layout is not None and "facing_L" in layout["phys_bb"]:
+            lo, hi = layout["phys_bb"]["facing_L"]
+            a0 = LY.phys_to_uv(layout, "facing_L", lo[0], lo[1])
+            a1 = LY.phys_to_uv(layout, "facing_L", hi[0], hi[1])
+            x0, x1 = sorted((a0[0], a1[0]))
+            y0, y1 = sorted((a0[1], a1[1]))
+            mx, my = 0.25 * (x1 - x0), 0.1 * (y1 - y0)
+            tc = nt.nodes.new("ShaderNodeTexCoord"); tc.location = (-1400, 0)
+            mp = nt.nodes.new("ShaderNodeMapping"); mp.location = (-1200, 0)
+            mp.inputs["Location"].default_value = (x0 + mx, y0 + my, 0)
+            mp.inputs["Scale"].default_value = (x1 - x0 - 2 * mx, y1 - y0 - 2 * my, 1)
+            nt.links.new(tc.outputs["UV"], mp.inputs["Vector"])
+            for tex in (col, rgh, met, nrm):
+                nt.links.new(mp.outputs["Vector"], tex.inputs["Vector"])
         nmap = nt.nodes.new("ShaderNodeNormalMap"); nmap.location = (-550, -600)
         nmap.inputs["Strength"].default_value = 1.0
         nt.links.new(col.outputs["Color"], bsdf.inputs["Base Color"])
@@ -285,8 +305,8 @@ def studio(bg=(0.012, 0.012, 0.014)):
     # The studio is laid out in design units; move it into template space with the
     # garment (uniform scale), keeping the same exposure (irradiance ~ power / d^2).
     M = design_to_template_matrix()
-    for ob in coll.objects:
-        ob.matrix_world = M @ ob.matrix_world
+    for ob in coll.objects:  # unparented: matrix_basis is the (not yet evaluated) world matrix
+        ob.matrix_world = M @ ob.matrix_basis
         if ob.type == "LIGHT":
             ob.data.energy *= G.KS ** 2
     return coll

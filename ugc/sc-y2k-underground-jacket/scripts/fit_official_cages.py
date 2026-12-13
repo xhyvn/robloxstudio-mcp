@@ -285,8 +285,11 @@ def main():
     me = jacket.data
     infl = max(sum(1 for g in v.groups if g.weight > 1e-4) for v in me.vertices)
     unweighted = sum(1 for v in me.vertices if not any(g.weight > 1e-4 for g in v.groups))
+    us = sc.unit_settings
     report = {
         "template_file": os.path.basename(a.template),
+        "template_scene_units": {"system": us.system, "scale_length": us.scale_length,
+                                 "length_unit": us.length_unit},
         "fbx": os.path.basename(fbx), "fbx_bytes": os.path.getsize(fbx),
         "blend": os.path.basename(blend),
         "joint_deviation_studs": round(dev, 6),

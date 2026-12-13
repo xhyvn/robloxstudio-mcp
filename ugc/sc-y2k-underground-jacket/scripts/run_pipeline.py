@@ -92,7 +92,8 @@ def uv_preview(parts_game, layout, basecolor, path, res=2048):
     d = ImageDraw.Draw(base)
     colors = {"front": (255, 120, 120), "back": (255, 190, 90), "sleeve_L": (120, 220, 255),
               "sleeve_R": (120, 255, 190), "hood_out": (220, 140, 255), "hood_in": (170, 120, 230),
-              "cuff_L": (255, 255, 140), "cuff_R": (255, 255, 140), "zipper": (200, 200, 200)}
+              "cuff_L": (255, 255, 140), "cuff_R": (255, 255, 140), "zipper": (200, 200, 200),
+              "facing_L": (255, 160, 200), "facing_R": (255, 160, 200)}
     for p in parts_game.values():
         for isl, uvs in zip(p.islands, p.uvs):
             pts = [LY.phys_to_uv(layout, isl, u, v) for u, v in uvs]
@@ -105,11 +106,11 @@ def uv_preview(parts_game, layout, basecolor, path, res=2048):
 
 
 SHOTS = [  # name, turntable deg, cam loc, target, lens  (positions in design units)
-    ("01_front", 0, (0, -13.5, 3.75), (0, 0, 3.72), 108),
-    ("02_back", 180, (0, -13.5, 3.75), (0, 0, 3.72), 108),
-    ("03_side", -90, (0, -13.5, 3.75), (0, 0, 3.72), 108),
-    ("04_three_quarter", -38, (0, -13.5, 4.4), (0, 0, 3.65), 105),
-    ("05_hood_closeup", 148, (-1.4, -6.2, 5.35), (-0.15, -0.25, 4.55), 105),
+    ("01_front", 0, (0, -13.5, 3.6), (0, 0, 3.55), 98),
+    ("02_back", 180, (0, -13.5, 3.6), (0, 0, 3.55), 98),
+    ("03_side", -90, (0, -13.5, 3.6), (0, 0, 3.55), 98),
+    ("04_three_quarter", -38, (0, -13.5, 4.3), (0, 0, 3.5), 96),
+    ("05_hood_closeup", 155, (-1.2, -6.2, 5.6), (-0.05, -0.30, 4.12), 100),
     ("06_sleeve_stripe_closeup", -78, (1.0, -6.0, 3.75), (0.05, -1.15, 3.3), 115),
     ("07_sc_logo_closeup", 180, (0, -5.4, 3.5), (0, -0.62, 3.42), 135),
     ("07b_chest_closeup", -12, (0.9, -5.6, 3.8), (0.35, -0.55, 3.55), 120),
@@ -144,8 +145,8 @@ def main():
     log("building Blender scene")
     B.reset_scene()
     objs = B.build_garment(layout, parts)
-    mats = sorted({m for p in parts["hero"].values() for m in p.mats})
-    B.setup_texture_material(mats, tex_paths(os.path.join(dirs["textures"], cws[0])))
+    mats = sorted({m for p in parts["hero"].values() for m in p.mats}) + ["inside"]
+    B.setup_texture_material(mats, tex_paths(os.path.join(dirs["textures"], cws[0])), layout=layout)
     decal = B.build_back_graphic_decal(objs["hero"]["01_Main_Body"], layout,
                                        os.path.join(dirs["textures"], cws[0], "back_print_4k.png"))
     ref = B.collection(B.REF_COLL)

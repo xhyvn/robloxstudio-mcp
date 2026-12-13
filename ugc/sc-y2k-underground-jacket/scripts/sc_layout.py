@@ -17,6 +17,7 @@ import numpy as np
 DENSITY = {
     "front": 1.0, "back": 1.0, "sleeve_L": 1.0, "sleeve_R": 1.0, "hood_out": 1.0,
     "hood_in": 0.55, "cuff_L": 1.0, "cuff_R": 1.0, "zipper": 1.0,
+    "facing_L": 0.55, "facing_R": 0.55,
     "patch_club": 2.4, "patch_tech": 2.4, "patch_sleeve": 2.0,
 }
 # Islands that borrow another island's transform (hero-only overlay geometry).

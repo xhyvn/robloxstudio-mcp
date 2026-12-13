@@ -234,7 +234,7 @@ def paint(cw_name, layout, parts_hero, parts_game, res, outdir, seed=7, decal_re
         "front": (main, twill), "back": (main, twill), "sleeve_L": (main, twill), "sleeve_R": (main, twill),
         "hood_out": (hood, twill), "hood_in": (lining, jersey), "cuff_L": (sec, twill), "cuff_R": (sec, twill),
         "zipper": (sec * 0.55, twill), "patch_club": (sec, twill), "patch_tech": (sec * 0.8, jersey),
-        "patch_sleeve": (sec, twill),
+        "patch_sleeve": (sec, twill), "facing_L": (main, twill), "facing_R": (main, twill),
     }
     for isl, (base, weave) in island_base.items():
         if isl not in layout["islands"]:
@@ -313,7 +313,7 @@ def paint(cw_name, layout, parts_hero, parts_game, res, outdir, seed=7, decal_re
         A.stamp(spec["mask"], "back", spec["u"], spec["v"], spec["w"], print_col, spec["a"],
                 height=0.3, rough=0.6, distress=distress if spec.get("hard") else soft, rot=spec.get("rot", 0))
     gx0, gy0 = LY.phys_to_uv(layout, "back", -0.95, body.v_at("back", 0, G.design_z(2.81)))
-    gx1, gy1 = LY.phys_to_uv(layout, "back", 0.95, body.v_at("back", 0, G.design_z(3.93)))
+    gx1, gy1 = LY.phys_to_uv(layout, "back", 0.95, body.v_at("back", 0, G.design_z(3.68)))
     layout["back_graphic_uv"] = [gx0, gy0, gx1, gy1]
     render_back_decal(back_specs, layout, print_col, (gx0, gy0, gx1, gy1), decal_res, seed,
                       os.path.join(outdir, "back_print_4k.png"))
@@ -408,17 +408,19 @@ def paint(cw_name, layout, parts_hero, parts_game, res, outdir, seed=7, decal_re
 
 
 def back_graphic_specs(body):
+    # composition heights on the reference block (design_z maps them onto the body);
+    # it sits between the hem channel and the hood lying on the upper back
     vb = lambda z: body.v_at("back", 0.0, G.design_z(z))  # noqa: E731
     specs = [
-        dict(mask=GX.back_header(1600), u=0.0, v=vb(3.845), w=0.92, a=0.95),
-        dict(mask=GX.emblem(2048), u=0.0, v=vb(3.39), w=0.80, a=0.97, hard=True),
-        dict(mask=GX.back_footer(1600), u=0.0, v=vb(2.935), w=0.78, a=0.95),
+        dict(mask=GX.back_header(1600), u=0.0, v=vb(3.585), w=0.74, a=0.95),
+        dict(mask=GX.emblem(2048), u=0.0, v=vb(3.235), w=0.60, a=0.97, hard=True),
+        dict(mask=GX.back_footer(1600), u=0.0, v=vb(2.900), w=0.64, a=0.95),
     ]
-    for (u, z, s) in ((-0.56, 3.845, 0.05), (0.56, 3.845, 0.05), (-0.70, 3.55, 0.035), (0.72, 3.30, 0.03),
-                      (-0.66, 3.05, 0.025), (0.66, 3.6, 0.025)):
+    for (u, z, s) in ((-0.48, 3.585, 0.045), (0.48, 3.585, 0.045), (-0.62, 3.36, 0.035), (0.64, 3.12, 0.03),
+                      (-0.58, 2.99, 0.025), (0.58, 3.44, 0.025)):
         specs.append(dict(mask=GX.star4(256), u=u, v=vb(z), w=s, a=0.9))
-    specs.append(dict(mask=GX.text_mask("SC-UGD/026 — ARCHIVE N°0001 — LOT 07", "mono", 120, 0.15), u=-0.86, v=vb(3.35), w=0.62, a=0.6, rot=90))
-    specs.append(dict(mask=GX.text_mask("Y2K UNDERGROUND // ORBIT SERIES", "mono", 120, 0.15), u=0.86, v=vb(3.35), w=0.62, a=0.6, rot=-90))
+    specs.append(dict(mask=GX.text_mask("SC-UGD/026 — ARCHIVE N°0001 — LOT 07", "mono", 120, 0.15), u=-0.86, v=vb(3.22), w=0.52, a=0.6, rot=90))
+    specs.append(dict(mask=GX.text_mask("Y2K UNDERGROUND // ORBIT SERIES", "mono", 120, 0.15), u=0.86, v=vb(3.22), w=0.52, a=0.6, rot=-90))
     return specs
 
 
