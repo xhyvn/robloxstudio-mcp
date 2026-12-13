@@ -23,12 +23,10 @@ Steps:
 """
 import argparse
 import json
-import math
 import os
 import sys
 
 import bpy
-import bmesh
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 from mathutils.kdtree import KDTree
@@ -101,9 +99,8 @@ def bone_class(name):
     return "X"
 
 
-def cage_vertex_classes(outer, part_cages):
-    """Region of every outer-cage vertex: the per-part cage (template's std_cage_parts)
-    nearest to it."""
+def part_locator(part_cages):
+    """point -> (name of the nearest per-part cage of the template's std_cage_parts, distance)"""
     pts = []
     for ob in part_cages:
         part = ob.name[:-len("_OuterCage")]
@@ -113,10 +110,19 @@ def cage_vertex_classes(outer, part_cages):
     for i, (v, _) in enumerate(pts):
         kd.insert(v, i)
     kd.balance()
+
+    def locate(p):
+        co, i, d = kd.find(p)
+        return pts[i][1], d
+    return locate
+
+
+def cage_vertex_classes(outer, locate):
+    """Region of every outer-cage vertex: the per-part cage nearest to it."""
     parts, dmax = [], 0.0
     for v in world_verts(outer):
-        co, i, d = kd.find(v)
-        parts.append(pts[i][1])
+        part, d = locate(v)
+        parts.append(part)
         dmax = max(dmax, d)
     return [bone_class(p) for p in parts], parts, dmax
 
@@ -152,7 +158,8 @@ def fit_outer(outer, jacket, part_cages, arm):
     nb = neighbours(me)
     n_v = len(me.vertices)
     base = [mw @ v.co for v in me.vertices]
-    cls, parts, class_d = cage_vertex_classes(outer, part_cages)
+    locate = part_locator(part_cages)
+    cls, parts, class_d = cage_vertex_classes(outer, locate)
     bones = {b.name: (arm.matrix_world @ b.head_local, arm.matrix_world @ b.tail_local)
              for b in arm.data.bones}
     radial = []
@@ -166,34 +173,41 @@ def fit_outer(outer, jacket, part_cages, arm):
 
     jverts = world_verts(jacket)
     names = {g.index: g.name for g in jacket.vertex_groups}
-    jcls, jaxis = [], []
+
+    def ray_setup(g, bname):
+        c = bone_class(bname)
+        h, t = bones.get(bname, bones["UpperTorso"])
+        return ("T" if c == "X" else c), closest_on_segment(g, h, t)
+
+    # primary: the bone the vertex is skinned to most (keeps a sleeve hanging beside the
+    # hip on the arm cage); fallback when that ray leaves its region's cage (dropped
+    # shoulder skinned to the torso): the body part whose cage is nearest the vertex
+    jrays = []
     for v, g in zip(jacket.data.vertices, jverts):
         grp = max(v.groups, key=lambda x: x.weight) if v.groups else None
-        bname = names[grp.group] if grp else "UpperTorso"
-        c = bone_class(bname)
-        jcls.append("T" if c == "X" else c)
-        h, t = bones.get(bname, bones["UpperTorso"])
-        jaxis.append(closest_on_segment(g, h, t))
+        jrays.append((ray_setup(g, names[grp.group] if grp else "UpperTorso"),
+                      ray_setup(g, locate(g)[0])))
 
     def deficits(pos):
         bv = {c: BVHTree.FromPolygons(pos, fsets[c]) for c in "LRT"}
-        bv_all = BVHTree.FromPolygons(pos, polys)
         req = [0.0] * n_v
-        outside, worst, missed = {"L": 0, "R": 0, "T": 0}, 0.0, 0
-        for g, c, a in zip(jverts, jcls, jaxis):
-            d = g - a
-            L = d.length
-            if L < 1e-6:
-                continue
-            d /= L
-            loc, n, idx, t = bv[c].ray_cast(a, d)
-            face = fsets[c][idx] if loc is not None else None
-            if loc is None:
-                loc, n, idx, t = bv_all.ray_cast(a, d)
-                face = polys[idx] if loc is not None else None
+        outside, worst, missed, fallback = {"L": 0, "R": 0, "T": 0}, 0.0, 0, 0
+        for g, rays in zip(jverts, jrays):
+            loc = None
+            for k_ray, (c, a) in enumerate(rays):
+                d = g - a
+                L = d.length
+                if L < 1e-6:
+                    continue
+                d /= L
+                loc, n, idx, t = bv[c].ray_cast(a, d)
+                if loc is not None:
+                    break
             if loc is None:
                 missed += 1
                 continue
+            fallback += k_ray
+            face = fsets[c][idx]
             s = L - t  # > 0: the jacket vertex is outside the cage
             if s > 0:
                 outside[c] += 1
@@ -203,14 +217,14 @@ def fit_outer(outer, jacket, part_cages, arm):
                     if movable[vi]:
                         k = max(radial[vi].dot(d), 0.35)  # vertex moves along its own radial
                         req[vi] = max(req[vi], (s + GAP) / k)
-        return req, outside, worst, missed
+        return req, outside, worst, missed, fallback
 
     disp = [0.0] * n_v
     before = None
     it = 0
     for it in range(1, 201):
         pos = [base[i] + radial[i] * disp[i] for i in range(n_v)]
-        req, outside, worst, missed = deficits(pos)
+        req, outside, worst, missed, fallback = deficits(pos)
         if before is None:
             before = dict(outside)
         if max(req) < 1e-3:
@@ -223,7 +237,7 @@ def fit_outer(outer, jacket, part_cages, arm):
     for i, v in enumerate(me.vertices):
         v.co = mwi @ pos[i]
     me.update()
-    _, outside, worst, missed = deficits(pos)
+    _, outside, worst, missed, fallback = deficits(pos)
     per_part = {}
     for i in range(n_v):
         per_part[parts[i]] = round(max(per_part.get(parts[i], 0.0), disp[i]), 3)
@@ -233,6 +247,7 @@ def fit_outer(outer, jacket, part_cages, arm):
                 max_push_per_part=per_part, iterations=it, jacket_vertices=len(jverts),
                 jacket_vertices_outside_before=before, jacket_vertices_outside_after=outside,
                 worst_outside_after=round(worst, 5), jacket_rays_missed=missed,
+                jacket_rays_nearest_part_fallback=fallback,
                 max_push_cap=MAX_PUSH)
 
 
