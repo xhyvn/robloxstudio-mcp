@@ -96,7 +96,8 @@ Checked on the committed build (`build/validation_report.json`, renders):
 | Game mesh | 3,240 triangles, 1,816 vertices (body 1,284, sleeves 640 each, cuffs 192 each, zip 120, hardware 156, patch 16) |
 | Hero mesh (renders only) | 114,588 triangles |
 | Skinning | max 3 bone influences, 0 unweighted vertices |
-| UVs | all inside 0–1, no overlapping islands, uniform texel density (see `Racing_Jacket_UV.png`) |
+| UVs | all inside 0–1; the bounding rectangles of the 15 islands and swatches do not overlap; uniform texel density (see `Racing_Jacket_UV.png`) |
+| Symmetry | game mesh mirrored left/right: mean deviation 0.0007 stud; the only vertices off by more than 0.01 stud are the 18 of the checkered patch, which is on one side by design |
 | Cages | placeholder inner/outer cages share the jacket rig; official cages: see the guide |
 | Size | 2.91 × 1.80 × 0.85 studs (W × H × D) on the R15 template |
 | Textures | 2048² masters; 1024² Roblox set |
