@@ -7,7 +7,8 @@ Run with Blender (4.2+ / 5.x) next to the template you downloaded from Roblox:
     blender -b -Y --factory-startup -P scripts/fit_official_cages.py -- \
         --template <Combined-Template.blend> \
         --jacket   build/blender/SC_Y2K_Underground_Jacket.blend \
-        --out      build/roblox_official
+        --out      build/roblox_official \
+        [--textures build/textures]
 
 The template file is opened read-only (the result is saved under --out).
 Steps:
@@ -34,6 +35,7 @@ from mathutils.kdtree import KDTree
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import sc_geometry as G  # noqa: E402  (numpy only: joint positions the jacket was built on)
+import sc_roblox as R  # noqa: E402  (export_fbx: Studio-scale FBX)
 
 GAP = 0.025  # studs between the jacket's outer surface and the outer cage
 
@@ -45,6 +47,10 @@ def args():
     p.add_argument("--jacket", required=True)
     p.add_argument("--out", required=True)
     p.add_argument("--renders", type=int, default=1)
+    p.add_argument("--textures", default=None,
+                   help="build/textures: also export one FBX per colourway with its "
+                        "roblox_1024 maps embedded (Studio's importer then makes the "
+                        "SurfaceAppearance itself)")
     return p.parse_args(argv)
 
 
@@ -388,13 +394,10 @@ def main():
         o.select_set(True)
     bpy.context.view_layer.objects.active = arm
     fbx = os.path.join(a.out, "SC_Jacket_Roblox_LayeredClothing_OfficialCages.fbx")
-    bpy.ops.export_scene.fbx(filepath=fbx, use_selection=True, object_types={"ARMATURE", "MESH"},
-                             add_leaf_bones=False, bake_anim=False, use_mesh_modifiers=False,
-                             mesh_smooth_type="OFF", use_tspace=True, path_mode="STRIP",
-                             axis_forward="-Z", axis_up="Y", apply_unit_scale=True,
-                             apply_scale_options="FBX_SCALE_NONE", armature_nodetype="NULL")
+    R.export_fbx(fbx, [arm, jacket, inner, outer])
     blend = os.path.join(a.out, "SC_Jacket_OfficialTemplate_Fitted.blend")
     bpy.ops.wm.save_as_mainfile(filepath=blend, relative_remap=True, compress=True)
+    textured = export_colourways(a.textures, a.out, [arm, jacket, inner, outer]) if a.textures else {}
 
     # validation ---------------------------------------------------------------------
     me = jacket.data
@@ -406,6 +409,8 @@ def main():
         "template_scene_units": {"system": us.system, "scale_length": us.scale_length,
                                  "length_unit": us.length_unit},
         "fbx": os.path.basename(fbx), "fbx_bytes": os.path.getsize(fbx),
+        "fbx_scale": "1 Blender unit = 1 stud (scene unit scale 0.01 at export)",
+        "fbx_textured": textured,
         "blend": os.path.basename(blend),
         "joint_deviation_studs": round(dev, 6),
         "jacket": {"vertices": len(me.vertices), "triangles": sum(len(p.vertices) - 2 for p in me.polygons),
@@ -437,6 +442,43 @@ def main():
 
     if a.renders:
         render_previews(blend, a.out)
+
+
+def export_colourways(tex_root, out, objects):
+    """One FBX per colourway, its four Roblox maps embedded and wired into a
+    Principled BSDF (base colour, roughness, metallic, normal map)."""
+    jacket = objects[1]
+    mat = jacket.data.materials[0]
+    done = {}
+    for colour in sorted(os.listdir(tex_root)):
+        d = os.path.join(tex_root, colour, "roblox_1024")
+        if not os.path.isfile(os.path.join(d, "SC_Jacket_ColorMap.png")):
+            continue
+        mat.use_nodes = True
+        nt = mat.node_tree
+        nt.nodes.clear()
+        bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
+        nt.links.new(bsdf.outputs[0], nt.nodes.new("ShaderNodeOutputMaterial").inputs[0])
+
+        def tex(name, srgb):
+            n = nt.nodes.new("ShaderNodeTexImage")
+            n.image = bpy.data.images.load(os.path.join(d, name), check_existing=False)
+            n.image.colorspace_settings.name = "sRGB" if srgb else "Non-Color"
+            return n.outputs["Color"]
+
+        nt.links.new(tex("SC_Jacket_ColorMap.png", True), bsdf.inputs["Base Color"])
+        nt.links.new(tex("SC_Jacket_RoughnessMap.png", False), bsdf.inputs["Roughness"])
+        nt.links.new(tex("SC_Jacket_MetalnessMap.png", False), bsdf.inputs["Metallic"])
+        nm = nt.nodes.new("ShaderNodeNormalMap")
+        nt.links.new(tex("SC_Jacket_NormalMap.png", False), nm.inputs["Color"])
+        nt.links.new(nm.outputs["Normal"], bsdf.inputs["Normal"])
+        mat.name = "SC_Jacket_" + colour
+        os.makedirs(os.path.join(out, colour), exist_ok=True)
+        path = os.path.join(out, colour, "SC_Jacket_%s.fbx" % colour)
+        R.export_fbx(path, objects, embed_textures=True)
+        done[colour] = os.path.relpath(path, out)
+        log("textured FBX:", path)
+    return done
 
 
 def render_previews(blend, out):

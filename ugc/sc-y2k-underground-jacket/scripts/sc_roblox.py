@@ -276,14 +276,30 @@ def fit_official_outer_cage(template_outer, garment_ob, gap=0.025):
     return outer_from_inner(template_outer, garment_ob, name=template_outer.name, gap=gap)
 
 
-def export_fbx(path, objects):
+def export_fbx(path, objects, embed_textures=False):
+    """FBX for Roblox Studio's 3D importer: 1 Blender unit = 1 stud.
+
+    Studio applies the FBX node scale and reads the raw numbers as studs. A plain
+    Blender export (metres, unit scale 1.0) writes a x100 node scale (metres -> FBX
+    centimetres), and the jacket came into Studio 100x too big (297 studs wide).
+    Exporting with the scene unit scale set to 0.01 writes node scale 1 and the raw
+    vertex data in Blender units: the jacket came in at 2.975 studs (checked in
+    Studio 0.750). The scene's own unit scale is restored afterwards."""
     for o in bpy.context.selected_objects:
         o.select_set(False)
     for o in objects:
         o.select_set(True)
     bpy.context.view_layer.objects.active = objects[0]
-    bpy.ops.export_scene.fbx(filepath=path, use_selection=True, object_types={"ARMATURE", "MESH"},
-                             add_leaf_bones=False, bake_anim=False, use_mesh_modifiers=False,
-                             mesh_smooth_type="OFF", use_tspace=True, path_mode="STRIP",
-                             axis_forward="-Z", axis_up="Y", apply_unit_scale=True,
-                             apply_scale_options="FBX_SCALE_NONE", armature_nodetype="NULL")
+    us = bpy.context.scene.unit_settings
+    keep = us.scale_length
+    us.scale_length = 0.01
+    try:
+        bpy.ops.export_scene.fbx(filepath=path, use_selection=True, object_types={"ARMATURE", "MESH"},
+                                 add_leaf_bones=False, bake_anim=False, use_mesh_modifiers=False,
+                                 mesh_smooth_type="OFF", use_tspace=True,
+                                 path_mode="COPY" if embed_textures else "STRIP",
+                                 embed_textures=embed_textures,
+                                 axis_forward="-Z", axis_up="Y", apply_unit_scale=True,
+                                 apply_scale_options="FBX_SCALE_NONE", armature_nodetype="NULL")
+    finally:
+        us.scale_length = keep
