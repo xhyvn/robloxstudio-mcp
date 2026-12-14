@@ -27,7 +27,7 @@ only. None of their logos, stripes layout or signature graphics are copied.
 | F | Roughness | `build/textures/<colourway>/roughness.png` (+ `metalness.png`) |
 | G | Ambient Occlusion | `build/textures/<colourway>/ao.png` (Cycles bake × cavity) and `build/textures/ao_baked_2048.png` (raw bake) |
 | H | Front / back graphics | painted into the atlas; the back print is also a separate 4K RGBA decal: `build/textures/<colourway>/back_print_4k.png` |
-| I | Roblox preparation | collection `SC_Jacket_ROBLOX`: `SC_Jacket` (3,952 tris, 1 material), `SC_R15_Rig`, `SC_Jacket_InnerCage`, `SC_Jacket_OuterCage`; Roblox maps in `build/textures/<colourway>/roblox_1024/`; see [docs/ROBLOX_LAYERED_CLOTHING.md](docs/ROBLOX_LAYERED_CLOTHING.md) |
+| I | Roblox preparation | collection `SC_Jacket_ROBLOX`: `SC_Jacket` (3,968 tris, 1 material), `SC_R15_Rig`, `SC_Jacket_InnerCage`, `SC_Jacket_OuterCage`; Roblox maps in `build/textures/<colourway>/roblox_1024/`; see [docs/ROBLOX_LAYERED_CLOTHING.md](docs/ROBLOX_LAYERED_CLOTHING.md) |
 | J | FBX | `build/fbx/SC_Jacket_Roblox_LayeredClothing.fbx` (rig + mesh + placeholder cages); the upload FBX with Roblox's official cages is made by `scripts/fit_official_cages.py` (not committed: it contains Roblox template data) |
 | K | Renders | `build/renders/A_WashedBlack/` (front, back, side, ¾, hood, sleeve stripes, SC logo, chest, Roblox fitting front/back) and front/back/¾ for `B_DarkMaroon` and `C_DirtyWhite`; board: `build/SC_Y2K_Presentation_Board.jpg` |
 | — | Validation | `build/validation_report.json` |
@@ -49,7 +49,7 @@ python scripts/sc_board.py build                                  # presentation
 
 | Script | Role |
 |---|---|
-| `sc_geometry.py` | Parametric garment (pure numpy): body, sleeves, cuffs, hood, zipper, hardware, patches, stripes, template mannequin, collisions, pattern UVs. Two LODs: `hero` (154k tris) and `game` (3,952 tris) |
+| `sc_geometry.py` | Parametric garment (pure numpy): body, sleeves, cuffs, hood, zipper, hardware, patches, stripes, template mannequin, collisions, pattern UVs. Two LODs: `hero` (154k tris) and `game` (3,968 tris) |
 | `sc_layout.py` | Packs the pattern pieces into one 0–1 atlas at a uniform texel density |
 | `sc_graphics.py` | Original SC artwork (emblem, monogram, labels, typography) |
 | `sc_textures.py` | Texture painter: washed twill, topstitching, cracked screen print, stripes, ribs, zipper teeth, labels → Base/Normal/Roughness/Metal |
@@ -74,7 +74,8 @@ and the next step.
   `TORSO_KEYS`). The garment is modelled in a design space
   (template / 0.70, lifted 1.86) and converted back to template space (studs,
   origin at the hips) on output. Cropped hem above the waist, boxy body with
-  ~0.13–0.35 ease, dropped shoulder, extra-wide sleeves.
+  ~0.12–0.2 ease, dropped shoulder, relaxed sleeves (the first Roblox
+  upload had up to 0.35 ease and read as puffed up, so it was slimmed).
 * **Worn state:** hood **down** (a pouch on the upper back, sewn into the
   neckline) and front zip **open**.
 * **Problem:** a first pass with 0.585-stud sleeves read as a puffer
@@ -162,8 +163,12 @@ and the next step.
   spelling checked in the renders.
 
 ### Phase 7 · Roblox cage preparation
-* **Done:** Low-poly `SC_Jacket` (one mesh, one material, 3,952 tris). An
-  R15-named rig with geometric skinning: shoulder→elbow→wrist blends. Max 3
+* **Done:** Low-poly `SC_Jacket` (one mesh, one material, 3,968 tris). An
+  R15-named rig. Skinning is per part: body, hood and zipper follow
+  UpperTorso only; sleeves and cuffs blend shoulder→elbow→wrist.
+  Giving the body's side panels arm weights made the jacket tear open in
+  emotes, and the cut-out armhole showed the avatar, so the body wall is now
+  closed under the sleeve. Max 3
   influences per vertex and 0 unweighted vertices. Placeholder inner and
   outer cages with identical topology, for fitting checks in Blender.
   `scripts/fit_official_cages.py` replaces them with Roblox's official
@@ -179,7 +184,7 @@ and the next step.
   [docs/ROBLOX_LAYERED_CLOTHING.md](docs/ROBLOX_LAYERED_CLOTHING.md).
 
 ### Phase 8 · Export & validation
-* FBX re-imported in a clean Blender session: armature, mesh (3,952 tris,
+* FBX re-imported in a clean Blender session: armature, mesh (3,968 tris,
   1 material, UVs, vertex groups), and both cages present and parented to
   the rig. Roblox maps exported at 1024². Report:
   `build/validation_report.json`.

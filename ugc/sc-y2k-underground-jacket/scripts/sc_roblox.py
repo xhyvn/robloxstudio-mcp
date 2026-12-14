@@ -36,11 +36,24 @@ R15 = ["LowerTorso", "UpperTorso", "Head",
        "RightUpperLeg", "RightLowerLeg", "RightFoot"]
 
 
+# Parts that hang off the torso only. They are skinned 100 % to UpperTorso (hood top
+# blends a little into Head): giving the body's side panels arm weights made them
+# stretch and tear open when an emote lifted the arms.
+TORSO_ONLY_PARTS = ("01_Main_Body", "04_Hood_Outer", "05_Hood_Inner", "08_Front_Zipper",
+                    "09_Zipper_Hardware")
+TORSO_GROUP = "_sc_torso_only"
+
+
 def join_game_mesh(objs, coll, material):
-    """Join GAME_* objects into a single mesh named SC_Jacket with one material."""
+    """Join GAME_* objects into a single mesh named SC_Jacket with one material.
+    Vertices of TORSO_ONLY_PARTS are tagged with the TORSO_GROUP vertex group."""
     for o in bpy.context.selected_objects:
         o.select_set(False)
     obs = list(objs)
+    for o in obs:
+        g = o.vertex_groups.new(name=TORSO_GROUP)
+        if o.name.removeprefix("GAME_") in TORSO_ONLY_PARTS:
+            g.add(list(range(len(o.data.vertices))), 1.0, "REPLACE")
     for o in obs:
         o.select_set(True)
     bpy.context.view_layer.objects.active = obs[0]
@@ -56,6 +69,9 @@ def join_game_mesh(objs, coll, material):
     bm = bmesh.new()
     bm.from_mesh(ob.data)
     bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)
+    loose = [v for v in bm.verts if not v.link_faces]
+    if loose:
+        bmesh.ops.delete(bm, geom=loose, context="VERTS")
     bmesh.ops.triangulate(bm, faces=bm.faces, quad_method="BEAUTY", ngon_method="BEAUTY")
     bm.to_mesh(ob.data)
     bm.free()
@@ -148,9 +164,10 @@ def build_armature(coll):
     return ob
 
 
-def skin_weights(co):
+def skin_weights(co, torso_only=False):
     """Geometric skinning for a jacket vertex (template space) -> {bone: weight},
-    <= 3 influences. Evaluated in design space, where the garment was modelled."""
+    <= 3 influences. Evaluated in design space, where the garment was modelled.
+    torso_only: the vertex belongs to a part that never follows the arm bones."""
     p = G.to_design(co)
     side = 1 if p[0] >= 0 else -1
     pre = "Left" if side > 0 else "Right"
@@ -161,7 +178,7 @@ def skin_weights(co):
     # how "arm-like" is this vertex: outside the armhole and close to the arm axis
     on_arm = G.smoothstep(0.80, 1.02, abs(p[0])) if p[2] < 3.95 else 0.0
     on_arm *= float(radial < 0.75)
-    a = on_arm * G.smoothstep(-0.05, 0.25, t_raw if t_raw < 0 else L)
+    a = 0.0 if torso_only else on_arm * G.smoothstep(-0.05, 0.25, t_raw if t_raw < 0 else L)
     if a > 0:
         lower = G.smoothstep(G.UPPER_ARM - 0.15, G.UPPER_ARM + 0.15, L)
         hand = G.smoothstep(G.UPPER_ARM + G.FORE_ARM - 0.05, G.UPPER_ARM + G.FORE_ARM + 0.15, L)
@@ -182,9 +199,13 @@ def skin(ob, rig):
     for name in ["Root", "HumanoidRootNode"] + R15:
         if name not in ob.vertex_groups:
             ob.vertex_groups.new(name=name)
+    tg = ob.vertex_groups.get(TORSO_GROUP)
     for v in ob.data.vertices:
-        for bone, wt in skin_weights(v.co).items():
+        torso = tg is not None and any(g.group == tg.index and g.weight > 0.5 for g in v.groups)
+        for bone, wt in skin_weights(v.co, torso).items():
             ob.vertex_groups[bone].add([v.index], wt, "REPLACE")
+    if tg is not None:
+        ob.vertex_groups.remove(tg)
     ob.parent = rig
     mod = ob.modifiers.new("R15", "ARMATURE")
     mod.object = rig

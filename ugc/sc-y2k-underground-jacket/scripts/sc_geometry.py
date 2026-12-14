@@ -296,20 +296,21 @@ TORSO_KEYS = np.array([  # z, a, b, n, yc
 ])
 
 # Jacket body profile from inside the hem facing, round the hem, up to the neckline.
-# Boxy oversized fit: ~0.13 ease at the front, ~0.2 at the back, ~0.35 at the sides;
-# cropped hem just below the natural waist; the shoulder line slopes from the neck
-# down to a seam dropped onto the upper arm.
+# Relaxed (not ballooning) fit for layered clothing: ~0.12-0.15 ease front and back,
+# ~0.17-0.2 at the sides (the first, boxy version had up to 0.37 and read as puffed
+# up on Roblox avatars); cropped hem just below the natural waist; the shoulder line
+# slopes from the neck down to a seam dropped onto the upper arm.
 BODY_KEYS = np.array([  # z, a, b, n, yc
-    [2.72, 0.900, 0.590, 2.7, -0.10],
-    [2.585, 0.912, 0.601, 2.7, -0.10],
-    [2.575, 0.940, 0.623, 2.7, -0.10],
-    [2.66, 0.955, 0.633, 2.7, -0.10],
-    [2.90, 0.968, 0.645, 2.7, -0.10],
-    [3.30, 0.975, 0.650, 2.7, -0.09],
-    [3.68, 0.985, 0.632, 2.7, -0.065],
-    [3.87, 0.965, 0.605, 2.7, -0.05],
-    [4.00, 0.830, 0.540, 2.5, -0.04],
-    [4.115, 0.660, 0.460, 2.3, -0.03],
+    [2.72, 0.745, 0.540, 2.7, -0.12],
+    [2.585, 0.757, 0.551, 2.7, -0.12],
+    [2.575, 0.785, 0.573, 2.7, -0.12],
+    [2.66, 0.795, 0.580, 2.7, -0.12],
+    [2.90, 0.795, 0.580, 2.7, -0.12],
+    [3.30, 0.840, 0.585, 2.7, -0.10],
+    [3.68, 0.880, 0.560, 2.7, -0.06],
+    [3.87, 0.880, 0.545, 2.7, -0.05],
+    [4.00, 0.790, 0.510, 2.5, -0.04],
+    [4.115, 0.650, 0.455, 2.3, -0.03],
     [4.18, 0.540, 0.400, 2.1, -0.03],
     [4.24, 0.440, 0.360, 2.0, -0.03],
 ])
@@ -334,7 +335,11 @@ NECK_FRONT_DROP = 0.11
 # root ring stays ~0.04 inside the body, its top just under the shoulder corner.
 # The hole (y/z ellipse centred where the sleeve axis crosses the side wall) stays inside
 # the sleeve's footprint on the wall, so no opening shows around the seam.
-ARMHOLE = dict(c=np.array([0.833, -0.06, 3.48]), hz=3.445, ry=0.25, rz=0.34)
+ARMHOLE = dict(c=np.array([0.80, -0.06, 3.48]), hz=3.445, ry=0.25, rz=0.34)
+# The body wall is NOT cut open under the sleeve: when an emote lifts the arm, the
+# sleeve root swings away from the body and the closed wall (jacket fabric) shows
+# instead of a hole onto the avatar. Hidden while the arm hangs.
+ARMHOLE_CUT = False
 SLEEVE_ROOT_DIR = np.array([0.25, 0.0, -0.065])  # leaves the body ~15 deg below level
 
 STRIPE_W, STRIPE_GAP = 0.058, 0.042
@@ -530,6 +535,8 @@ def build_body(lod):
         def m(r, c0):
             # cut a face only if all its corners are in the hole: the opening never
             # grows past the ellipse (and the sleeve covering it) at coarse LODs
+            if not ARMHOLE_CUT:
+                return True
             quad = Pg[r:r + 2, [c0, c0 + 1]].reshape(-1, 3)
             return not all(in_armhole(qq) for qq in quad)
         return m
@@ -549,6 +556,8 @@ def build_body(lod):
     Pm = Po
 
     def mask_b(r, c0):
+        if not ARMHOLE_CUT:
+            return True
         quad = Pm[r:r + 2, [c0, c0 + 1]].reshape(-1, 3)
         return not all(in_armhole(qq) for qq in quad)
     add_grid(part, Po, U, V, "back", "shell", cols=bcols, outward=outward, face_mask=mask_b)
@@ -610,7 +619,7 @@ def sleeve_axis(side, s):
 
 def sleeve_radius(s):
     keys_s = np.array([0.0, 0.10, 0.32, 0.55, 0.78, 0.90, 0.965, 1.0])
-    keys_r = np.array([0.330, 0.372, 0.398, 0.405, 0.392, 0.350, 0.298, 0.250])
+    keys_r = np.array([0.300, 0.322, 0.330, 0.318, 0.298, 0.270, 0.240, 0.212])
     return np.interp(s, keys_s, keys_r)
 
 
@@ -777,12 +786,12 @@ def build_cuff(side, lod):
     D = FORE_DIR * np.array([side, 1, 1])
     # profile along the arm: (L, radius)
     prof = np.array([
-        [SLEEVE_END_L - 0.06, 0.245],
-        [SLEEVE_END_L + 0.04, 0.238],
-        [SLEEVE_END_L + CUFF_LEN - 0.02, 0.229],
-        [SLEEVE_END_L + CUFF_LEN, 0.216],
-        [SLEEVE_END_L + CUFF_LEN - 0.02, 0.203],
-        [SLEEVE_END_L + 0.02, 0.212],
+        [SLEEVE_END_L - 0.06, 0.205],
+        [SLEEVE_END_L + 0.04, 0.199],
+        [SLEEVE_END_L + CUFF_LEN - 0.02, 0.191],
+        [SLEEVE_END_L + CUFF_LEN, 0.180],
+        [SLEEVE_END_L + CUFF_LEN - 0.02, 0.168],
+        [SLEEVE_END_L + 0.02, 0.176],
     ])
     if L["detail"]:
         prof = catmull(prof, [3, 10, 3, 3, 10])

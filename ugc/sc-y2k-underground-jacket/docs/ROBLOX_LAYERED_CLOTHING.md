@@ -13,11 +13,11 @@
 |---|---|---|
 | Single low-poly garment mesh `SC_Jacket`, one material / one texture set | ✅ automated | `build/fbx/SC_Jacket_Roblox_LayeredClothing.fbx`, collection `SC_Jacket_ROBLOX` in the .blend |
 | Garment design | hood worn **down** (lying on the upper back, sewn into the neckline), front zip worn **open** with facings, drawcords hanging from eyelets on the hood | `scripts/sc_geometry.py` |
-| Triangle count | ✅ **3,952 tris** (budget assumed 4,000 — **UNVERIFIED**) | `build/validation_report.json` |
+| Triangle count | ✅ **3,968 tris** (budget assumed 4,000 — **UNVERIFIED**) | `build/validation_report.json` |
 | UVs inside 0–1, no overlaps on graphic regions | ✅ validated | `build/uv/` |
 | PBR maps for SurfaceAppearance: Color (with baked AO), Normal (OpenGL +Y), Roughness, Metalness | ✅ 1024² per colourway (size limit **UNVERIFIED**) | `build/textures/<colourway>/roblox_1024/` |
 | Ambient Occlusion | ✅ baked in Cycles, multiplied into ColorMap (SurfaceAppearance is assumed to have no AO slot, **UNVERIFIED**); a separate `ao.png` is also delivered | `build/textures/<colourway>/ao.png` |
-| Armature with R15 bone names | ✅ automated, geometric skin weights, max 3 influences/vertex, 0 unweighted vertices | `SC_R15_Rig` |
+| Armature with R15 bone names | ✅ automated, max 3 influences/vertex, 0 unweighted vertices. Body, hood and zipper follow `UpperTorso` only (hood top blends a little into `Head`); only sleeves, cuffs and sleeve patches follow the arm bones | `SC_R15_Rig`, `sc_roblox.skin` |
 | Proportions / pose | ✅ built on the joint positions and torso profile measured from Roblox's official `Combined-Template` (template space: origin at the hips, Z up, avatar faces −Y, 1 unit = 1 stud) | `TEMPLATE_BONES`, `TORSO_KEYS` in `sc_geometry.py` |
 | `SC_Jacket_InnerCage` / `SC_Jacket_OuterCage` in the main build | ⚠️ **placeholders** for fitting checks in Blender: same topology as each other, **not** Roblox's template cages | `SC_Jacket_ROBLOX` collection |
 | Upload FBX with the **official** cages | ⚙️ scripted: `scripts/fit_official_cages.py`, run on a machine that has the Roblox template | `build/roblox_official/` (not committed: it contains Roblox template data) |
@@ -118,8 +118,29 @@ outside the cage is **UNVERIFIED**.
 * The **hood is down**, as a pouch on the upper back sewn into the neckline;
   its shape comes from `HOOD_C_KEYS` / `HOOD_R_KEYS`. On very wide bodies the
   cage deformation may stretch it.
-* **Extra-wide sleeves** (radius up to ~0.5 stud) are intentional. On very
-  wide avatar bodies the cage deformation may push them further out.
+* **Relaxed sleeves** (radius up to ~0.33 stud, cuff ~0.2). The first upload
+  had up to 0.405 stud sleeves and ~0.35 stud side ease and looked puffed up
+  on avatars; it was slimmed down. On very wide avatar bodies the cage
+  deformation still pushes the jacket further out.
+
+## Emotes: torn sides and visible body (fixed)
+
+The first upload looked torn during emotes, with the avatar's body showing.
+Two causes, both fixed in the generator:
+
+1. The side panels of the body (|x| > 0.8 in design space) were weighted to
+   the upper-arm bones, so raising an arm stretched them away from the rest of
+   the body. Now every vertex of `01_Main_Body`, the hood, the zipper and its
+   hardware is skinned to `UpperTorso` only (`sc_roblox.TORSO_ONLY_PARTS`); the
+   arm bones drive only the sleeves, cuffs and the patches on them.
+2. The body wall was cut open under the sleeve (armhole). With the arm down
+   the sleeve covered the hole; with the arm up it opened onto the avatar. The
+   wall is now closed (`sc_geometry.ARMHOLE_CUT = False`, +16 tris), so a lifted
+   sleeve shows jacket fabric.
+
+Checked in Blender with both upper arms rotated 100°: the body stays closed
+and no avatar surface shows through. How it looks in Roblox emotes, where the
+outer cage also deforms the jacket, still needs a Studio check.
 * The **hem drawcord clips and hood drawcords** are rigid geometry skinned to
   `UpperTorso`. They won't swing. The hood cords are draped once (a small
   chain simulation against the hood and chest) when the mesh is generated.
