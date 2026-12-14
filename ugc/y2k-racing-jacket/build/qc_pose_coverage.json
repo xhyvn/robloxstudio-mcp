@@ -1,0 +1,51 @@
+{
+ "rest_covered_upperarm": 494,
+ "rest_covered_torso": 1142,
+ "poses": {
+  "rest": {
+   "exposed_upperarm": 0,
+   "exposed_torso": 0,
+   "exposed_upperarm_pct": 0.0
+  },
+  "arms_up": {
+   "exposed_upperarm": 4,
+   "exposed_torso": 4,
+   "exposed_upperarm_pct": 0.8
+  },
+  "arms_forward": {
+   "exposed_upperarm": 0,
+   "exposed_torso": 4,
+   "exposed_upperarm_pct": 0.0
+  },
+  "arms_fwd_up": {
+   "exposed_upperarm": 0,
+   "exposed_torso": 4,
+   "exposed_upperarm_pct": 0.0
+  },
+  "arms_back": {
+   "exposed_upperarm": 0,
+   "exposed_torso": 4,
+   "exposed_upperarm_pct": 0.0
+  },
+  "arms_side_T": {
+   "exposed_upperarm": 4,
+   "exposed_torso": 4,
+   "exposed_upperarm_pct": 0.8
+  },
+  "arms_down": {
+   "exposed_upperarm": 0,
+   "exposed_torso": 0,
+   "exposed_upperarm_pct": 0.0
+  },
+  "arms_across": {
+   "exposed_upperarm": 0,
+   "exposed_torso": 4,
+   "exposed_upperarm_pct": 0.0
+  },
+  "arms_side_up45": {
+   "exposed_upperarm": 4,
+   "exposed_torso": 4,
+   "exposed_upperarm_pct": 0.8
+  }
+ }
+}

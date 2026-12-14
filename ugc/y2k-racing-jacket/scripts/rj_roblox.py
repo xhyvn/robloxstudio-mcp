@@ -42,6 +42,10 @@ R15 = ["LowerTorso", "UpperTorso", "Head",
 # (with their straps) follow the arm bones.
 TORSO_ONLY_PARTS = ("01_Main_Body", "08_Front_Zipper", "09_Zipper_Hardware", "10_Chest_Patches")
 TORSO_GROUP = "_rj_torso_only"
+# Sleeves and cuffs follow the arm bones over their whole length: the sleeve root sits
+# on the shoulder joint, so it turns with the arm about the same pivot.
+ARM_PARTS = ("02_Left_Sleeve", "03_Right_Sleeve", "06_Left_Cuff", "07_Right_Cuff")
+ARM_GROUP = "_rj_arm"
 
 
 def join_game_mesh(objs, coll, material):
@@ -53,6 +57,9 @@ def join_game_mesh(objs, coll, material):
     for o in obs:
         g = o.vertex_groups.new(name=TORSO_GROUP)
         if o.name.removeprefix("GAME_") in TORSO_ONLY_PARTS:
+            g.add(list(range(len(o.data.vertices))), 1.0, "REPLACE")
+        g = o.vertex_groups.new(name=ARM_GROUP)
+        if o.name.removeprefix("GAME_") in ARM_PARTS:
             g.add(list(range(len(o.data.vertices))), 1.0, "REPLACE")
     for o in obs:
         o.select_set(True)
@@ -164,10 +171,11 @@ def build_armature(coll):
     return ob
 
 
-def skin_weights(co, torso_only=False):
+def skin_weights(co, torso_only=False, arm=False):
     """Geometric skinning for a jacket vertex (template space) -> {bone: weight},
     <= 3 influences. Evaluated in design space, where the garment was modelled.
-    torso_only: the vertex belongs to a part that never follows the arm bones."""
+    torso_only: the vertex belongs to a part that never follows the arm bones.
+    arm: the vertex belongs to a sleeve / cuff: fully on the arm bones."""
     p = G.to_design(co)
     side = 1 if p[0] >= 0 else -1
     pre = "Left" if side > 0 else "Right"
@@ -179,6 +187,8 @@ def skin_weights(co, torso_only=False):
     on_arm = G.smoothstep(0.80, 1.02, abs(p[0])) if p[2] < 3.95 else 0.0
     on_arm *= float(radial < 0.75)
     a = 0.0 if torso_only else on_arm * G.smoothstep(-0.05, 0.25, t_raw if t_raw < 0 else L)
+    if arm:
+        a = 1.0
     if a > 0:
         lower = G.smoothstep(G.UPPER_ARM - 0.15, G.UPPER_ARM + 0.15, L)
         hand = G.smoothstep(G.UPPER_ARM + G.FORE_ARM - 0.05, G.UPPER_ARM + G.FORE_ARM + 0.15, L)
@@ -200,12 +210,15 @@ def skin(ob, rig):
         if name not in ob.vertex_groups:
             ob.vertex_groups.new(name=name)
     tg = ob.vertex_groups.get(TORSO_GROUP)
+    ag = ob.vertex_groups.get(ARM_GROUP)
     for v in ob.data.vertices:
         torso = tg is not None and any(g.group == tg.index and g.weight > 0.5 for g in v.groups)
-        for bone, wt in skin_weights(v.co, torso).items():
+        arm = ag is not None and any(g.group == ag.index and g.weight > 0.5 for g in v.groups)
+        for bone, wt in skin_weights(v.co, torso, arm).items():
             ob.vertex_groups[bone].add([v.index], wt, "REPLACE")
-    if tg is not None:
-        ob.vertex_groups.remove(tg)
+    for g in (tg, ag):
+        if g is not None:
+            ob.vertex_groups.remove(g)
     ob.parent = rig
     mod = ob.modifiers.new("R15", "ARMATURE")
     mod.object = rig

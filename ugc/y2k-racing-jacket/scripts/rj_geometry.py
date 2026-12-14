@@ -341,7 +341,13 @@ ARMHOLE = dict(c=np.array([0.80, -0.06, 3.48]), hz=3.445, ry=0.25, rz=0.34)
 # sleeve root swings away from the body and the closed wall (jacket fabric) shows
 # instead of a hole onto the avatar. Hidden while the arm hangs.
 ARMHOLE_CUT = False
-SLEEVE_ROOT_DIR = np.array([0.25, 0.0, -0.065])  # leaves the body ~15 deg below level
+# The sleeve starts this far BEHIND the shoulder joint (inside the body, over the top
+# of the arm) and is skinned rigidly to the upper arm. It then turns about its own
+# root, like the avatar's arm: in any emote the root stays inside the jacket body and
+# the arm stays inside the sleeve. (The first version set a dropped sleeve ~0.4 below
+# the joint: lifting the arm swung that root out of the body, opening a gap at the
+# shoulder and showing the back of the upper arm.)
+SLEEVE_ROOT_BACK = 0.12
 
 # Sleeve pattern line: column 0 of every sleeve / cuff ring sits on the outer top of
 # the arm, rotated slightly to the front (centre of the black racing panel).
@@ -581,8 +587,10 @@ def bezier_d(P0, P1, P2, P3, t):
 
 
 def sleeve_axis(side, s):
-    P0 = ARMHOLE["c"].copy()
-    P1 = P0 + SLEEVE_ROOT_DIR  # leaves the body almost level, then drops
+    # The sleeve is set on the avatar's shoulder joint and follows the upper arm, so it
+    # turns about the same pivot as the arm (see SLEEVE_ROOT_BACK).
+    P0 = SHOULDER_JOINT - ARM_DIR * SLEEVE_ROOT_BACK
+    P1 = SHOULDER_JOINT + ARM_DIR * 0.45
     P3 = cuff_axis(1, SLEEVE_END_L)
     P2 = P3 - FORE_DIR * 0.95  # near the elbow; end tangent = forearm, lines up with the cuff
     A = bezier(P0, P1, P2, P3, s)
@@ -595,15 +603,17 @@ def sleeve_axis(side, s):
 
 def sleeve_radius(s):
     # balloon sleeve: full through the forearm, then gathered into the cuff. Kept
-    # moderate (peak 0.345) so it doesn't read as puffed up on Roblox avatars.
-    keys_s = np.array([0.0, 0.10, 0.32, 0.55, 0.74, 0.86, 0.95, 1.0])
-    keys_r = np.array([0.300, 0.318, 0.330, 0.342, 0.345, 0.318, 0.250, 0.190])
+    # moderate (peak 0.345) so it doesn't read as puffed up on Roblox avatars. The
+    # root (behind the shoulder joint) is a narrower cap over the top of the arm, so its
+    # open end stays inside the jacket body whichever way the arm turns.
+    keys_s = np.array([0.0, 0.035, 0.08, 0.16, 0.32, 0.55, 0.74, 0.86, 0.95, 1.0])
+    keys_r = np.array([0.215, 0.265, 0.300, 0.318, 0.330, 0.342, 0.345, 0.318, 0.250, 0.190])
     return np.interp(s, keys_s, keys_r)
 
 
 def sleeve_root_oval(s):
-    """Sleeve cross-section is taller than wide where it joins the deep armhole."""
-    return 0.17 * (1.0 - smoothstep(0.0, 0.3, s))
+    """Round sleeve cross-section (the root turns with the arm, no armhole shaping)."""
+    return 0.0 * s
 
 
 def sleeve_frame(side, s):
@@ -710,7 +720,10 @@ def collide_sleeve(P, s):
     rows, cols, _ = P.shape
     z_lo, z_hi = BODY_KEYS[2, 0] - 0.015, BODY_KEYS[7, 0] + 0.01
     for j in range(rows):
-        w = smoothstep(0.10, 0.25, s[j])
+        # only the lower sleeve, hanging beside the body: the upper sleeve keeps its
+        # round section around the arm (flattening it onto the body would let the arm
+        # through when it turns)
+        w = smoothstep(0.30, 0.45, s[j])
         if w <= 0:
             continue
         for i in range(cols):

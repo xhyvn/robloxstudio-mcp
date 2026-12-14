@@ -54,6 +54,7 @@ builds everything else in about 2 minutes.
 | `run_pipeline.py` | Runs everything and writes the deliverables |
 | `fit_official_cages.py` | Puts the jacket on Roblox's official template and fits its outer cage |
 | `studio_wear_on_avatar.luau` | Studio Command Bar: wears the imported jacket on your own avatar |
+| `qc_pose_coverage.py` | Emote-pose QC: poses the arms and measures how much of the avatar shows through the jacket |
 
 ## Design
 
@@ -81,7 +82,11 @@ builds everything else in about 2 minutes.
 
 ## Roblox fixes carried over from the previous jacket (tested in Studio)
 
-* **Per-part skinning:** body, collar, zip and chest patch follow `UpperTorso` only; sleeves and cuffs follow the arm bones. The previous jacket's side panels had arm weights and tore open in emotes.
+* **Per-part skinning:** body, collar, zip and chest patch follow `UpperTorso` only; sleeves and cuffs follow the arm bones over their whole length. The previous jacket's side panels had arm weights and tore open in emotes.
+* **Sleeves set on the shoulder joint:** each sleeve starts 0.12 behind the avatar's shoulder joint, follows the upper arm, and turns with the arm about the same pivot. Its root stays inside the jacket body in every pose, and the arm stays inside the sleeve.
+  * Found in Studio on the first version: the sleeve was set about 0.4 below the joint, and in emotes its root swung out of the body.
+  * That left a visible break at the shoulder and showed the back of the upper arm.
+  * The black shoulder yoke now runs into an all-black sleeve cap, so the shoulder seam reads as one black panel, as in the reference.
 * **Closed body wall under the sleeves:** a raised arm shows jacket fabric, not the avatar.
 * **FBX scale:** exported with scene unit scale 0.01, so the jacket imports at its real size in studs. Without it, it came in 100× too big.
 * **Embedded textures:** Studio builds the SurfaceAppearance itself. Without them the import came in white.
@@ -95,13 +100,13 @@ Checked on the committed build (`build/validation_report.json`, renders):
 |---|---|
 | Game mesh | 3,240 triangles, 1,816 vertices (body 1,284, sleeves 640 each, cuffs 192 each, zip 120, hardware 156, patch 16) |
 | Hero mesh (renders only) | 114,588 triangles |
-| Skinning | max 3 bone influences, 0 unweighted vertices |
+| Skinning | max 2 bone influences, 0 unweighted vertices |
 | UVs | all inside 0–1; the bounding rectangles of the 15 islands and swatches do not overlap; uniform texel density (see `Racing_Jacket_UV.png`) |
 | Symmetry | game mesh mirrored left/right: mean deviation 0.0007 stud; the only vertices off by more than 0.01 stud are the 18 of the checkered patch, which is on one side by design |
 | Cages | placeholder inner/outer cages share the jacket rig; official cages: see the guide |
 | Size | 2.91 × 1.80 × 0.85 studs (W × H × D) on the R15 template |
 | Textures | 2048² masters; 1024² Roblox set |
-| Arms-raised pose (100°, `renders/Burgundy/10_qc_arms_raised_pose.png`) | body wall stays closed, no tearing, avatar not exposed |
+| Emote poses (`scripts/qc_pose_coverage.py`, `build/qc_pose_coverage.json`, `renders/Burgundy/10_qc_emote_poses.jpg`) | template mannequin posed per rigid R15 part in 8 arm poses (up, forward, forward-up, back, T, down, across the chest, 45° up) <br> share of the upper arm, covered at rest, that shows: 0–0.8 % (first version: 1.4–15 %) <br> shoulder gap at rest: none (first version: avatar shoulder visible between body and sleeve) <br> only the waist below the cropped hem shows when the arms rise |
 | Waist attachment | `studio_wear_on_avatar.luau` offset (0, −0.6347, 0.0194) from the bone head and mesh centre |
 
 **UNVERIFIED until checked in Roblox Studio:**

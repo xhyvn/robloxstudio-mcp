@@ -239,7 +239,10 @@ SLEEVE_PANEL_FWD = 0.14  # panel centre turned this far (u) toward the front of 
 
 
 def sleeve_panel_w(s):
-    return SLEEVE_PANEL - 0.22 * G.smoothstep(0.60, 0.88, s)
+    # all black at the root, where the sleeve meets the black shoulder yoke (no seam
+    # line between two colours on the shoulder), narrowing into the outer panel
+    return (SLEEVE_PANEL - 0.22 * G.smoothstep(0.60, 0.88, s)
+            + 0.60 * (1.0 - G.smoothstep(0.10, 0.24, s)))
 
 
 def paint(cw_name, layout, parts_hero, parts_game, res, outdir, seed=7, decal_res=None):
@@ -419,7 +422,7 @@ def paint(cw_name, layout, parts_hero, parts_game, res, outdir, seed=7, decal_re
         if rot == 90:
             chev = chev.transpose(Image.FLIP_TOP_BOTTOM)
         A.stamp(chev, isl, uc, slv.v_at(isl, 0.79), 0.26, offw, 0.95, height=0.3, rough=0.5)
-        A.stamp(GX.star5(256), isl, uc, slv.v_at(isl, 0.08), 0.09, offw, 0.95, height=0.2)
+        A.stamp(GX.star5(256), isl, uc, slv.v_at(isl, 0.20), 0.09, offw, 0.95, height=0.2)
 
     # --- checkered patch ---------------------------------------------------------------
     I = layout["islands"]["patch_check"]

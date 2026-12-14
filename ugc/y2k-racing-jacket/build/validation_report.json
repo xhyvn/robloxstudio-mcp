@@ -2,7 +2,7 @@
   "summary": {
     "game_mesh_triangles": 3240,
     "game_mesh_vertices": 1816,
-    "max_bone_influences_per_vertex": 3,
+    "max_bone_influences_per_vertex": 2,
     "unweighted_vertices": 0,
     "uv_in_0_1": true,
     "cage_topology_match": true,
@@ -11,7 +11,7 @@
       0.851,
       1.802
     ],
-    "texture_atlas_texel_scale_uv_per_stud": 0.2036
+    "texture_atlas_texel_scale_uv_per_stud": 0.1947
   },
   "bones": [
     "Root",
