@@ -1,0 +1,116 @@
+# Y2K Racing Cropped Jacket — Roblox 3D Layered Clothing
+
+A cropped motorsport track jacket in burgundy, jet black and off-white: stand
+collar, full-length silver zip, balloon sleeves, ribbed cuffs with snap straps,
+and embroidered racing graphics. Built entirely with the Blender Python API
+(`bpy`), from parametric pattern pieces to the Roblox upload FBX.
+
+All graphics and wording are original and fictional ("FULL THROTTLE",
+"RACING DEPT.", the "02" crest). No brand logo or trademark from the
+reference image or elsewhere is used.
+
+![preview](build/Racing_Jacket_Preview.png)
+
+## Deliverables (`build/`)
+
+| File | What it is |
+|---|---|
+| `Racing_Jacket.blend` | Complete editable project: hero mesh (renders), low-poly Roblox mesh, R15 rig, placeholder cages, studio and cameras. Textures are referenced from `build/textures/` |
+| `Racing_Jacket.fbx` | Low-poly Roblox mesh + R15 rig + placeholder cages, textures embedded, exported at 1 Blender unit = 1 stud for Studio |
+| `Racing_Jacket_BaseColor.png` | 2048², sRGB, AO multiplied in |
+| `Racing_Jacket_Normal.png` | 2048², tangent space, OpenGL (+Y) |
+| `Racing_Jacket_Roughness.png` | 2048², linear |
+| `Racing_Jacket_Metalness.png` | 2048², linear (extra: zip, snaps and toggles are metal) |
+| `Racing_Jacket_UV.png` | UV layout over the colour map |
+| `Racing_Jacket_Preview.png` | All renders on one sheet |
+| `Roblox_Import_Guide.txt` | Step by step: official cages, Studio import, Accessory Fitting Tool, validation |
+| `renders/Burgundy/` | Front, back, left, right, 45°, embroidery, zip and collar, sleeve, checkered patch and varsity letter close-ups, R15 avatar front and back |
+| `textures/Burgundy/roblox_1024/` | The four maps at 1024² for the Studio import |
+| `validation_report.json` | Triangles, weights, UV bounds, cage topology, size |
+
+The upload FBX with Roblox's **official** cages is made locally by
+`scripts/fit_official_cages.py` from Roblox's own template, so it is not
+committed (it contains Roblox template data). See the import guide.
+
+## Build
+
+```
+pip install bpy pillow numpy        # or run inside Blender 4.2+ / 5.x
+python scripts/run_pipeline.py --out build
+# Blender: blender -b -P scripts/run_pipeline.py -- --out build
+```
+
+About 16 minutes on 4 CPU cores (most of it Cycles renders). `--skip-renders`
+builds everything else in about 2 minutes.
+
+| Script | Role |
+|---|---|
+| `rj_geometry.py` | Parametric garment (numpy only): body with stand collar, sleeves, cuffs with straps, zip, hardware, checkered patch, pattern UVs; `hero` and `game` LODs |
+| `rj_layout.py` | UV atlas: uniform texel density, no overlapping islands |
+| `rj_graphics.py` | Original artwork: star, crest, checkered flag, varsity letter, chevrons, typography |
+| `rj_textures.py` | Texture painter: colour blocking, twill / nylon / rib, topstitching, embroidery height, zip teeth |
+| `rj_blender.py` | Meshes, modifiers (Solidify, Bevel, Subsurf, Weighted Normal), materials, studio |
+| `rj_roblox.py` | Join, AO bake, R15 rig and skinning, placeholder cages, Studio-scale FBX export |
+| `run_pipeline.py` | Runs everything and writes the deliverables |
+| `fit_official_cages.py` | Puts the jacket on Roblox's official template and fits its outer cage |
+| `studio_wear_on_avatar.luau` | Studio Command Bar: wears the imported jacket on your own avatar |
+
+## Design
+
+* **Colour placement:**
+  * collar, raglan shoulder yoke and the outer sleeve panels: jet black #151519
+  * upper chest: off-white #E9E7E2
+  * lower chest, waistband and sleeve undersides: burgundy #791F32
+  * star and crest: racing red #B9283D
+  * zip and snaps: silver #B7B7B7
+  * the cuffs are black rib with a burgundy band
+  * a black piping separates the off-white and burgundy; a black line tops the waistband
+* **Graphics follow the reference image's layout:**
+  * star across the colour line on the wearer's right chest (on the image's left), crest on the wearer's left chest
+  * script line "built for the fast lane"
+  * off-white racing stripe across the body
+  * checkered patch (raised geometry) and varsity "A" on the lower front
+  * sleeves: "★ FULL THROTTLE ★ RACING DEPT. ★" with chevron arrows and piping
+  * back: star, "FULL THROTTLE" and "RACING DEPT. — EST. 2002 — No. 02"
+
+  The brief says "left chest: star". The reference image puts it on the wearer's right, and the image was followed.
+* **Fit:**
+  * slightly oversized cropped body, ending above the waist
+  * balloon sleeves: radius peaks at 0.345 design units (about 0.24 stud) on the forearm, gathered into the cuff
+  * these are moderate on purpose: the previous jacket read as puffed up on Roblox avatars
+
+## Roblox fixes carried over from the previous jacket (tested in Studio)
+
+* **Per-part skinning:** body, collar, zip and chest patch follow `UpperTorso` only; sleeves and cuffs follow the arm bones. The previous jacket's side panels had arm weights and tore open in emotes.
+* **Closed body wall under the sleeves:** a raised arm shows jacket fabric, not the avatar.
+* **FBX scale:** exported with scene unit scale 0.01, so the jacket imports at its real size in studs. Without it, it came in 100× too big.
+* **Embedded textures:** Studio builds the SurfaceAppearance itself. Without them the import came in white.
+* **HSR data:** generate the upload accessory with the Accessory Fitting Tool from a fresh import. An old accessory given a new mesh fails the HSR check.
+
+## Quality control
+
+Checked on the committed build (`build/validation_report.json`, renders):
+
+| Check | Result |
+|---|---|
+| Game mesh | 3,240 triangles, 1,816 vertices (body 1,284, sleeves 640 each, cuffs 192 each, zip 120, hardware 156, patch 16) |
+| Hero mesh (renders only) | 114,588 triangles |
+| Skinning | max 3 bone influences, 0 unweighted vertices |
+| UVs | all inside 0–1, no overlapping islands, uniform texel density (see `Racing_Jacket_UV.png`) |
+| Cages | placeholder inner/outer cages share the jacket rig; official cages: see the guide |
+| Size | 2.91 × 1.80 × 0.85 studs (W × H × D) on the R15 template |
+| Textures | 2048² masters; 1024² Roblox set |
+| Arms-raised pose (100°, `renders/Burgundy/10_qc_arms_raised_pose.png`) | body wall stays closed, no tearing, avatar not exposed |
+| Waist attachment | `studio_wear_on_avatar.luau` offset (0, −0.6347, 0.0194) from the bone head and mesh centre |
+
+**UNVERIFIED until checked in Roblox Studio:**
+* current upload triangle and texture limits
+* the Accessory Fitting Tool result on other body types
+* emotes on the uploaded item
+
+## Limitations
+
+* **Placeholder cages:** the cages in `Racing_Jacket.fbx` are generated placeholders. The upload needs Roblox's official cages: run `fit_official_cages.py` on your machine with Roblox's template (steps in the guide).
+* **Embroidery and rib are texture detail:** in the game mesh they come from the normal map; only the checkered patch is raised geometry. The hero mesh has real thickness and bevels for renders.
+* **Close-up renders use the hero mesh:** the game mesh is lower poly, and its silhouette is slightly faceted up close.
+* **Burgundy reads lighter in the studio renders** than #791F32 on screen, because of the light. The texture uses the exact hex values.

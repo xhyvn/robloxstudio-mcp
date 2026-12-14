@@ -1,0 +1,135 @@
+Y2K RACING CROPPED JACKET — ROBLOX IMPORT & VALIDATION GUIDE
+================================================================
+
+Marks used below
+  [CHECKED]     done and seen working in Roblox Studio 0.750 (macOS) on the previous
+                jacket built by the same pipeline, or on this jacket where stated
+  [UNVERIFIED]  not confirmed against Roblox's current documentation or Studio
+
+
+1. WHAT IS IN THE PACKAGE
+-------------------------
+  Racing_Jacket.blend          Complete Blender project: hero mesh (render quality),
+                               low-poly Roblox mesh "Racing_Jacket", R15 rig
+                               "RJ_R15_Rig", placeholder cages, studio, cameras.
+  Racing_Jacket.fbx            Roblox mesh + R15 rig + PLACEHOLDER inner/outer
+                               cages, textures embedded. Good for Blender work and
+                               quick checks, NOT for upload (see step 2).
+  Racing_Jacket_BaseColor.png  2048 x 2048, sRGB, ambient occlusion multiplied in
+  Racing_Jacket_Normal.png     2048 x 2048, tangent space, OpenGL (+Y up)
+  Racing_Jacket_Roughness.png  2048 x 2048, linear
+  Racing_Jacket_Metalness.png  2048 x 2048, linear (zip, snaps, toggles = metal)
+  Racing_Jacket_UV.png         UV layout over the colour map
+  Racing_Jacket_Preview.png    All renders on one sheet
+  textures/Burgundy/roblox_1024/
+                               The same four maps at 1024 x 1024, named
+                               Racing_Jacket_ColorMap / NormalMap / RoughnessMap /
+                               MetalnessMap: the set used for the Studio import.
+
+  Low-poly mesh: one MeshPart, one material, about 3,240 triangles, 17 R15 bones,
+  at most 3 bone influences per vertex, every vertex weighted.
+  Size: about 2.9 x 1.8 x 0.85 studs (1 Blender unit = 1 stud).
+
+
+2. FIT ROBLOX'S OFFICIAL CAGES (required for upload)
+----------------------------------------------------
+Roblox expects the inner and outer cage to keep the vertex count, order and UVs of
+its own template cages. Those template files belong to Roblox and are not part of
+this package.
+
+  a) Download Roblox's layered-clothing templates (Combined-Template.blend) from
+     the Creator Hub. [UNVERIFIED: download location]
+  b) Run (Blender 4.2+ / 5.x, paths are examples):
+
+     /Applications/Blender.app/Contents/MacOS/Blender -b -Y --factory-startup \
+       -P scripts/fit_official_cages.py -- \
+       --template ~/Downloads/Combined_Templates/Combined-Template.blend \
+       --jacket   build/Racing_Jacket.blend \
+       --out      build/roblox_official \
+       --textures build/textures
+
+  It keeps the template's inner cage unchanged, inflates the outer cage region
+  by region until it encloses the jacket, and writes:
+     build/roblox_official/Burgundy/Racing_Jacket_Burgundy.fbx   <- import this
+     build/roblox_official/fit_report.json                       <- check this
+  [CHECKED on the previous jacket: same script]
+
+
+3. IMPORT INTO ROBLOX STUDIO
+----------------------------
+  1. Open a place. Avatar tab > Import 3D. Choose Racing_Jacket_Burgundy.fbx.
+     Give the file a name you have not imported before; Studio may reuse an
+     earlier upload of the same file name.
+  2. The importer creates a model with a MeshPart "Racing_Jacket" that already has
+     a WrapLayer (both cages) and a SurfaceAppearance with all four maps. [CHECKED]
+  3. Check the size in the Properties panel: about 2.9 studs wide.
+     If it says about 290 studs, the FBX was exported without the Studio scale;
+     re-export with rj_roblox.export_fbx (scene unit scale 0.01). [CHECKED]
+  4. If the jacket is white, the textures were not embedded: re-run step 2 with
+     --textures, or add a SurfaceAppearance by hand with the four roblox_1024 maps.
+
+
+4. QUICK LOOK ON YOUR OWN AVATAR (optional)
+-------------------------------------------
+  Command Bar: paste scripts/studio_wear_on_avatar.luau (set MODEL_NAME to the
+  imported model's name) and run it. It loads your avatar as
+  "Avatar_Racing_Jacket" and puts the jacket on it. This accessory is for a look
+  only: do not upload it (see step 5).
+
+
+5. MAKE THE ACCESSORY WITH THE ACCESSORY FITTING TOOL
+-----------------------------------------------------
+  1. Avatar tab > Accessory Fitting Tool.
+  2. Select the MeshPart inside the NEW import (Workspace > <model> > Racing_Jacket).
+  3. Asset type: Jacket.
+  4. Try several bodies in the tool (blocky R15, slim, wide) and a few emotes.
+     Watch the armpits, elbows, the collar near the chin and the cuffs.
+  5. Generate MeshPart Accessory.
+  6. Upload THAT accessory straight away, without changing its mesh, cages, size
+     or position.
+
+  Important (seen on the previous jacket): Studio's upload check compares the mesh
+  and cage IDs recorded in the accessory's hidden-surface-removal (HSR) data with
+  the WrapLayer's current ones. An accessory made for an earlier version and then
+  given a new mesh fails with:
+     "Invalid HSR data detected for '<name>.Handle.HandleWrapLayer'. Please
+      re-generate the asset using the Accessory Fitting Tool and try again."
+  Fix: delete or rename the old accessory, close and reopen the Accessory Fitting
+  Tool, and generate a new one from the fresh import. [CHECKED: rule read from
+  Studio's own validation code, HSRMeshIdsMatch]
+
+
+6. VALIDATE AND PUBLISH
+-----------------------
+  1. Right-click the accessory > Save to Roblox / Upload to Roblox, choose
+     Avatar Item > Jacket. Studio runs the UGC validation first.
+  2. Fix whatever it lists (see 7), then complete the upload, set the price and
+     put it on sale on create.roblox.com. Publishing needs an ID-verified account
+     and a fee in Robux shown before you pay. [UNVERIFIED: account requirements]
+  3. An item you already published cannot be swapped for a new mesh from Studio;
+     upload this jacket as a new item. [UNVERIFIED]
+
+
+7. KNOWN RISKS AND MANUAL FIXES
+-------------------------------
+  * Armpit crease: a few jacket vertices may stay just outside the fitted outer
+    cage (fit_report.json lists them, "jacket_vertices_outside_after"). If the
+    validation complains about the cage there: open
+    build/roblox_official/Racing_Jacket_OfficialTemplate_Fitted.blend, select
+    Racing_Jacket_OuterCage, Sculpt mode > Inflate/Smooth with a small radius
+    around the armpit, keep it outside the inner cage, then export the three
+    objects plus the rig with rj_roblox.export_fbx (or the same FBX settings).
+  * Emotes: the body, collar, zip and chest patch follow UpperTorso only; only the
+    sleeves and cuffs follow the arm bones. This stopped the "torn" sides on the
+    previous jacket. The body wall under the sleeve is closed, so a raised arm
+    shows jacket fabric, not the avatar. [CHECKED on the previous jacket in
+    Studio with the R15 "cheer" emote]
+  * Balloon sleeves are wide on purpose (radius up to ~0.24 stud). On very wide
+    bodies the cage deformation makes them wider still.
+  * Collar: it stands about 0.17 stud above the neckline, lower at the front so it
+    clears the chin. Large or custom heads may touch it.
+  * Mesh is single-sided (Roblox shows one side): from inside the jacket you see
+    through it. That is normal for layered clothing.
+  * Limits (triangles, texture size, bounding box) come from Roblox's validation
+    rules. This mesh: ~3,240 triangles, 1024 px Roblox maps. [UNVERIFIED until the
+    Studio validation passes]
