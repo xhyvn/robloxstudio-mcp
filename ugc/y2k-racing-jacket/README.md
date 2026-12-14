@@ -109,10 +109,17 @@ Checked on the committed build (`build/validation_report.json`, renders):
 | Emote poses (`scripts/qc_pose_coverage.py`, `build/qc_pose_coverage.json`, `renders/Burgundy/10_qc_emote_poses.jpg`) | template mannequin posed per rigid R15 part in 8 arm poses (up, forward, forward-up, back, T, down, across the chest, 45° up) <br> share of the upper arm, covered at rest, that shows: 0–0.8 % (first version: 1.4–15 %) <br> shoulder gap at rest: none (first version: avatar shoulder visible between body and sleeve) <br> only the waist below the cropped hem shows when the arms rise |
 | Waist attachment | `studio_wear_on_avatar.luau` offset (0, −0.6347, 0.0194) from the bone head and mesh centre |
 
-**UNVERIFIED until checked in Roblox Studio:**
-* current upload triangle and texture limits
-* the Accessory Fitting Tool result on other body types
-* emotes on the uploaded item
+**Checked in Roblox Studio (0.750):**
+* Upload limits, from `AvatarCreationService:GetValidationRules()`:
+  * 4,000 accessory triangles (this mesh: 3,240)
+  * 1024 textures (the upload FBX embeds the 1024 set)
+  * 1 stud cage distance (largest push: 0.43)
+  * mesh size 0.05–4 studs
+* Version 2 worn on a layered-clothing avatar in the cheer, point, dance and wave emotes: sleeves stay on the shoulders, and no arm or back shows.
+
+**UNVERIFIED:**
+* The Accessory Fitting Tool result on other body types.
+* The final upload validation and emotes on the published item.
 
 ## Limitations
 

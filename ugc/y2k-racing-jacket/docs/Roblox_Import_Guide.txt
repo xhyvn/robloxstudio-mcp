@@ -130,6 +130,11 @@ this package.
     clears the chin. Large or custom heads may touch it.
   * Mesh is single-sided (Roblox shows one side): from inside the jacket you see
     through it. That is normal for layered clothing.
-  * Limits (triangles, texture size, bounding box) come from Roblox's validation
-    rules. This mesh: ~3,240 triangles, 1024 px Roblox maps. [UNVERIFIED until the
-    Studio validation passes]
+  * Limits come from Roblox's validation rules
+    (AvatarCreationService:GetValidationRules(), read in Studio 0.750):
+      - accessory triangles: 4,000 max; this mesh: 3,240
+      - texture size: 1024 max; the maps embedded in the upload FBX are 1024
+      - cage distance from the mesh: 1 stud max; largest outer-cage push: 0.43
+      - mesh part size: 0.05 to 4 studs; this jacket: 2.91 x 1.80 x 0.85
+    [CHECKED]
+    The full upload validation runs when you publish. [UNVERIFIED until then]
