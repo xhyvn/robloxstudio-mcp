@@ -116,7 +116,7 @@ def main():
              ("Textures", f"{stats['texture_game']}² PBR · {stats['texels_per_stud_game']:.0f} px/stud"),
              ("Maps", "Color · Normal(GL) · Rough · Metal"),
              ("Rig", "R15 bone names · ≤4 influences"),
-             ("Mesh", "1 object · 1 material · 0.03 stud thickness")]
+             ("Mesh", "1 object · 1 material · 0.03 thick")]
     yy = y0 + 210
     for k, v in specs:
         d.text((x0 + 26, yy), k, font=F_BB, fill=SUB)
@@ -128,11 +128,11 @@ def main():
             "SV_04_Studio_Lighting", "SV_05_Cameras"]
     yy = y0 + 64
     for t in tree:
-        d.text((cx, yy), "▸ " + t, font=F_B, fill=TXT)
+        d.text((cx, yy), "•  " + t, font=F_B, fill=TXT)
         yy += 29
     d.text((cx, yy + 12), "Routes to Roblox", font=F_BB, fill=SUB)
-    d.text((cx, yy + 42), "A  Classic Shirt — upload the 585×559 PNG", font=F_B, fill=TXT)
-    d.text((cx, yy + 70), "B  Layered — add official cages, then AFT", font=F_B, fill=TXT)
+    d.text((cx, yy + 42), "A  Classic Shirt — upload 585×559 PNG", font=F_B, fill=TXT)
+    d.text((cx, yy + 70), "B  Layered — add Roblox cages → AFT", font=F_B, fill=TXT)
 
     out = R("presentation", "ShadowVelocity_Board.png")
     board.convert("RGB").save(out, optimize=True)
