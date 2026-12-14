@@ -1,0 +1,14 @@
+{
+  "triangles": 3584,
+  "vertices": 1788,
+  "outer_quads": 800,
+  "texture_game": 1024,
+  "texture_master": 2048,
+  "texels_per_stud_game": 172.1,
+  "palette": {
+    "black": 0.7233370615121826,
+    "silver": 0.18010460586966692,
+    "white": 0.09655833261815051
+  },
+  "triangles_blender": 3584
+}
