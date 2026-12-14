@@ -21,7 +21,7 @@
 | Proportions / pose | ✅ built on the joint positions and torso profile measured from Roblox's official `Combined-Template` (template space: origin at the hips, Z up, avatar faces −Y, 1 unit = 1 stud) | `TEMPLATE_BONES`, `TORSO_KEYS` in `sc_geometry.py` |
 | `SC_Jacket_InnerCage` / `SC_Jacket_OuterCage` in the main build | ⚠️ **placeholders** for fitting checks in Blender: same topology as each other, **not** Roblox's template cages | `SC_Jacket_ROBLOX` collection |
 | Upload FBX with the **official** cages | ⚙️ scripted: `scripts/fit_official_cages.py`, run on a machine that has the Roblox template | `build/roblox_official/` (not committed: it contains Roblox template data) |
-| Scale | ⚠️ 1 Blender unit = 1 stud, FBX exported with `FBX_SCALE_NONE`; check the size the 3D Importer reports (**UNVERIFIED**) | — |
+| Scale | ✅ 1 Blender unit = 1 stud. Studio's Import 3D applies the FBX node scale, so a plain metres export came in 100× too big (297 studs). `sc_roblox.export_fbx` now exports with scene unit scale 0.01, and the jacket imports at 2.975 × 1.814 × 1.051 studs (Studio 0.750) | `sc_roblox.export_fbx` |
 
 ## Official cages (scripted)
 
@@ -33,8 +33,14 @@ this repository. Download the layered-clothing templates from Roblox, then run:
 blender -b -Y --factory-startup -P scripts/fit_official_cages.py -- \
     --template <path>/Combined_Templates/Combined-Template.blend \
     --jacket   build/blender/SC_Y2K_Underground_Jacket.blend \
-    --out      build/roblox_official
+    --out      build/roblox_official \
+    --textures build/textures
 ```
+
+With `--textures` it also writes `build/roblox_official/<colourway>/SC_Jacket_<colourway>.fbx`,
+with the four Roblox maps embedded. Studio's Import 3D then uploads them and
+builds the SurfaceAppearance (ColorMap, NormalMap, RoughnessMap, MetalnessMap)
+itself (checked in Studio 0.750).
 
 The script:
 
@@ -86,18 +92,22 @@ outside the cage is **UNVERIFIED**.
 
 ## In Roblox Studio
 
-1. Use **Avatar › Import 3D** with the FBX, check the reported size, and fix
-   scale if needed.
-2. Use the **Accessory Fitting Tool**: choose the *Jacket* asset type and test
+1. Use **Avatar › Import 3D** with a colourway FBX. The jacket should come in
+   about 2.98 studs wide; at about 297 it was exported without the Studio scale.
+2. Quick check on your own avatar: run `scripts/studio_wear_on_avatar.luau` in
+   the Command Bar. It makes a *Jacket* Accessory from the import, loads your
+   avatar into Workspace and puts the jacket on it. On a slim R15 avatar the
+   jacket wraps the body and sleeves; the open front shows the shirt beneath.
+3. Use the **Accessory Fitting Tool**: choose the *Jacket* asset type and test
    on several body types (blocky R15, slender and wide bodies). Watch for:
    * the hood pouch on the upper back vs. back accessories and long hair
    * sleeve volume near the torso sides (the underarm is flattened
      deliberately)
    * cuff and hand clipping when the arms are fully lowered
-3. Add a SurfaceAppearance with the four maps from
-   `textures/<colourway>/roblox_1024/` (ColorMap, NormalMap, RoughnessMap,
-   MetalnessMap). Each colourway is a separate upload of the same mesh.
-4. Run the validation tool before submission. Fix any cage-distance or
+4. Without `--textures`, add a SurfaceAppearance by hand with the four maps
+   from `textures/<colourway>/roblox_1024/`. Each colourway is a separate
+   upload of the same mesh.
+5. Run the validation tool before submission. Fix any cage-distance or
    bounding-box errors it reports; the bounding-box limits per asset type are
    **UNVERIFIED** here.
 

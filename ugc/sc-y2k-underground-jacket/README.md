@@ -56,6 +56,7 @@ python scripts/sc_board.py build                                  # presentation
 | `sc_blender.py` | Meshes, modifiers (Solidify, Subsurf, Bevel, Weighted Normal), materials, studio, cameras |
 | `sc_roblox.py` | Join, AO bake, R15 rig + skinning, cages, FBX export |
 | `fit_official_cages.py` | Puts the jacket on Roblox's official template (bring your own copy), adopts its inner cage, fits its outer cage, exports the upload FBX |
+| `studio_wear_on_avatar.luau` | Roblox Studio Command Bar: makes a Jacket accessory from the imported FBX and puts it on your own avatar |
 | `run_pipeline.py` | Runs every phase in order |
 | `sc_board.py` | Presentation board |
 
@@ -195,6 +196,6 @@ and the next step.
    `scripts/fit_official_cages.py`) into Studio. If validation flags the armpit
    crease, smooth that area of the outer cage by hand.
 2. Confirm the **UNVERIFIED** platform limits (tris, texture size, bounding
-   box, FBX scale) against the Creator Hub.
+   box) against the Creator Hub. FBX scale is checked: it imports 1:1 in studs.
 3. Test in the Studio **Accessory Fitting Tool** on several bodies (the open
    front needs a shirt layer underneath).
