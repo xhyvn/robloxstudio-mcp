@@ -178,9 +178,10 @@ and the next step.
   platform limits stay **UNVERIFIED**. The template is Roblox's file and is
   not committed here.
 * **Official template run (Blender 5.1, `Combined-Template.blend`):** inner
-  cage identical to the template. The outer cage encloses 2,188 of 2,201
-  jacket vertices; the 13 left are in the armpit crease, at most 0.16 stud
-  out. Largest push 0.53 stud; legs untouched. Details:
+  cage identical to the template. The outer cage encloses 2,174 of 2,201
+  jacket vertices; the 27 left are in the armpit crease, at most 0.16 stud
+  out. Largest push 0.48 stud (arms 0.30, after the slimmer fit); legs
+  untouched. Details:
   [docs/ROBLOX_LAYERED_CLOTHING.md](docs/ROBLOX_LAYERED_CLOTHING.md).
 
 ### Phase 8 · Export & validation

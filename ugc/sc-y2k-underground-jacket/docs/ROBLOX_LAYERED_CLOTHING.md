@@ -77,11 +77,11 @@ Result on the official `Combined-Template.blend` (Blender 5.1):
 
 | | |
 |---|---|
-| jacket vertices outside the outer cage before → after | 2,193 → 13 (of 2,201) |
-| where the 13 are | armpit crease, z 0.86–1.11, worst 0.16 stud outside |
-| largest push | 0.53 stud (UpperTorso), arms ≤ 0.44, head 0.50 (hood), legs 0 |
+| jacket vertices outside the outer cage before → after | 2,183 → 27 (of 2,201) |
+| where the 27 are | armpit crease (now the closed body wall under the sleeve), z 0.86–1.13, worst 0.16 stud outside |
+| largest push | 0.45 stud (UpperTorso), arms ≤ 0.30, head 0.48 (hood), legs 0 |
 | inner cage | identical to the template |
-| FBX reimport | 17 bones, jacket 2,201 verts / 3,952 tris / 7 groups, both cages 1,358 verts |
+| FBX reimport | 17 bones, jacket 2,201 verts / 3,968 tris / 7 groups, both cages 1,358 verts |
 
 Check `fit_report.json` (joint mismatch, pushes per body part, the jacket
 vertices it could not enclose) and the previews. The armpit crease is where
