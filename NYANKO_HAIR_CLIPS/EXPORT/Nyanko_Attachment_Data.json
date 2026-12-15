@@ -1,0 +1,161 @@
+{
+  "generator": "create_nyanko_hair_clips.py",
+  "blender": "5.3.1",
+  "units": "1 Blender unit = 1 stud; FBX: Apply Scalings=FBX Unit Scale, Forward=Z, Up=Y",
+  "attachment": "HatAttachment (R15 Head, (0, 0.6, 0)); HairAttachment shares the same point",
+  "roblox_axes": "X = avatar right, Y = up, -Z = avatar front",
+  "head_center_blender": [
+    0.0,
+    0.0,
+    4.599999904632568
+  ],
+  "hat_attachment_blender": [
+    0.0,
+    0.0,
+    5.199999809265137
+  ],
+  "placement": {
+    "LEFT": {
+      "azimuth": 44.0,
+      "elevation": 24.0,
+      "roll": -8.0
+    },
+    "RIGHT": {
+      "azimuth": 42.0,
+      "elevation": 26.0,
+      "roll": 7.0
+    }
+  },
+  "textures": {
+    "base_color": {
+      "ClassicBlack": "BaseColor.png",
+      "WhiteDream": "BaseColor_WhiteDream.png",
+      "PinkSugar": "BaseColor_PinkSugar.png",
+      "PurpleNight": "BaseColor_PurpleNight.png"
+    },
+    "normal": "Normal.png",
+    "metalness": "Metalness.png",
+    "roughness": "Roughness.png",
+    "size": 1024
+  },
+  "clips": {
+    "Left_Hair_Clip": {
+      "mesh": {
+        "triangles": 3536,
+        "ngons": 0,
+        "non_manifold_edges": 0,
+        "vertices": 1818,
+        "faces": 1904
+      },
+      "fit": {
+        "outward_normal_roblox": [
+          -0.6528,
+          0.2893,
+          -0.7001
+        ],
+        "contact_point_rel_hat_attachment_roblox": [
+          -0.598,
+          -0.1667,
+          -0.5892
+        ],
+        "size_studs_roblox": [
+          0.4939,
+          0.6759,
+          0.4603
+        ],
+        "bbox_center_rel_hat_attachment_roblox": [
+          -0.6902,
+          -0.2591,
+          -0.6611
+        ],
+        "handle_attachment_position": [
+          0.6902,
+          0.2591,
+          0.6611
+        ],
+        "extent_from_attachment_min": [
+          -0.9371,
+          -0.5971,
+          -0.8912
+        ],
+        "extent_from_attachment_max": [
+          -0.4432,
+          0.0788,
+          -0.4309
+        ],
+        "centred_span_studs": [
+          1.8743,
+          1.1942,
+          1.7825
+        ],
+        "vertices_inside_head": 0,
+        "vertices_inside_hair_envelope": 0,
+        "min_envelope_value": 1.026,
+        "fits": {
+          "Hat (Classic)": true,
+          "Hair (Classic)": true,
+          "Hat (Normal/Rthro)": false
+        }
+      }
+    },
+    "Right_Hair_Clip": {
+      "mesh": {
+        "triangles": 3476,
+        "ngons": 0,
+        "non_manifold_edges": 0,
+        "vertices": 1792,
+        "faces": 1902
+      },
+      "fit": {
+        "outward_normal_roblox": [
+          0.5923,
+          0.3396,
+          -0.7306
+        ],
+        "contact_point_rel_hat_attachment_roblox": [
+          0.5684,
+          -0.1357,
+          -0.6013
+        ],
+        "size_studs_roblox": [
+          0.5245,
+          0.6623,
+          0.4507
+        ],
+        "bbox_center_rel_hat_attachment_roblox": [
+          0.6463,
+          -0.2233,
+          -0.6876
+        ],
+        "handle_attachment_position": [
+          -0.6463,
+          0.2233,
+          0.6876
+        ],
+        "extent_from_attachment_min": [
+          0.3841,
+          -0.5544,
+          -0.913
+        ],
+        "extent_from_attachment_max": [
+          0.9086,
+          0.1079,
+          -0.4623
+        ],
+        "centred_span_studs": [
+          1.8171,
+          1.1089,
+          1.826
+        ],
+        "vertices_inside_head": 0,
+        "vertices_inside_hair_envelope": 0,
+        "min_envelope_value": 1.0254,
+        "fits": {
+          "Hat (Classic)": true,
+          "Hair (Classic)": true,
+          "Hat (Normal/Rthro)": true
+        }
+      }
+    }
+  }
+}
