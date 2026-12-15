@@ -4,39 +4,39 @@
     "label": "My avatar (measured in Roblox Studio)",
     "foot": [
       0.6823488473892212,
-      0.4,
+      0.28,
       0.8434000015258789
     ],
     "lower_leg": [
       0.6823488473892212,
       0.695000022649765,
-      0.8749999999999999
+      0.9949999999999999
     ],
     "leg_cy": 0.08749999105930328,
     "leg_shape": "round",
     "heel_width_ratio": 1.0,
     "leg_spacing": 1.0,
     "style": {
-      "toe_room": 0.11596750020980835,
-      "heel_room": 0.10451371178627011,
+      "toe_room": 0.3,
+      "heel_room": 0.10672210178375241,
       "side_lat": 0.06325500011444092,
       "side_med": 0.04217000007629395,
       "shaft_lat": 0.07906875014305115,
       "shaft_med": 0.07906875014305115,
       "shaft_fb": 0.07906875014305115,
-      "collar_height": 0.8
+      "collar_height": 0.76
     },
     "source": "Measured in Roblox Studio (raycast sections of LeftFoot + LeftLowerLeg)."
   },
   "fit_measured_points": {
-    "points": 768,
+    "points": 720,
     "poke_foot": 0,
     "poke_leg": 0,
     "tight": 0,
-    "in_opening": 260,
-    "min_clearance": 0.0295,
-    "p05_clearance": 0.0448,
-    "opening_min_clearance": 0.029,
+    "in_opening": 268,
+    "min_clearance": 0.0189,
+    "p05_clearance": 0.0482,
+    "opening_min_clearance": 0.0195,
     "pokes": [],
     "pass": true
   },
@@ -44,21 +44,21 @@
     "pass": true,
     "poke_foot": 0,
     "poke_leg": 0,
-    "min_clearance": 0.012,
+    "min_clearance": 0.015,
     "tight": 0,
-    "points": 1780
+    "points": 1860
   },
   "shoe": {
-    "length": 1.064,
+    "length": 1.25,
     "width": 0.788,
-    "collar_height": 0.8,
-    "detail_scale_K": 0.61
+    "collar_height": 0.76,
+    "detail_scale_K": 0.716
   },
   "iterations": [
     {
       "poke_foot": 0,
       "poke_leg": 0,
-      "min_clearance": 0.0295,
+      "min_clearance": 0.0189,
       "tight": 0
     }
   ],

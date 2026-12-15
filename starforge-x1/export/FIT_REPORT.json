@@ -3,27 +3,27 @@
     "label": "Requester's current avatar (MEASURED in Roblox Studio)",
     "foot": [
       0.6823,
-      0.4,
+      0.28,
       0.8434
     ],
     "lower_leg": [
       0.6823,
       0.695,
-      0.875
+      0.995
     ],
     "leg_cy": 0.0875,
     "leg_shape": "round",
     "heel_width_ratio": 1.0,
     "leg_spacing": 1.0,
     "style": {
-      "toe_room": 0.116,
-      "heel_room": 0.1045,
+      "toe_room": 0.3,
+      "heel_room": 0.1067,
       "side_lat": 0.0633,
       "side_med": 0.0422,
       "shaft_lat": 0.0791,
       "shaft_med": 0.0791,
       "shaft_fb": 0.0791,
-      "collar_height": 0.8
+      "collar_height": 0.76
     },
     "source": "Measured in Roblox Studio: horizontal raycast sections of the R15 LeftFoot + LeftLowerLeg (collision geometry, PreciseConvexDecomposition). One-leg body: the right lower leg and foot are transparent."
   },
@@ -32,22 +32,22 @@
     "authored": {
       "label": "Requester's current avatar (MEASURED in Roblox Studio)",
       "fit": {
-        "points": 1780,
+        "points": 1860,
         "poke_foot": 0,
         "poke_leg": 0,
         "tight": 0,
-        "in_opening": 551,
-        "min_clearance": 0.012,
-        "p05_clearance": 0.0342,
-        "opening_min_clearance": 0.016,
+        "in_opening": 619,
+        "min_clearance": 0.015,
+        "p05_clearance": 0.0363,
+        "opening_min_clearance": 0.0126,
         "pokes": [],
         "pass": true,
         "shoe": {
-          "length": 1.064,
+          "length": 1.25,
           "width": 0.788,
-          "collar_height": 0.8,
-          "detail_scale_K": 0.61,
-          "tris_left": 3368
+          "collar_height": 0.76,
+          "detail_scale_K": 0.716,
+          "tris_left": 3296
         }
       }
     },
@@ -76,7 +76,7 @@
         "foot_xyz": [
           1.466,
           1.186,
-          0.75
+          1.071
         ],
         "ankle_xy": [
           1.466,
@@ -111,7 +111,7 @@
         "foot_xyz": [
           0.909,
           1.482,
-          0.8
+          1.143
         ],
         "ankle_xy": [
           0.806,
@@ -146,7 +146,7 @@
         "foot_xyz": [
           0.733,
           1.364,
-          0.7
+          1.0
         ],
         "ankle_xy": [
           0.616,
@@ -181,7 +181,7 @@
         "foot_xyz": [
           1.055,
           1.126,
-          0.75
+          1.071
         ],
         "ankle_xy": [
           1.055,
@@ -216,7 +216,7 @@
         "foot_xyz": [
           1.392,
           1.245,
-          0.75
+          1.071
         ],
         "ankle_xy": [
           1.392,

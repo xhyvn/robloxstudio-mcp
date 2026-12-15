@@ -21,7 +21,8 @@ approximation of the real mesh (see the JSON's "how"), so the result is
 checked again in Studio.
 
 Usage
-  python measured_body.py [measurement.json]
+  python measured_body.py [measurement.json] [--foot-height 0.28] [--toe-room 0.30]
+                          [--collar-height 0.76]
 """
 import json
 import math
@@ -68,7 +69,7 @@ def shift(secs, o):
     return secs
 
 
-def body_from_sections(secs, label, collar_height):
+def body_from_sections(secs, label, collar_height, foot_height=FOOT_TOP, toe_room=None):
     foot = [p for s in secs if s["h"] <= FOOT_TOP for p in s["pts"]]
     leg = [p for s in secs if FOOT_TOP < s["h"] <= collar_height + 0.1 for p in s["pts"]]
     fw = 2 * max(abs(p.x) for p in foot)
@@ -78,11 +79,13 @@ def body_from_sections(secs, label, collar_height):
     lw = 2 * max(abs(p.x) for p in leg)
     ld = ly1 - ly0
     top = max(s["h"] for s in secs)
-    body = C.make_body([fw, FOOT_TOP, fl], [lw, ld, top - FOOT_TOP], 1.0, label,
+    body = C.make_body([fw, foot_height, fl], [lw, ld, top - foot_height], 1.0, label,
                        leg_cy=cy, leg_shape="round", heel_width_ratio=1.0,
                        source="Measured in Roblox Studio (raycast sections of LeftFoot + LeftLowerLeg).")
     st = body["style"]
     st["collar_height"] = collar_height
+    if toe_room is not None:
+        st["toe_room"] = toe_room
     # the calf sits behind the heel on this body: give the heel enough room that
     # the shaft back is not clamped inside the leg
     S_guess = fl + st["toe_room"] + st["heel_room"]
@@ -159,7 +162,15 @@ def main():
     origin = footprint_origin(secs)
     secs = shift(secs, origin)
     base = C.load_params()
-    body = body_from_sections(secs, data.get("label", "Measured avatar"), collar_height=0.80)
+    def opt(name, default):
+        return float(args[args.index(name) + 1]) if name in args else default
+    # foot_height drives the toe-box height: use the height of the foot's FRONT
+    # (where its top meets the toe), not the foot-to-leg transition, or the toe box
+    # becomes a wall. toe_room > the bare minimum gives the sneaker its toe.
+    body = body_from_sections(secs, data.get("label", "Measured avatar"),
+                              collar_height=opt("--collar-height", 0.76),
+                              foot_height=opt("--foot-height", 0.28),
+                              toe_room=opt("--toe-room", 0.30))
     history = []
     for it in range(8):
         C.reset_scene()

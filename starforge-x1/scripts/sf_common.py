@@ -62,11 +62,11 @@ BODY_PRESETS = {
         # Derived by scripts/measured_body.py from fit/measured_avatar_left_leg.json
         # (raycast sections of the avatar's LeftFoot + LeftLowerLeg in Roblox Studio).
         "label": "Requester's current avatar (MEASURED in Roblox Studio)",
-        "foot": [0.6823, 0.40, 0.8434],
-        "lower_leg": [0.6823, 0.695, 0.875],
+        "foot": [0.6823, 0.28, 0.8434],   # height = top of the foot's FRONT (sets the toe box)
+        "lower_leg": [0.6823, 0.695, 0.995],
         "leg_cy": 0.0875, "leg_shape": "round", "heel_width_ratio": 1.0, "leg_spacing": 1.0,
-        "style": {"toe_room": 0.116, "heel_room": 0.1045, "side_lat": 0.0633, "side_med": 0.0422,
-                  "shaft_lat": 0.0791, "shaft_med": 0.0791, "shaft_fb": 0.0791, "collar_height": 0.80},
+        "style": {"toe_room": 0.30, "heel_room": 0.1067, "side_lat": 0.0633, "side_med": 0.0422,
+                  "shaft_lat": 0.0791, "shaft_med": 0.0791, "shaft_fb": 0.0791, "collar_height": 0.76},
         "source": "Measured in Roblox Studio: horizontal raycast sections of the R15 LeftFoot + "
                   "LeftLowerLeg (collision geometry, PreciseConvexDecomposition). One-leg body: the "
                   "right lower leg and foot are transparent.",
