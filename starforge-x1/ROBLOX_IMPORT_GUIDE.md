@@ -1,0 +1,139 @@
+# STARFORGE X1 — Roblox Studio import guide
+
+These steps follow Roblox's creator documentation (layered accessories, Avatar
+Setup, fitting maps; read December 2026). Studio menus change: if a button has
+moved, the docs page names in brackets are the reference. **Nothing in this guide
+has been run in Studio for this asset yet.** Treat the first import as the real test.
+
+## Ringkas (Bahasa Indonesia)
+
+1. **Import 3D**: `STARFORGE_LEFT.fbx` dan `STARFORGE_RIGHT.fbx`.
+2. Masukkan avatar kamu ke Workspace (Play, lalu copy karakter, Stop, lalu paste). Ganti namanya jadi `MyAvatar` dan hapus sepatu lama yang sedang dipakai (Accessory). Lalu jalankan `studio/place_starforge.luau` di Command Bar supaya sepatu pas di kaki.
+3. Grup avatar dan kedua model sepatu jadi satu **Folder**, lalu jalankan **Avatar Setup**. Set tipe sepatu ke **Layered** dan asset type **Left Shoe** / **Right Shoe**.
+4. Tekstur: pakai SurfaceAppearance (Color/Normal/Roughness/Metalness dari folder `export/textures`). `Material = Plastic`.
+5. Coba pakai di avatar kamu dan di beberapa body lain. Kalau ada yang tembus atau longgar, ukur `LeftFoot` / `LeftLowerLeg` (lihat README), build ulang, lalu import ulang.
+6. Untuk upload: beri nama aksesori `LeftShoeAccessory` / `RightShoeAccessory`, pilih keduanya, **Group as Model**, lalu **Save to Roblox**.
+
+---
+
+## 0. What you get
+
+| File | Use |
+|---|---|
+| `export/STARFORGE_LEFT.fbx` / `STARFORGE_RIGHT.fbx` | One mesh per shoe (`LeftShoe`, `RightShoe`), 3,224 triangles each, textures embedded |
+| `export/STARFORGE_*_NOCHAIN.fbx` | Same shoes without the ORBIT CHAIN (2,832 triangles) |
+| `export/textures/<COLORWAY>/` + `export/textures/STARFORGE_normal.png` | SurfaceAppearance maps |
+| `export/textures/STARFORGE_fittingmap.png` | Optional fitting map |
+| `studio/place_starforge.luau` | Puts the imported shoes on a character's feet |
+
+The FBX files contain **meshes only**: no armature, skin weights or cages. Avatar
+Setup generates those in Studio (*Avatar Setup → Layered accessories*: "Model
+containing layered accessory mesh object with no additional components" →
+"Accessory … with inner and outer cage data, attachment points"). This avoids
+authoring cages without Roblox's official cage templates, which were not available
+when the shoe was built.
+
+The meshes are in **shoe space**: the origin is the bottom centre of the foot the
+shoe was built around, with the toe toward Roblox −Z.
+
+## 1. Import
+
+1. **File → Import 3D** (*Studio → 3D Importer*). Select `STARFORGE_LEFT.fbx`.
+2. Check the preview: one mesh, about 0.55 × 0.74 × 1.04 studs (W × H × L). If it
+   is 100× too large or small, the file has been re-exported with other
+   settings; the shipped files use *FBX Unit Scale*.
+3. Import. You get a `Model` containing a `MeshPart` named `LeftShoe`. Depending
+   on the importer, the embedded textures are applied as a `SurfaceAppearance` or
+   as `TextureID` (*Layered accessories → Import*).
+4. Repeat for `STARFORGE_RIGHT.fbx`.
+
+## 2. Put the shoes on your avatar
+
+Avatar Setup fits accessories best when they are bundled with a body and already
+sit in place (*Avatar Setup requirements → Layered accessories*: "Fit the model
+onto a base character body").
+
+1. Press **Play**, select your character in Workspace, **Copy**, **Stop**, then
+   **Paste**. Rename the pasted model `MyAvatar`. Delete the shoes it is wearing
+   now (the black/white canvas high-tops in your screenshot): those are
+   `Accessory` objects inside the model.
+2. Open **View → Command Bar**, paste the contents of `studio/place_starforge.luau`,
+   and press Enter. Each shoe is centred on `LeftFoot` / `RightFoot`, sitting on
+   the bottom of the foot.
+3. Look from every side. Expect some mismatch, because the avatar's measurements
+   were estimated from a screenshot. Small fixes: move or uniformly scale the
+   MeshPart. Large fixes: measure the real sizes and rebuild (README, *Re-target
+   to your avatar*).
+
+## 3. Avatar Setup → layered accessories
+
+1. Select `MyAvatar` and both shoe Models → right-click → **Group as Folder**.
+2. **Avatar tab → Avatar Setup** with the folder selected.
+3. Set **Type**: `MyAvatar` = **Body**, each shoe = **Layered**.
+4. When prompted for the **Asset Type**, choose **Left Shoe** for `LeftShoe` and
+   **Right Shoe** for `RightShoe`. Shoes are separate layered accessories
+   (*Layered accessories → Import*: "convert the left shoe and the right shoe as
+   separate layered accessories").
+5. In **Check Body → Clothing**, play the walk and run animations. Watch the
+   collar at the ankle and the sole at the toe: the shoe was checked only in a
+   static pose.
+
+Fallback without a body: Avatar Setup can also process a shoe Model on its own,
+but its docs warn that it then "makes a best effort for generating cage data".
+
+## 4. Textures (SurfaceAppearance)
+
+If the importer did not already create one, add a `SurfaceAppearance` under each
+`MeshPart` and assign the maps (*Layered accessories → Import*, *Surface appearance*):
+
+| Property | File (pick a colorway folder) |
+|---|---|
+| ColorMap | `textures/MONOCHROME/STARFORGE_MONOCHROME_color.png` |
+| NormalMap | `textures/STARFORGE_normal.png` (same for every colorway) |
+| RoughnessMap | `textures/MONOCHROME/STARFORGE_MONOCHROME_roughness.png` |
+| MetalnessMap | `textures/MONOCHROME/STARFORGE_MONOCHROME_metalness.png` |
+
+Both shoes use the same files: the right mesh is an exact mirror of the left, with
+identical UVs. The 512 px copies in `textures/512/` are for a lighter build. Roblox
+downsamples large textures automatically.
+
+Set **MeshPart.Material = Plastic**, **Transparency = 0** and **VertexColor = 1,1,1**
+(*Layered accessories → Marketplace requirements*).
+
+## 5. Optional: fitting map (keeps the sole and hardware rigid)
+
+Without a fitting map, the shoe stretches like a rubber shell to each body.
+`STARFORGE_fittingmap.png` is white (255) on the platform sole, buckles, eyelets,
+star emblems and chain, and black (0) elsewhere. Upload it and assign it to the
+shoe's `WrapLayer.UniformScaleContent`, which Roblox lists for shoes so that "a
+shoe sole stays aligned to the ground" (*Layered accessories → Fitting maps*). This
+uses ShapeFit, a newer fitting method; check that your Studio version offers the
+property.
+
+## 6. Test on other bodies
+
+Use the **Accessory Fitting Tool** preview or Avatar Setup's Clothing tab to try
+Classic/Blocky, Rthro Normal, Rthro Slender, Woman and Man bodies. Expectations
+from the offline estimate (QC_REPORT.md): this shoe is sized for a slim body.
+Reaching block-shaped bodies takes a 2.3–3.1× uneven stretch, so heavy distortion
+is likely there. For those bodies, rebuild with `"body": "classic_blocky"` and
+publish a separate version, or accept the fit Roblox's cages produce.
+
+## 7. Publish
+
+1. After Avatar Setup, rename the accessories **`LeftShoeAccessory`** and
+   **`RightShoeAccessory`**.
+2. Select both → **Group as Model** → **Save to Roblox**. Shoes are published as a
+   Shoes bundle.
+3. Run the validation that Studio shows when you upload, and fix anything it
+   reports before you pay the upload fee.
+
+## Troubleshooting
+
+| Symptom | Likely cause / fix |
+|---|---|
+| Shoe is far from the foot | The importer kept another pivot: run `place_starforge.luau` again, or align by hand |
+| Leg pokes through the collar | Estimated leg too thin: measure sizes and rebuild, or set `ankle_opening` to 1.1–1.2 |
+| Toe pokes out | Foot longer than estimated: rebuild with real sizes, or `shoe_length` +0.05 |
+| Right-shoe shading looks inverted | Mirrored mesh with a shared normal map. Studio should handle the mirrored tangents; if not, leave the NormalMap empty on the right shoe and report it |
+| Chain looks noisy at a distance | Use the `_NOCHAIN` files |

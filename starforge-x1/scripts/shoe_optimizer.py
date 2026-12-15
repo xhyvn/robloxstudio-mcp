@@ -153,6 +153,41 @@ def _components(bm):
     return count
 
 
+def component_checks(bm):
+    """Per connected piece: signed volume (< 0 = inside-out) and self-intersections.
+
+    Roblox's self-intersection check only compares faces of the same connected
+    component, so pieces that overlap each other (a buckle on a strap) are fine.
+    """
+    from mathutils.bvhtree import BVHTree
+    bm.faces.ensure_lookup_table()
+    comp, n = {}, 0
+    for f0 in bm.faces:
+        if f0.index in comp:
+            continue
+        stack = [f0]
+        comp[f0.index] = n
+        while stack:
+            f = stack.pop()
+            for e in f.edges:
+                for g in e.link_faces:
+                    if g.index not in comp:
+                        comp[g.index] = n
+                        stack.append(g)
+        n += 1
+    vol = [0.0] * n
+    for f in bm.faces:
+        vs = [v.co for v in f.verts]
+        for k in range(1, len(vs) - 1):
+            vol[comp[f.index]] += vs[0].dot(vs[k].cross(vs[k + 1])) / 6.0
+    tree = BVHTree.FromBMesh(bm)
+    hits = 0
+    for a, b in tree.overlap(tree):
+        if a < b and comp[a] == comp[b] and not (set(bm.faces[a].verts) & set(bm.faces[b].verts)):
+            hits += 1
+    return {"inside_out_components": sum(1 for v in vol if v <= 0), "self_intersecting_face_pairs": hits}
+
+
 def validate(ob, budget=C.TRI_BUDGET):
     me = ob.data
     bm = bmesh.new()
@@ -166,6 +201,7 @@ def validate(ob, budget=C.TRI_BUDGET):
     quads = sum(1 for f in bm.faces if len(f.verts) == 4)
     loose = sum(1 for v in bm.verts if not v.link_faces)
     comps = _components(bm)
+    cchk = component_checks(bm)
     lo = Vector((min(v.co.x for v in bm.verts), min(v.co.y for v in bm.verts), min(v.co.z for v in bm.verts)))
     hi = Vector((max(v.co.x for v in bm.verts), max(v.co.y for v in bm.verts), max(v.co.z for v in bm.verts)))
     bm.free()
@@ -181,7 +217,7 @@ def validate(ob, budget=C.TRI_BUDGET):
         "ngons": ngons, "boundary_edges": boundary, "non_manifold_edges": nonmanifold,
         "watertight": boundary == 0 and nonmanifold == 0,
         "zero_area_faces": zero_area, "loose_vertices": loose,
-        "connected_components": comps,
+        "connected_components": comps, **cchk,
         "vertex_color_layers": len(me.color_attributes),
         "uv_layers": uv_layers, "uv_inside_0_1": uv_ok,
         "materials": len(me.materials),
@@ -189,6 +225,7 @@ def validate(ob, budget=C.TRI_BUDGET):
         "size_studs": [round(c, 4) for c in (hi - lo)],
     }
     res["pass"] = (res["within_budget"] and res["watertight"] and ngons == 0 and zero_area == 0
+                   and cchk["inside_out_components"] == 0 and cchk["self_intersecting_face_pairs"] == 0
                    and loose == 0 and res["vertex_color_layers"] == 0 and uv_layers <= 1
                    and (uv_ok is None or uv_ok))
     return res

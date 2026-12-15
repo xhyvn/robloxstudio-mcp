@@ -302,7 +302,7 @@
     "uv_layers": 1,
     "islands": 479,
     "min": [
-      0.004,
+      0.0039,
       0.004
     ],
     "max": [
@@ -329,6 +329,8 @@
       "zero_area_faces": 0,
       "loose_vertices": 0,
       "connected_components": 49,
+      "inside_out_components": 0,
+      "self_intersecting_face_pairs": 0,
       "vertex_color_layers": 0,
       "uv_layers": 1,
       "uv_inside_0_1": true,
@@ -365,6 +367,8 @@
       "zero_area_faces": 0,
       "loose_vertices": 0,
       "connected_components": 49,
+      "inside_out_components": 0,
+      "self_intersecting_face_pairs": 0,
       "vertex_color_layers": 0,
       "uv_layers": 1,
       "uv_inside_0_1": true,
@@ -401,6 +405,8 @@
       "zero_area_faces": 0,
       "loose_vertices": 0,
       "connected_components": 38,
+      "inside_out_components": 0,
+      "self_intersecting_face_pairs": 0,
       "vertex_color_layers": 0,
       "uv_layers": 1,
       "uv_inside_0_1": true,
@@ -437,6 +443,8 @@
       "zero_area_faces": 0,
       "loose_vertices": 0,
       "connected_components": 38,
+      "inside_out_components": 0,
+      "self_intersecting_face_pairs": 0,
       "vertex_color_layers": 0,
       "uv_layers": 1,
       "uv_inside_0_1": true,
@@ -473,7 +481,7 @@
     "STARFORGE_LEFT": {
       "verify": {
         "file": "STARFORGE_LEFT.fbx",
-        "bytes": 1924924,
+        "bytes": 1923356,
         "objects": [
           "LeftShoe.001"
         ],
@@ -509,7 +517,7 @@
     "STARFORGE_RIGHT": {
       "verify": {
         "file": "STARFORGE_RIGHT.fbx",
-        "bytes": 1924604,
+        "bytes": 1922988,
         "objects": [
           "RightShoe.001"
         ],
@@ -545,7 +553,7 @@
     "STARFORGE_LEFT_NOCHAIN": {
       "verify": {
         "file": "STARFORGE_LEFT_NOCHAIN.fbx",
-        "bytes": 1891932,
+        "bytes": 1890236,
         "objects": [
           "LeftShoe_NoChain.001"
         ],
@@ -581,7 +589,7 @@
     "STARFORGE_RIGHT_NOCHAIN": {
       "verify": {
         "file": "STARFORGE_RIGHT_NOCHAIN.fbx",
-        "bytes": 1891548,
+        "bytes": 1889836,
         "objects": [
           "RightShoe_NoChain.001"
         ],
@@ -829,7 +837,7 @@
   },
   "blend": {
     "file": "STARFORGE_X1.blend",
-    "bytes": 3345743
+    "bytes": 3343127
   },
-  "build_seconds": 30.5
+  "build_seconds": 35.3
 }
