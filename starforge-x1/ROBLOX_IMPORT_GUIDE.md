@@ -2,16 +2,37 @@
 
 These steps follow Roblox's creator documentation (layered accessories, Avatar
 Setup, fitting maps; read December 2026). Studio menus change: if a button has
-moved, the docs page names in brackets are the reference. **Nothing in this guide
-has been run in Studio for this asset yet.** Treat the first import as the real test.
+moved, the docs page names in brackets are the reference.
+
+**What has run in Studio so far:** only the no-upload try-on in §0b, on the
+requester's current avatar.
+
+**Not run yet:** the FBX import, Avatar Setup and publishing steps below. Treat the
+first import as the real test.
 
 ## Ringkas (Bahasa Indonesia)
 
+**Coba dulu tanpa upload (sudah dites di Studio kamu):**
+
+```bash
+python3 studio/tryon/run_tryon.py --load-avatar USER_ID_KAMU --snap-to-ground --capture shots/
+```
+
+Script ini:
+- memuat salinan avatar kamu ke place yang sedang terbuka;
+- melepas sepatu lama dari salinan itu;
+- memasang STARFORGE X1 di kaki.
+
+Akun Roblox kamu tidak diubah. Sepatu ini hilang saat place ditutup, dan menempel
+kaku (bukan layered).
+
+**Untuk sepatu permanen:**
+
 1. **Import 3D**: `STARFORGE_LEFT.fbx` dan `STARFORGE_RIGHT.fbx`.
-2. Masukkan avatar kamu ke Workspace (Play, lalu copy karakter, Stop, lalu paste). Ganti namanya jadi `MyAvatar` dan hapus sepatu lama yang sedang dipakai (Accessory). Lalu jalankan `studio/place_starforge.luau` di Command Bar supaya sepatu pas di kaki.
+2. Masukkan avatar kamu ke Workspace (Play, lalu copy karakter, Stop, lalu paste). Ganti namanya jadi `MyAvatar`, lalu hapus sepatu lama yang sedang dipakai (Accessory `LeftShoe`/`RightShoe`). Setelah itu jalankan `studio/place_starforge.luau` di Command Bar supaya sepatu pas di kaki.
 3. Grup avatar dan kedua model sepatu jadi satu **Folder**, lalu jalankan **Avatar Setup**. Set tipe sepatu ke **Layered** dan asset type **Left Shoe** / **Right Shoe**.
 4. Tekstur: pakai SurfaceAppearance (Color/Normal/Roughness/Metalness dari folder `export/textures`). `Material = Plastic`.
-5. Coba pakai di avatar kamu dan di beberapa body lain. Kalau ada yang tembus atau longgar, ukur `LeftFoot` / `LeftLowerLeg` (lihat README), build ulang, lalu import ulang.
+5. Coba pakai di avatar kamu dan di beberapa body lain. Kalau ada yang tembus atau longgar, ukur ulang kakinya dengan `run_tryon.py --measure` (lihat README), build ulang, lalu import ulang.
 6. Untuk upload: beri nama aksesori `LeftShoeAccessory` / `RightShoeAccessory`, pilih keduanya, **Group as Model**, lalu **Save to Roblox**.
 
 ---
@@ -20,11 +41,12 @@ has been run in Studio for this asset yet.** Treat the first import as the real 
 
 | File | Use |
 |---|---|
-| `export/STARFORGE_LEFT.fbx` / `STARFORGE_RIGHT.fbx` | One mesh per shoe (`LeftShoe`, `RightShoe`), 3,224 triangles each, textures embedded |
+| `export/STARFORGE_LEFT.fbx` / `STARFORGE_RIGHT.fbx` | One mesh per shoe (`LeftShoe`, `RightShoe`), 3,296 triangles each, textures embedded |
 | `export/STARFORGE_*_NOCHAIN.fbx` | Same shoes without the ORBIT CHAIN (2,832 triangles) |
 | `export/textures/<COLORWAY>/` + `export/textures/STARFORGE_normal.png` | SurfaceAppearance maps |
 | `export/textures/STARFORGE_fittingmap.png` | Optional fitting map |
 | `studio/place_starforge.luau` | Puts the imported shoes on a character's feet |
+| `studio/tryon/` | No-upload try-on (§0b) and the leg measurer |
 
 The FBX files contain **meshes only**: no armature, skin weights or cages. Avatar
 Setup generates those in Studio (*Avatar Setup → Layered accessories*: "Model
@@ -35,6 +57,28 @@ when the shoe was built.
 
 The meshes are in **shoe space**: the origin is the bottom centre of the foot the
 shoe was built around, with the toe toward Roblox −Z.
+
+## 0b. Try it on first, without uploading (tested)
+
+What it needs:
+- Studio open with a place loaded and Studio's MCP server enabled;
+- `python3`.
+
+```bash
+python3 studio/tryon/run_tryon.py --load-avatar YOUR_USER_ID --snap-to-ground --capture shots/
+```
+
+What it does:
+1. Loads a copy of the avatar that user is wearing now into
+   `workspace.STARFORGE_TryOn.MyAvatar`, beside whatever is already in the place.
+2. Removes the copy's `LeftShoe` / `RightShoe` accessories. Your Roblox account is
+   not changed.
+3. Builds the shoe from `studio/tryon/*` with `EditableMesh` + `EditableImage`
+   (SurfaceAppearance with colour / normal / metal / rough maps).
+4. Welds the shoe to the foot. A foot whose Transparency is 1 gets no shoe.
+
+The part is not saved with the place and is not a layered accessory: no cages, no
+deformation. This was run on the requester's avatar (QC_REPORT §5).
 
 ## 1. Import
 
@@ -53,17 +97,23 @@ Avatar Setup fits accessories best when they are bundled with a body and already
 sit in place (*Avatar Setup requirements → Layered accessories*: "Fit the model
 onto a base character body").
 
-1. Press **Play**, select your character in Workspace, **Copy**, **Stop**, then
-   **Paste**. Rename the pasted model `MyAvatar`. Delete the shoes it is wearing
-   now (the black/white canvas high-tops in your screenshot): those are
-   `Accessory` objects inside the model.
+1. Get your avatar into the place. Either:
+   - press **Play**, select your character in Workspace, **Copy**, **Stop**, then
+     **Paste**; or
+   - load it with `run_tryon.py --load-avatar` (§0b).
+
+   Rename the model `MyAvatar`. Delete the shoes it is wearing now: they are
+   `Accessory` objects whose AccessoryType is `LeftShoe` / `RightShoe`. The measured
+   avatar wears a single `LeftShoe`.
 2. Open **View → Command Bar**, paste the contents of `studio/place_starforge.luau`,
    and press Enter. Each shoe is centred on `LeftFoot` / `RightFoot`, sitting on
    the bottom of the foot.
-3. Look from every side. Expect some mismatch, because the avatar's measurements
-   were estimated from a screenshot. Small fixes: move or uniformly scale the
-   MeshPart. Large fixes: measure the real sizes and rebuild (README, *Re-target
-   to your avatar*).
+3. Look from every side. The shoe was built from a measurement of this avatar
+   (collision geometry), so it should sit cleanly. For another avatar, measure it
+   and rebuild (README, *Re-target to your avatar*). Small fixes: move or uniformly
+   scale the MeshPart.
+4. One-leg bodies (`RightLowerLeg` / `RightFoot` transparent) need only the LEFT
+   shoe.
 
 ## 3. Avatar Setup → layered accessories
 
@@ -113,11 +163,14 @@ property.
 ## 6. Test on other bodies
 
 Use the **Accessory Fitting Tool** preview or Avatar Setup's Clothing tab to try
-Classic/Blocky, Rthro Normal, Rthro Slender, Woman and Man bodies. Expectations
-from the offline estimate (QC_REPORT.md): this shoe is sized for a slim body.
-Reaching block-shaped bodies takes a 2.3–3.1× uneven stretch, so heavy distortion
-is likely there. For those bodies, rebuild with `"body": "classic_blocky"` and
-publish a separate version, or accept the fit Roblox's cages produce.
+Classic/Blocky, Rthro Normal, Rthro Slender, Woman and Man bodies.
+
+Expectations from the offline estimate (QC_REPORT.md §4c):
+- **Block-style bodies:** stretches of 1.09–1.24×. The measured avatar has a short,
+  round foot and a thick leg, so these should be close.
+- **Slim Rthro bodies:** stretches of 1.8–2.2×, so heavy distortion is likely there.
+- **Better route for slim bodies:** rebuild with `"body": "user_anime_est"` or a
+  measured slim body, and publish a separate version.
 
 ## 7. Publish
 
@@ -133,7 +186,8 @@ publish a separate version, or accept the fit Roblox's cages produce.
 | Symptom | Likely cause / fix |
 |---|---|
 | Shoe is far from the foot | The importer kept another pivot: run `place_starforge.luau` again, or align by hand |
-| Leg pokes through the collar | Estimated leg too thin: measure sizes and rebuild, or set `ankle_opening` to 1.1–1.2 |
-| Toe pokes out | Foot longer than estimated: rebuild with real sizes, or `shoe_length` +0.05 |
+| Leg pokes through the collar | A different (thicker) avatar: measure it (`run_tryon.py --measure`) and rebuild, or set `ankle_opening` to 1.1–1.2 |
+| Toe pokes out | A longer foot: measure and rebuild, or `shoe_length` +0.05 |
+| Try-on shows no shoe | The foot is transparent (one-leg body) or the rig path is wrong: pass `--rig` / `--sides left` |
 | Right-shoe shading looks inverted | Mirrored mesh with a shared normal map. Studio should handle the mirrored tangents; if not, leave the NormalMap empty on the right shoe and report it |
 | Chain looks noisy at a distance | Use the `_NOCHAIN` files |

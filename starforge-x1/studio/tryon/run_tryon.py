@@ -5,8 +5,11 @@ Talks to Roblox Studio's built-in MCP server (the StudioMCP program that ships
 with Studio) over stdio, so Studio must be open with a place loaded and its
 MCP server enabled. Python standard library only.
 
-  python3 run_tryon.py --load-avatar USER_ID      # load that user's current avatar copy
-  python3 run_tryon.py --rig STARFORGE_TryOn.MyAvatar --capture shots/
+  python3 run_tryon.py --load-avatar USER_ID --measure my_leg.json   # load + measure, then stop
+  python3 run_tryon.py --rig STARFORGE_TryOn.MyAvatar --capture shots/  # try the shoe on
+
+Measuring writes the file scripts/measured_body.py reads (see README,
+"Re-target to your avatar"); rebuild with build_all.py, then try it on.
 
 Steps: (optional) load the avatar into workspace.STARFORGE_TryOn.MyAvatar next
 to whatever is already in the place; remove its LeftShoe/RightShoe accessories
@@ -133,6 +136,7 @@ def main():
     ap.add_argument("--snap-to-ground", action="store_true")
     ap.add_argument("--data", default=HERE, help="folder with STARFORGE_LEFT_mesh.json and *.b64")
     ap.add_argument("--capture", metavar="DIR", help="save screenshots of the result here")
+    ap.add_argument("--measure", metavar="OUT_JSON", help="measure the rig's LeftFoot + LeftLowerLeg, save, and stop")
     a = ap.parse_args()
     if not a.studio_mcp or not os.path.exists(a.studio_mcp):
         sys.exit("StudioMCP not found; pass --studio-mcp")
@@ -152,6 +156,18 @@ def main():
 
         if a.load_avatar:
             print(luau(LOAD_AVATAR % a.load_avatar))
+        cfg = {"rigPath": a.rig, "sides": a.sides, "removeOldShoes": not a.keep_old_shoes,
+               "snapToGround": a.snap_to_ground}
+        luau("shared.STARFORGE_TRYON_CONFIG = game:GetService('HttpService'):JSONDecode([==[%s]==])\nreturn 'ok'"
+             % json.dumps(cfg))
+        if a.measure:
+            with open(os.path.join(HERE, "measure_left_leg.luau")) as fh:
+                result = luau(fh.read())
+            data = json.loads(result)
+            with open(a.measure, "w") as fh:
+                json.dump(data, fh, indent=1)
+            print("measured %d sections -> %s" % (len(data["sections"]), a.measure))
+            return
         with open(os.path.join(a.data, "STARFORGE_LEFT_mesh.json")) as fh:
             mesh_json = fh.read()
         parts = ['shared.STARFORGE_TRYON_PAYLOAD = {mesh = game:GetService("HttpService"):JSONDecode([==[%s]==])' % mesh_json]
@@ -161,10 +177,6 @@ def main():
         t = time.time()
         luau(",\n".join(parts) + "}\nreturn 'payload ok'")
         print("payload sent in %.1f s" % (time.time() - t))
-        cfg = {"rigPath": a.rig, "sides": a.sides, "removeOldShoes": not a.keep_old_shoes,
-               "snapToGround": a.snap_to_ground}
-        luau("shared.STARFORGE_TRYON_CONFIG = game:GetService('HttpService'):JSONDecode([==[%s]==])\nreturn 'ok'"
-             % json.dumps(cfg))
         with open(os.path.join(HERE, "build_tryon.luau")) as fh:
             print(luau(fh.read()))
 
