@@ -1,0 +1,61 @@
+{
+  "measurement": "fit/mannequin_left_leg.json",
+  "body": {
+    "label": "Roblox standard R15 mannequin (measured in Studio)",
+    "foot": [
+      1.0089,
+      0.312,
+      1.0011
+    ],
+    "lower_leg": [
+      0.9928,
+      0.9728,
+      1.3007
+    ],
+    "leg_cy": 0.0,
+    "leg_shape": "box",
+    "heel_width_ratio": 1.0,
+    "leg_spacing": 1.0,
+    "style": {
+      "toe_room": 0.51,
+      "heel_room": 0.21000000000000002,
+      "side_lat": 0.14,
+      "side_med": 0.04,
+      "shaft_lat": 0.11,
+      "shaft_med": 0.07,
+      "shaft_fb": 0.125,
+      "collar_height": 1.05
+    },
+    "source": "Default R15 body (blank HumanoidDescription), measured with raycast sections in Studio."
+  },
+  "fit_measured_points": {
+    "points": 1008,
+    "poke_foot": 0,
+    "poke_leg": 0,
+    "tight": 0,
+    "in_opening": 395,
+    "min_clearance": 0.0192,
+    "p05_clearance": 0.0432,
+    "opening_min_clearance": 0.0212,
+    "pass": true
+  },
+  "shoe": {
+    "length": 1.721,
+    "width": 1.189,
+    "collar_height": 1.05
+  },
+  "iterations": [
+    {
+      "poke_foot": 0,
+      "poke_leg": 0,
+      "min_clearance": 0.0093,
+      "tight": 0
+    },
+    {
+      "poke_foot": 0,
+      "poke_leg": 0,
+      "min_clearance": 0.0192,
+      "tight": 0
+    }
+  ]
+}

@@ -1,0 +1,57 @@
+{
+  "body": {
+    "label": "My avatar (measured in Roblox Studio)",
+    "foot": [
+      0.6823488473892212,
+      0.28,
+      0.8434000015258789
+    ],
+    "lower_leg": [
+      0.6823488473892212,
+      0.695000022649765,
+      0.9949999999999999
+    ],
+    "leg_cy": 0.08749999105930328,
+    "leg_shape": "round",
+    "heel_width_ratio": 1.0,
+    "leg_spacing": 1.0,
+    "style": {
+      "toe_room": 0.3,
+      "heel_room": 0.10672210178375241,
+      "side_lat": 0.06325500011444092,
+      "side_med": 0.04217000007629395,
+      "shaft_lat": 0.07906875014305115,
+      "shaft_med": 0.07906875014305115,
+      "shaft_fb": 0.07906875014305115,
+      "collar_height": 0.76
+    },
+    "source": "Measured in Roblox Studio (raycast sections of LeftFoot + LeftLowerLeg)."
+  },
+  "shoe_length": null,
+  "shoe_width": null,
+  "ankle_opening": 1.0,
+  "collar_height": null,
+  "ground_sink": null,
+  "position": [
+    0.0,
+    0.0,
+    0.0
+  ],
+  "rotation": [
+    0.0,
+    0.0,
+    0.0
+  ],
+  "scale": 1.0,
+  "pair_spacing": null,
+  "with_chain": true,
+  "colorway": "MONOCHROME",
+  "shoe_origin_in_foot_part": {
+    "note": "Shoe-local origin (centre of the foot's footprint, at the foot bottom) in the LeftFoot part's frame, Roblox axes (X, Y, Z).",
+    "xyz": [
+      0.0034,
+      -0.24,
+      -0.0003
+    ]
+  }
+}
