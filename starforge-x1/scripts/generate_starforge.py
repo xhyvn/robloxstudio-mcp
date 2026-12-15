@@ -925,7 +925,7 @@ def build_chain(surf):
     ring_c = c + down * 0.07
     torus(mb, ring_c, down, n, across, 0.03, 0.03, 0.009, 6, 3, "Chrome", "pendant", smooth=False)
     star_c = c + down * 0.2
-    star4(mb, star_c, across, -down, n, 0.11, 0.075, 0.024, 0.032, 0.0, 0.0, "Chrome", "pendant", back_apex=-0.028)
+    star4(mb, star_c, across, -down, n, 0.11, 0.075, 0.024, 0.034, 0.005, -0.005, "Chrome", "pendant", back_apex=-0.03)
     bmesh.ops.recalc_face_normals(mb.bm, faces=mb.bm.faces)
     return mb
 

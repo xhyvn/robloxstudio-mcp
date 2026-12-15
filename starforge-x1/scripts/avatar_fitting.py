@@ -270,7 +270,7 @@ def fit_body(P, body, collection_name):
 def run_report(P, bodies=None, out_path=None):
     C.reset_scene()
     src = C.resolve_body(P)
-    bodies = bodies or list(C.PROXY_BODIES)
+    bodies = list(C.PROXY_BODIES) if bodies is None else bodies
     report = {"authored_body": src, "note": (
         "Geometric checks against simple proxies. Proxy sizes other than the authored body are "
         "estimates. Roblox's cage fitting was not run; 'cage_stretch' only estimates how far a single "

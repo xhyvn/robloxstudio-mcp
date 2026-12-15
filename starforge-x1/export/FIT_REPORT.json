@@ -38,8 +38,8 @@
         "tight": 0,
         "in_opening": 497,
         "min_clearance": 0.0159,
-        "p05_clearance": 0.0311,
-        "opening_min_clearance": 0.0178,
+        "p05_clearance": 0.0312,
+        "opening_min_clearance": 0.0185,
         "pokes": [],
         "pass": true,
         "shoe": {
@@ -55,82 +55,21 @@
       "label": "Classic R15 (Blocky)",
       "fit_rebuilt": {
         "points": 2460,
-        "poke_foot": 55,
-        "poke_leg": 358,
-        "tight": 171,
-        "in_opening": 123,
-        "min_clearance": 0.0001,
-        "p05_clearance": 0.0046,
-        "opening_min_clearance": 0.0075,
-        "pokes": [
-          [
-            0.485,
-            0.426,
-            0.006
-          ],
-          [
-            0.472,
-            0.447,
-            0.0
-          ],
-          [
-            0.476,
-            0.448,
-            0.006
-          ],
-          [
-            0.463,
-            0.465,
-            0.006
-          ],
-          [
-            0.446,
-            0.478,
-            0.006
-          ],
-          [
-            -0.424,
-            0.487,
-            0.006
-          ],
-          [
-            -0.446,
-            0.478,
-            0.006
-          ],
-          [
-            -0.463,
-            0.465,
-            0.006
-          ],
-          [
-            -0.472,
-            0.447,
-            0.0
-          ],
-          [
-            -0.476,
-            0.448,
-            0.006
-          ],
-          [
-            -0.481,
-            0.425,
-            0.0
-          ],
-          [
-            -0.485,
-            0.426,
-            0.006
-          ]
-        ],
-        "pass": false,
+        "poke_foot": 0,
+        "poke_leg": 0,
+        "tight": 3,
+        "in_opening": 868,
+        "min_clearance": 0.0019,
+        "p05_clearance": 0.0233,
+        "opening_min_clearance": 0.0173,
+        "pokes": [],
+        "pass": true,
         "shoe": {
-          "length": 1.745,
-          "width": 1.155,
+          "length": 1.7,
+          "width": 1.18,
           "collar_height": 1.12,
-          "detail_scale_K": 1.0,
-          "tris_left": 3332
+          "detail_scale_K": 0.974,
+          "tris_left": 3368
         }
       },
       "cage_stretch_from_authored": {
@@ -156,8 +95,8 @@
         "tight": 0,
         "in_opening": 777,
         "min_clearance": 0.0176,
-        "p05_clearance": 0.0365,
-        "opening_min_clearance": 0.027,
+        "p05_clearance": 0.0367,
+        "opening_min_clearance": 0.0281,
         "pokes": [],
         "pass": true,
         "shoe": {
@@ -192,7 +131,7 @@
         "in_opening": 756,
         "min_clearance": 0.0228,
         "p05_clearance": 0.0451,
-        "opening_min_clearance": 0.0258,
+        "opening_min_clearance": 0.0268,
         "pokes": [],
         "pass": true,
         "shoe": {
@@ -221,82 +160,21 @@
       "label": "R15 Woman (estimated proxy)",
       "fit_rebuilt": {
         "points": 2300,
-        "poke_foot": 39,
-        "poke_leg": 213,
-        "tight": 173,
-        "in_opening": 201,
-        "min_clearance": 0.0,
-        "p05_clearance": 0.0042,
-        "opening_min_clearance": 0.0009,
-        "pokes": [
-          [
-            -0.305,
-            0.463,
-            0.006
-          ],
-          [
-            -0.321,
-            0.454,
-            0.006
-          ],
-          [
-            -0.333,
-            0.442,
-            0.006
-          ],
-          [
-            -0.342,
-            0.426,
-            0.006
-          ],
-          [
-            -0.349,
-            0.405,
-            0.006
-          ],
-          [
-            -0.351,
-            0.374,
-            0.0
-          ],
-          [
-            -0.354,
-            0.375,
-            0.006
-          ],
-          [
-            -0.356,
-            0.327,
-            0.006
-          ],
-          [
-            -0.307,
-            0.464,
-            0.012
-          ],
-          [
-            -0.324,
-            0.455,
-            0.012
-          ],
-          [
-            -0.336,
-            0.443,
-            0.012
-          ],
-          [
-            -0.345,
-            0.427,
-            0.012
-          ]
-        ],
-        "pass": false,
+        "poke_foot": 0,
+        "poke_leg": 0,
+        "tight": 0,
+        "in_opening": 809,
+        "min_clearance": 0.0155,
+        "p05_clearance": 0.0361,
+        "opening_min_clearance": 0.0149,
+        "pokes": [],
+        "pass": true,
         "shoe": {
-          "length": 1.658,
-          "width": 0.867,
+          "length": 1.615,
+          "width": 0.891,
           "collar_height": 1.058,
-          "detail_scale_K": 0.95,
-          "tris_left": 3260
+          "detail_scale_K": 0.926,
+          "tris_left": 3296
         }
       },
       "cage_stretch_from_authored": {
@@ -316,83 +194,22 @@
     "man_est": {
       "label": "R15 Man (estimated proxy)",
       "fit_rebuilt": {
-        "points": 2500,
-        "poke_foot": 35,
-        "poke_leg": 309,
-        "tight": 183,
-        "in_opening": 162,
-        "min_clearance": 0.0002,
-        "p05_clearance": 0.0046,
-        "opening_min_clearance": 0.0013,
-        "pokes": [
-          [
-            0.452,
-            0.471,
-            0.006
-          ],
-          [
-            0.44,
-            0.489,
-            0.006
-          ],
-          [
-            0.424,
-            0.502,
-            0.006
-          ],
-          [
-            -0.403,
-            0.512,
-            0.006
-          ],
-          [
-            -0.424,
-            0.502,
-            0.006
-          ],
-          [
-            -0.44,
-            0.489,
-            0.006
-          ],
-          [
-            -0.452,
-            0.471,
-            0.006
-          ],
-          [
-            -0.457,
-            0.446,
-            0.0
-          ],
-          [
-            -0.461,
-            0.447,
-            0.006
-          ],
-          [
-            -0.463,
-            0.413,
-            0.0
-          ],
-          [
-            -0.467,
-            0.414,
-            0.006
-          ],
-          [
-            -0.467,
-            0.36,
-            0.0
-          ]
-        ],
-        "pass": false,
+        "points": 2460,
+        "poke_foot": 0,
+        "poke_leg": 0,
+        "tight": 0,
+        "in_opening": 888,
+        "min_clearance": 0.0158,
+        "p05_clearance": 0.0311,
+        "opening_min_clearance": 0.0141,
+        "pokes": [],
+        "pass": true,
         "shoe": {
-          "length": 1.832,
-          "width": 1.113,
+          "length": 1.785,
+          "width": 1.139,
           "collar_height": 1.12,
-          "detail_scale_K": 1.05,
-          "tris_left": 3296
+          "detail_scale_K": 1.023,
+          "tris_left": 3332
         }
       },
       "cage_stretch_from_authored": {

@@ -316,8 +316,11 @@ def bake_maps(ob, cw, out_dir, size=1024, margin=8, shared=None, ao_samples=64):
     if sc.world is None:
         sc.world = bpy.data.worlds.new("SF_BakeWorld")
     sc.world.light_settings.distance = 0.3 * DETAIL_K
-    for o in bpy.context.view_layer.objects:
+    hidden = {}
+    for o in bpy.context.view_layer.objects:  # nothing else may shade or occlude the bake
         o.select_set(o == ob)
+        hidden[o.name] = o.hide_render
+        o.hide_render = o != ob
     bpy.context.view_layer.objects.active = ob
     bind_colorway(ob, cw)
     mats = [s.material for s in ob.material_slots]
@@ -340,6 +343,8 @@ def bake_maps(ob, cw, out_dir, size=1024, margin=8, shared=None, ao_samples=64):
         _bake_one(ob, img, "AO", ao_samples, margin)
         shared["ao"] = _save(img, os.path.join(out_dir, "_raw_ao.png"))
     _clear_targets(ob)
+    for name, h in hidden.items():
+        bpy.data.objects[name].hide_render = h
     paths.update(shared)
     return paths, shared
 
@@ -388,8 +393,10 @@ def paint_details(ob, cw, base_png, ao_png, out_png, ao_strength=0.55):
     def px(uv):
         return (uv.x * (size - 1), (1.0 - uv.y) * (size - 1))
 
+    roles = ob["sf_roles"].split(",") if "sf_roles" in ob else C.ROLES
+
     def role_light(f):
-        rgb = pal[C.ROLES[f.material_index]][0] if f.material_index < len(C.ROLES) else (0, 0, 0)
+        rgb = pal[roles[f.material_index]][0] if f.material_index < len(roles) else (0, 0, 0)
         return sum(rgb) / 3.0 > 0.25
 
     for f in bm.faces:

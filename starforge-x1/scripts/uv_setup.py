@@ -4,7 +4,8 @@ Strategy (single UV set, 0-1 space, as Roblox requires):
   * seams on every material-part boundary, along the heel centre line, and on
     hard edges (> 60 deg) of swept/faceted parts (sole, straps, laces, tongue)
   * soft parts unwrap with angle-based LSCM; chrome hardware uses smart project
-  * islands get uniform texel density, hidden caps are shrunk to 15 %
+  * islands get uniform texel density, then flat-coloured chrome, lining and
+    hidden caps are given less area (ISLAND_WEIGHT / CHROME_WEIGHT)
   * everything is packed into one 0-1 atlas with a 4 px margin at 1024 px
 Also provides UV-space rasterising helpers used for the UV layout image, the
 texture detail pass and the optional fitting map.
@@ -64,10 +65,17 @@ def _select_faces(ob, predicate):
     bm = bmesh.new()
     bm.from_mesh(me)
     pn = _part_names(bm)
+    for g in (bm.verts, bm.edges, bm.faces):
+        for x in g:
+            x.select = False
     for f in bm.faces:
-        f.select = bool(predicate(pn[f]))
+        if predicate(pn[f]):
+            f.select_set(True)
+    bm.select_mode = {"FACE"}
+    bm.select_flush_mode()
     bm.to_mesh(me)
     bm.free()
+    bpy.context.scene.tool_settings.mesh_select_mode = (False, False, True)
 
 
 def unwrap(ob, margin_px=4, size=1024):
@@ -94,7 +102,7 @@ def unwrap(ob, margin_px=4, size=1024):
     bpy.ops.uv.average_islands_scale()
     bpy.ops.object.mode_set(mode="OBJECT")
 
-    shrink_hidden_islands(ob, 0.15)
+    weight_islands(ob)
 
     bpy.ops.object.mode_set(mode="EDIT")
     bpy.ops.mesh.select_all(action="SELECT")
@@ -134,20 +142,30 @@ def uv_islands(bm, uvl):
     return islands
 
 
-def shrink_hidden_islands(ob, factor):
+# texel-density weights applied after averaging: flat-coloured or barely visible
+# surfaces get less of the atlas, so the visible panels get more
+ISLAND_WEIGHT = {"hidden": 0.03, "lining": 0.4, "outsole": 0.8}
+CHROME_WEIGHT = 0.45
+
+
+def weight_islands(ob):
     me = ob.data
     bm = bmesh.new()
     bm.from_mesh(me)
     uvl = bm.loops.layers.uv.active
     lp = bm.faces.layers.int.get("sf_part")
-    hidden = C.PART["hidden"]
     for isl in uv_islands(bm, uvl):
-        if not all(f[lp] == hidden for f in isl):
+        parts = {PART_NAME.get(f[lp], "upper") for f in isl}
+        if parts <= CHROME_PARTS:
+            factor = CHROME_WEIGHT
+        elif len(parts) == 1 and next(iter(parts)) in ISLAND_WEIGHT:
+            factor = ISLAND_WEIGHT[next(iter(parts))]
+        else:
             continue
         loops = [l for f in isl for l in f.loops]
         c = sum((l[uvl].uv for l in loops), Vector((0, 0))) / len(loops)
         for l in loops:
-            l[uvl].uv = c + (l[uvl].uv - c) * factor
+            l[uvl].uv = c + (l[uvl].uv - c) * math.sqrt(factor)  # factor is an area ratio
     bm.to_mesh(me)
     bm.free()
 
