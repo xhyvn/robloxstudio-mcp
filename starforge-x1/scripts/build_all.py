@@ -24,6 +24,7 @@ import uv_setup as U  # noqa: E402
 import shoe_optimizer as SO  # noqa: E402
 import roblox_export as RE  # noqa: E402
 import avatar_fitting as F  # noqa: E402
+import studio_tryon as ST  # noqa: E402
 
 RIGID_FIT = {"outsole", "gap", "midsole", "window", "buckle", "eyelet", "starcore", "heel_symbol",
              "badge", "chain", "pendant", "tongue_star", "hidden"}
@@ -180,6 +181,8 @@ def main():
     studio_dir = C.ensure_dir(os.path.join(C.PROJECT_DIR, "studio"))
     with open(os.path.join(studio_dir, "place_starforge.luau"), "w") as fh:
         fh.write(LUAU_PLACE.format(rig="MyAvatar", lx=lx, ly=ly, lz=lz, rx=rx, ry=ry, rz=rz))
+    # try-on payload for Studio (EditableMesh, nothing uploaded)
+    qc["studio_tryon"] = ST.write_tryon(left, maps[P["colorway"]], normal, os.path.join(studio_dir, "tryon"))
 
     # 10. reference proxy of the body the shoe was built around (hidden from renders)
     col_ref = C.ensure_collection("FIT_REFERENCE_BODY", hide_render=True)

@@ -58,6 +58,19 @@ BODY_PRESETS = {
         "source": "Pixel ratios from the requester's avatar screenshot, assuming ~5 stud total "
                   "height. Replace with the real LeftFoot / LeftLowerLeg Size from Studio.",
     },
+    "my_avatar_measured": {
+        # Derived by scripts/measured_body.py from fit/measured_avatar_left_leg.json
+        # (raycast sections of the avatar's LeftFoot + LeftLowerLeg in Roblox Studio).
+        "label": "Requester's current avatar (MEASURED in Roblox Studio)",
+        "foot": [0.6823, 0.40, 0.8434],
+        "lower_leg": [0.6823, 0.695, 0.875],
+        "leg_cy": 0.0875, "leg_shape": "round", "heel_width_ratio": 1.0, "leg_spacing": 1.0,
+        "style": {"toe_room": 0.116, "heel_room": 0.1045, "side_lat": 0.0633, "side_med": 0.0422,
+                  "shaft_lat": 0.0791, "shaft_med": 0.0791, "shaft_fb": 0.0791, "collar_height": 0.80},
+        "source": "Measured in Roblox Studio: horizontal raycast sections of the R15 LeftFoot + "
+                  "LeftLowerLeg (collision geometry, PreciseConvexDecomposition). One-leg body: the "
+                  "right lower leg and foot are transparent.",
+    },
     "classic_blocky": {
         "label": "Classic R15 (Blocky)",
         "foot": [1.0, 0.3, 1.0],
@@ -70,7 +83,7 @@ BODY_PRESETS = {
 }
 
 DEFAULT_PARAMS = {
-    "body": "user_anime_est",     # preset name, or a dict shaped like BODY_PRESETS[...]
+    "body": "my_avatar_measured",  # preset name, or a dict shaped like BODY_PRESETS[...]
     # --- fitting parameters (studs / degrees); None = derived from the body ---
     "shoe_length": None,     # upper toe tip -> heel back
     "shoe_width": None,      # upper max forefoot width (lateral + medial)
