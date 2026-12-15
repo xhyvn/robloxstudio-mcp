@@ -1,0 +1,924 @@
+{
+  "params": {
+    "body": {
+      "label": "Roblox standard R15 mannequin (measured in Studio)",
+      "foot": [
+        1.0089,
+        0.312,
+        1.0011
+      ],
+      "lower_leg": [
+        0.9928,
+        0.9728,
+        1.3007
+      ],
+      "leg_cy": 0.0,
+      "leg_shape": "box",
+      "heel_width_ratio": 1.0,
+      "leg_spacing": 1.0,
+      "style": {
+        "toe_room": 0.51,
+        "heel_room": 0.21000000000000002,
+        "side_lat": 0.14,
+        "side_med": 0.04,
+        "shaft_lat": 0.11,
+        "shaft_med": 0.07,
+        "shaft_fb": 0.125,
+        "collar_height": 1.05
+      },
+      "source": "Default R15 body (blank HumanoidDescription), measured with raycast sections in Studio."
+    },
+    "shoe_length": null,
+    "shoe_width": null,
+    "ankle_opening": 1.0,
+    "collar_height": null,
+    "ground_sink": null,
+    "position": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "rotation": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "scale": 1.0,
+    "pair_spacing": null,
+    "with_chain": true,
+    "colorway": "MONOCHROME",
+    "shoe_origin_in_foot_part": {
+      "note": "Shoe-local origin (centre of the foot's footprint, at the foot bottom) in the LeftFoot part's frame, Roblox axes (X, Y, Z).",
+      "xyz": [
+        0.0001,
+        -0.156,
+        0.0
+      ]
+    }
+  },
+  "fit": {
+    "authored_body": {
+      "label": "Roblox standard R15 mannequin (measured in Studio)",
+      "foot": [
+        1.0089,
+        0.312,
+        1.0011
+      ],
+      "lower_leg": [
+        0.9928,
+        0.9728,
+        1.3007
+      ],
+      "leg_cy": 0.0,
+      "leg_shape": "box",
+      "heel_width_ratio": 1.0,
+      "leg_spacing": 1.0,
+      "style": {
+        "toe_room": 0.51,
+        "heel_room": 0.21000000000000002,
+        "side_lat": 0.14,
+        "side_med": 0.04,
+        "shaft_lat": 0.11,
+        "shaft_med": 0.07,
+        "shaft_fb": 0.125,
+        "collar_height": 1.05
+      },
+      "source": "Default R15 body (blank HumanoidDescription), measured with raycast sections in Studio."
+    },
+    "note": "Geometric checks against simple proxies. Proxy sizes other than the authored body are estimates. Roblox's cage fitting was not run; 'cage_stretch' only estimates how far a single published shoe would have to deform to reach each body.",
+    "bodies": {
+      "authored": {
+        "label": "Roblox standard R15 mannequin (measured in Studio)",
+        "fit": {
+          "points": 2300,
+          "poke_foot": 0,
+          "poke_leg": 0,
+          "tight": 4,
+          "in_opening": 876,
+          "min_clearance": 0.0047,
+          "p05_clearance": 0.023,
+          "opening_min_clearance": 0.0181,
+          "pokes": [],
+          "pass": true,
+          "shoe": {
+            "length": 1.721,
+            "width": 1.189,
+            "collar_height": 1.05,
+            "detail_scale_K": 0.986,
+            "tris_left": 3368
+          }
+        }
+      },
+      "classic_blocky": {
+        "label": "Classic R15 (Blocky)",
+        "fit_rebuilt": {
+          "points": 2460,
+          "poke_foot": 0,
+          "poke_leg": 0,
+          "tight": 3,
+          "in_opening": 868,
+          "min_clearance": 0.0019,
+          "p05_clearance": 0.0233,
+          "opening_min_clearance": 0.0173,
+          "pokes": [],
+          "pass": true,
+          "shoe": {
+            "length": 1.7,
+            "width": 1.18,
+            "collar_height": 1.12,
+            "detail_scale_K": 0.974,
+            "tris_left": 3368
+          }
+        },
+        "cage_stretch_from_authored": {
+          "foot_xyz": [
+            0.991,
+            0.999,
+            0.962
+          ],
+          "ankle_xy": [
+            1.007,
+            1.028
+          ],
+          "anisotropy": 1.037,
+          "verdict": "close"
+        }
+      },
+      "rthro_normal_est": {
+        "label": "Rthro Normal (estimated proxy)",
+        "fit_rebuilt": {
+          "points": 2540,
+          "poke_foot": 0,
+          "poke_leg": 0,
+          "tight": 0,
+          "in_opening": 777,
+          "min_clearance": 0.0176,
+          "p05_clearance": 0.0367,
+          "opening_min_clearance": 0.0281,
+          "pokes": [],
+          "pass": true,
+          "shoe": {
+            "length": 1.5,
+            "width": 0.776,
+            "collar_height": 1.103,
+            "detail_scale_K": 0.86,
+            "tris_left": 3260
+          }
+        },
+        "cage_stretch_from_authored": {
+          "foot_xyz": [
+            0.615,
+            1.249,
+            1.026
+          ],
+          "ankle_xy": [
+            0.554,
+            0.617
+          ],
+          "anisotropy": 2.254,
+          "verdict": "heavy distortion likely"
+        }
+      },
+      "rthro_slender_est": {
+        "label": "Rthro Slender (estimated proxy)",
+        "fit_rebuilt": {
+          "points": 2580,
+          "poke_foot": 0,
+          "poke_leg": 0,
+          "tight": 0,
+          "in_opening": 756,
+          "min_clearance": 0.0228,
+          "p05_clearance": 0.0451,
+          "opening_min_clearance": 0.0268,
+          "pokes": [],
+          "pass": true,
+          "shoe": {
+            "length": 1.38,
+            "width": 0.644,
+            "collar_height": 1.089,
+            "detail_scale_K": 0.791,
+            "tris_left": 3260
+          }
+        },
+        "cage_stretch_from_authored": {
+          "foot_xyz": [
+            0.496,
+            1.149,
+            0.897
+          ],
+          "ankle_xy": [
+            0.423,
+            0.473
+          ],
+          "anisotropy": 2.715,
+          "verdict": "heavy distortion likely"
+        }
+      },
+      "woman_est": {
+        "label": "R15 Woman (estimated proxy)",
+        "fit_rebuilt": {
+          "points": 2300,
+          "poke_foot": 0,
+          "poke_leg": 0,
+          "tight": 0,
+          "in_opening": 809,
+          "min_clearance": 0.0155,
+          "p05_clearance": 0.0361,
+          "opening_min_clearance": 0.0149,
+          "pokes": [],
+          "pass": true,
+          "shoe": {
+            "length": 1.615,
+            "width": 0.891,
+            "collar_height": 1.058,
+            "detail_scale_K": 0.926,
+            "tris_left": 3296
+          }
+        },
+        "cage_stretch_from_authored": {
+          "foot_xyz": [
+            0.714,
+            0.949,
+            0.962
+          ],
+          "ankle_xy": [
+            0.725,
+            0.74
+          ],
+          "anisotropy": 1.33,
+          "verdict": "noticeable stretch"
+        }
+      },
+      "man_est": {
+        "label": "R15 Man (estimated proxy)",
+        "fit_rebuilt": {
+          "points": 2460,
+          "poke_foot": 0,
+          "poke_leg": 0,
+          "tight": 0,
+          "in_opening": 888,
+          "min_clearance": 0.0158,
+          "p05_clearance": 0.0311,
+          "opening_min_clearance": 0.0141,
+          "pokes": [],
+          "pass": true,
+          "shoe": {
+            "length": 1.785,
+            "width": 1.139,
+            "collar_height": 1.12,
+            "detail_scale_K": 1.023,
+            "tris_left": 3332
+          }
+        },
+        "cage_stretch_from_authored": {
+          "foot_xyz": [
+            0.942,
+            1.049,
+            0.962
+          ],
+          "ankle_xy": [
+            0.957,
+            0.977
+          ],
+          "anisotropy": 1.114,
+          "verdict": "close"
+        }
+      }
+    }
+  },
+  "body": {
+    "label": "Roblox standard R15 mannequin (measured in Studio)",
+    "foot": [
+      1.0089,
+      0.312,
+      1.0011
+    ],
+    "lower_leg": [
+      0.9928,
+      0.9728,
+      1.3007
+    ],
+    "leg_cy": 0.0,
+    "leg_shape": "box",
+    "heel_width_ratio": 1.0,
+    "leg_spacing": 1.0,
+    "style": {
+      "toe_room": 0.51,
+      "heel_room": 0.21000000000000002,
+      "side_lat": 0.14,
+      "side_med": 0.04,
+      "shaft_lat": 0.11,
+      "shaft_med": 0.07,
+      "shaft_fb": 0.125,
+      "collar_height": 1.05
+    },
+    "source": "Default R15 body (blank HumanoidDescription), measured with raycast sections in Studio."
+  },
+  "shoe": {
+    "length": 1.7211,
+    "width": 1.1888999999999998,
+    "collar_height": 1.05,
+    "detail_scale_K": 0.9863037249283667,
+    "pair_spacing": 1.0
+  },
+  "source_triangles": {
+    "Upper": 1020,
+    "Sole": 332,
+    "Tongue": 156,
+    "Eyelets": 288,
+    "Laces": 336,
+    "DualLock_Straps": 300,
+    "DualLock_Buckles": 216,
+    "Starcore": 80,
+    "Emblems": 104,
+    "OrbitChain": 536
+  },
+  "uv": {
+    "uv_layers": 1,
+    "islands": 524,
+    "min": [
+      0.0036,
+      0.0035
+    ],
+    "max": [
+      0.9965,
+      0.9641
+    ],
+    "inside_0_1": true,
+    "coverage": 0.329,
+    "zero_area_uv_faces": 0
+  },
+  "export_meshes": {
+    "LeftShoe": {
+      "object": "LeftShoe",
+      "triangles": 3368,
+      "budget": 4000,
+      "within_budget": true,
+      "vertices": 1738,
+      "faces": 1786,
+      "quads": 1582,
+      "ngons": 0,
+      "boundary_edges": 0,
+      "non_manifold_edges": 0,
+      "watertight": true,
+      "zero_area_faces": 0,
+      "loose_vertices": 0,
+      "connected_components": 53,
+      "inside_out_components": 0,
+      "self_intersecting_face_pairs": 0,
+      "vertex_color_layers": 0,
+      "uv_layers": 1,
+      "uv_inside_0_1": true,
+      "materials": 1,
+      "bbox_min": [
+        -0.6238,
+        -1.0685,
+        -0.0592
+      ],
+      "bbox_max": [
+        0.7304,
+        0.7926,
+        1.1269
+      ],
+      "size_studs": [
+        1.3542,
+        1.8611,
+        1.1861
+      ],
+      "pass": true
+    },
+    "RightShoe": {
+      "object": "RightShoe",
+      "triangles": 3368,
+      "budget": 4000,
+      "within_budget": true,
+      "vertices": 1738,
+      "faces": 1786,
+      "quads": 1582,
+      "ngons": 0,
+      "boundary_edges": 0,
+      "non_manifold_edges": 0,
+      "watertight": true,
+      "zero_area_faces": 0,
+      "loose_vertices": 0,
+      "connected_components": 53,
+      "inside_out_components": 0,
+      "self_intersecting_face_pairs": 0,
+      "vertex_color_layers": 0,
+      "uv_layers": 1,
+      "uv_inside_0_1": true,
+      "materials": 1,
+      "bbox_min": [
+        -0.7304,
+        -1.0685,
+        -0.0592
+      ],
+      "bbox_max": [
+        0.6238,
+        0.7926,
+        1.1269
+      ],
+      "size_studs": [
+        1.3542,
+        1.8611,
+        1.1861
+      ],
+      "pass": true
+    },
+    "LeftShoe_NoChain": {
+      "object": "LeftShoe_NoChain",
+      "triangles": 2832,
+      "budget": 4000,
+      "within_budget": true,
+      "vertices": 1468,
+      "faces": 1510,
+      "quads": 1322,
+      "ngons": 0,
+      "boundary_edges": 0,
+      "non_manifold_edges": 0,
+      "watertight": true,
+      "zero_area_faces": 0,
+      "loose_vertices": 0,
+      "connected_components": 38,
+      "inside_out_components": 0,
+      "self_intersecting_face_pairs": 0,
+      "vertex_color_layers": 0,
+      "uv_layers": 1,
+      "uv_inside_0_1": true,
+      "materials": 1,
+      "bbox_min": [
+        -0.6238,
+        -1.0685,
+        -0.0592
+      ],
+      "bbox_max": [
+        0.7272,
+        0.7926,
+        1.1269
+      ],
+      "size_studs": [
+        1.351,
+        1.8611,
+        1.1861
+      ],
+      "pass": true
+    },
+    "RightShoe_NoChain": {
+      "object": "RightShoe_NoChain",
+      "triangles": 2832,
+      "budget": 4000,
+      "within_budget": true,
+      "vertices": 1468,
+      "faces": 1510,
+      "quads": 1322,
+      "ngons": 0,
+      "boundary_edges": 0,
+      "non_manifold_edges": 0,
+      "watertight": true,
+      "zero_area_faces": 0,
+      "loose_vertices": 0,
+      "connected_components": 38,
+      "inside_out_components": 0,
+      "self_intersecting_face_pairs": 0,
+      "vertex_color_layers": 0,
+      "uv_layers": 1,
+      "uv_inside_0_1": true,
+      "materials": 1,
+      "bbox_min": [
+        -0.7272,
+        -1.0685,
+        -0.0592
+      ],
+      "bbox_max": [
+        0.6238,
+        0.7926,
+        1.1269
+      ],
+      "size_studs": [
+        1.351,
+        1.8611,
+        1.1861
+      ],
+      "pass": true
+    }
+  },
+  "symmetry": {
+    "LeftShoe/RightShoe": {
+      "mirror_exact": true,
+      "max_deviation": 0.0
+    },
+    "NoChain": {
+      "mirror_exact": true,
+      "max_deviation": 0.0
+    }
+  },
+  "fbx": {
+    "STARFORGE_LEFT": {
+      "verify": {
+        "file": "STARFORGE_LEFT.fbx",
+        "bytes": 1702380,
+        "objects": [
+          "LeftShoe.001"
+        ],
+        "mesh_name": "LeftShoe.001",
+        "triangles": 3368,
+        "source_triangles": 3368,
+        "uv_layers": 1,
+        "bbox_error": 0.0,
+        "materials": [
+          "SF_EXPORT_MONOCHROME.001"
+        ],
+        "embedded_images": [
+          "STARFORGE_MONOCHROME_color.png.001",
+          "STARFORGE_MONOCHROME_metalness.png.001",
+          "STARFORGE_MONOCHROME_roughness.png.001",
+          "STARFORGE_normal.png.001"
+        ],
+        "round_trip_ok": true
+      },
+      "placement": {
+        "center_offset": [
+          -0.0533,
+          0.5339,
+          -0.1379
+        ],
+        "size_roblox": [
+          1.3542,
+          1.1861,
+          1.8611
+        ]
+      }
+    },
+    "STARFORGE_RIGHT": {
+      "verify": {
+        "file": "STARFORGE_RIGHT.fbx",
+        "bytes": 1702124,
+        "objects": [
+          "RightShoe.001"
+        ],
+        "mesh_name": "RightShoe.001",
+        "triangles": 3368,
+        "source_triangles": 3368,
+        "uv_layers": 1,
+        "bbox_error": 0.0,
+        "materials": [
+          "SF_EXPORT_MONOCHROME.002"
+        ],
+        "embedded_images": [
+          "STARFORGE_MONOCHROME_color.png.002",
+          "STARFORGE_MONOCHROME_metalness.png.002",
+          "STARFORGE_MONOCHROME_roughness.png.002",
+          "STARFORGE_normal.png.002"
+        ],
+        "round_trip_ok": true
+      },
+      "placement": {
+        "center_offset": [
+          0.0533,
+          0.5339,
+          -0.1379
+        ],
+        "size_roblox": [
+          1.3542,
+          1.1861,
+          1.8611
+        ]
+      }
+    },
+    "STARFORGE_LEFT_NOCHAIN": {
+      "verify": {
+        "file": "STARFORGE_LEFT_NOCHAIN.fbx",
+        "bytes": 1656604,
+        "objects": [
+          "LeftShoe_NoChain.001"
+        ],
+        "mesh_name": "LeftShoe_NoChain.001",
+        "triangles": 2832,
+        "source_triangles": 2832,
+        "uv_layers": 1,
+        "bbox_error": 0.0,
+        "materials": [
+          "SF_EXPORT_MONOCHROME.003"
+        ],
+        "embedded_images": [
+          "STARFORGE_MONOCHROME_color.png.003",
+          "STARFORGE_MONOCHROME_metalness.png.003",
+          "STARFORGE_MONOCHROME_roughness.png.003",
+          "STARFORGE_normal.png.003"
+        ],
+        "round_trip_ok": true
+      },
+      "placement": {
+        "center_offset": [
+          -0.0517,
+          0.5339,
+          -0.1379
+        ],
+        "size_roblox": [
+          1.351,
+          1.1861,
+          1.8611
+        ]
+      }
+    },
+    "STARFORGE_RIGHT_NOCHAIN": {
+      "verify": {
+        "file": "STARFORGE_RIGHT_NOCHAIN.fbx",
+        "bytes": 1656332,
+        "objects": [
+          "RightShoe_NoChain.001"
+        ],
+        "mesh_name": "RightShoe_NoChain.001",
+        "triangles": 2832,
+        "source_triangles": 2832,
+        "uv_layers": 1,
+        "bbox_error": 0.0,
+        "materials": [
+          "SF_EXPORT_MONOCHROME.004"
+        ],
+        "embedded_images": [
+          "STARFORGE_MONOCHROME_color.png.004",
+          "STARFORGE_MONOCHROME_metalness.png.004",
+          "STARFORGE_MONOCHROME_roughness.png.004",
+          "STARFORGE_normal.png.004"
+        ],
+        "round_trip_ok": true
+      },
+      "placement": {
+        "center_offset": [
+          0.0517,
+          0.5339,
+          -0.1379
+        ],
+        "size_roblox": [
+          1.351,
+          1.1861,
+          1.8611
+        ]
+      }
+    }
+  },
+  "studio_tryon": {
+    "triangles": 3368,
+    "vertices": 1738,
+    "normals": 2601,
+    "uvs": 4028,
+    "center_offset": [
+      -0.05333,
+      0.53388,
+      -0.13792
+    ],
+    "size": [
+      1.35417,
+      1.18611,
+      1.86111
+    ],
+    "images": {
+      "color": {
+        "size": [
+          512,
+          512
+        ],
+        "channels": 3
+      },
+      "normal": {
+        "size": [
+          256,
+          256
+        ],
+        "channels": 3
+      },
+      "metal": {
+        "size": [
+          256,
+          256
+        ],
+        "channels": 1
+      },
+      "rough": {
+        "size": [
+          256,
+          256
+        ],
+        "channels": 1
+      }
+    }
+  },
+  "textures": {
+    "textures/STARFORGE_ao.png": {
+      "size": [
+        1024,
+        1024
+      ],
+      "mode": "RGB"
+    },
+    "textures/STARFORGE_fittingmap.png": {
+      "size": [
+        512,
+        512
+      ],
+      "mode": "L"
+    },
+    "textures/STARFORGE_normal.png": {
+      "size": [
+        1024,
+        1024
+      ],
+      "mode": "RGB"
+    },
+    "textures/BLOOD_MOON/STARFORGE_BLOOD_MOON_color.png": {
+      "size": [
+        1024,
+        1024
+      ],
+      "mode": "RGB"
+    },
+    "textures/BLOOD_MOON/STARFORGE_BLOOD_MOON_metalness.png": {
+      "size": [
+        1024,
+        1024
+      ],
+      "mode": "L"
+    },
+    "textures/BLOOD_MOON/STARFORGE_BLOOD_MOON_roughness.png": {
+      "size": [
+        1024,
+        1024
+      ],
+      "mode": "L"
+    },
+    "textures/GHOST_WHITE/STARFORGE_GHOST_WHITE_color.png": {
+      "size": [
+        1024,
+        1024
+      ],
+      "mode": "RGB"
+    },
+    "textures/GHOST_WHITE/STARFORGE_GHOST_WHITE_metalness.png": {
+      "size": [
+        1024,
+        1024
+      ],
+      "mode": "L"
+    },
+    "textures/GHOST_WHITE/STARFORGE_GHOST_WHITE_roughness.png": {
+      "size": [
+        1024,
+        1024
+      ],
+      "mode": "L"
+    },
+    "textures/512/STARFORGE_BLOOD_MOON_color.png": {
+      "size": [
+        512,
+        512
+      ],
+      "mode": "RGB"
+    },
+    "textures/512/STARFORGE_BLOOD_MOON_metalness.png": {
+      "size": [
+        512,
+        512
+      ],
+      "mode": "L"
+    },
+    "textures/512/STARFORGE_BLOOD_MOON_roughness.png": {
+      "size": [
+        512,
+        512
+      ],
+      "mode": "L"
+    },
+    "textures/512/STARFORGE_DARK_CHROME_color.png": {
+      "size": [
+        512,
+        512
+      ],
+      "mode": "RGB"
+    },
+    "textures/512/STARFORGE_DARK_CHROME_metalness.png": {
+      "size": [
+        512,
+        512
+      ],
+      "mode": "L"
+    },
+    "textures/512/STARFORGE_DARK_CHROME_roughness.png": {
+      "size": [
+        512,
+        512
+      ],
+      "mode": "L"
+    },
+    "textures/512/STARFORGE_GHOST_WHITE_color.png": {
+      "size": [
+        512,
+        512
+      ],
+      "mode": "RGB"
+    },
+    "textures/512/STARFORGE_GHOST_WHITE_metalness.png": {
+      "size": [
+        512,
+        512
+      ],
+      "mode": "L"
+    },
+    "textures/512/STARFORGE_GHOST_WHITE_roughness.png": {
+      "size": [
+        512,
+        512
+      ],
+      "mode": "L"
+    },
+    "textures/512/STARFORGE_MONOCHROME_color.png": {
+      "size": [
+        512,
+        512
+      ],
+      "mode": "RGB"
+    },
+    "textures/512/STARFORGE_MONOCHROME_metalness.png": {
+      "size": [
+        512,
+        512
+      ],
+      "mode": "L"
+    },
+    "textures/512/STARFORGE_MONOCHROME_roughness.png": {
+      "size": [
+        512,
+        512
+      ],
+      "mode": "L"
+    },
+    "textures/512/STARFORGE_normal.png": {
+      "size": [
+        512,
+        512
+      ],
+      "mode": "RGB"
+    },
+    "textures/MONOCHROME/STARFORGE_MONOCHROME_color.png": {
+      "size": [
+        1024,
+        1024
+      ],
+      "mode": "RGB"
+    },
+    "textures/MONOCHROME/STARFORGE_MONOCHROME_metalness.png": {
+      "size": [
+        1024,
+        1024
+      ],
+      "mode": "L"
+    },
+    "textures/MONOCHROME/STARFORGE_MONOCHROME_roughness.png": {
+      "size": [
+        1024,
+        1024
+      ],
+      "mode": "L"
+    },
+    "textures/DARK_CHROME/STARFORGE_DARK_CHROME_color.png": {
+      "size": [
+        1024,
+        1024
+      ],
+      "mode": "RGB"
+    },
+    "textures/DARK_CHROME/STARFORGE_DARK_CHROME_metalness.png": {
+      "size": [
+        1024,
+        1024
+      ],
+      "mode": "L"
+    },
+    "textures/DARK_CHROME/STARFORGE_DARK_CHROME_roughness.png": {
+      "size": [
+        1024,
+        1024
+      ],
+      "mode": "L"
+    },
+    "STARFORGE_TEXTURE.png": {
+      "size": [
+        1024,
+        1024
+      ],
+      "mode": "RGB"
+    },
+    "STARFORGE_UV.png": {
+      "size": [
+        1024,
+        1024
+      ],
+      "mode": "RGB"
+    }
+  },
+  "blend": {
+    "file": "STARFORGE_X1.blend",
+    "bytes": 2938057
+  },
+  "build_seconds": 29.7
+}

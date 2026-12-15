@@ -1,0 +1,57 @@
+{
+  "body": {
+    "label": "Roblox standard R15 mannequin (measured in Studio)",
+    "foot": [
+      1.0089,
+      0.312,
+      1.0011
+    ],
+    "lower_leg": [
+      0.9928,
+      0.9728,
+      1.3007
+    ],
+    "leg_cy": 0.0,
+    "leg_shape": "box",
+    "heel_width_ratio": 1.0,
+    "leg_spacing": 1.0,
+    "style": {
+      "toe_room": 0.51,
+      "heel_room": 0.21000000000000002,
+      "side_lat": 0.14,
+      "side_med": 0.04,
+      "shaft_lat": 0.11,
+      "shaft_med": 0.07,
+      "shaft_fb": 0.125,
+      "collar_height": 1.05
+    },
+    "source": "Default R15 body (blank HumanoidDescription), measured with raycast sections in Studio."
+  },
+  "shoe_length": null,
+  "shoe_width": null,
+  "ankle_opening": 1.0,
+  "collar_height": null,
+  "ground_sink": null,
+  "position": [
+    0.0,
+    0.0,
+    0.0
+  ],
+  "rotation": [
+    0.0,
+    0.0,
+    0.0
+  ],
+  "scale": 1.0,
+  "pair_spacing": null,
+  "with_chain": true,
+  "colorway": "MONOCHROME",
+  "shoe_origin_in_foot_part": {
+    "note": "Shoe-local origin (centre of the foot's footprint, at the foot bottom) in the LeftFoot part's frame, Roblox axes (X, Y, Z).",
+    "xyz": [
+      0.0001,
+      -0.156,
+      0.0
+    ]
+  }
+}

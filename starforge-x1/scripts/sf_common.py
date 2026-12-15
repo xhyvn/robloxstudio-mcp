@@ -16,7 +16,10 @@ from mathutils import Vector
 
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 PROJECT_DIR = os.path.dirname(SCRIPT_DIR)
-EXPORT_DIR = os.path.join(PROJECT_DIR, "export")
+DEFAULT_EXPORT_DIR = os.path.join(PROJECT_DIR, "export")
+# Set STARFORGE_EXPORT_DIR to build a variant (e.g. export/marketplace) without
+# overwriting the main deliverables in export/.
+EXPORT_DIR = os.path.abspath(os.environ.get("STARFORGE_EXPORT_DIR") or DEFAULT_EXPORT_DIR)
 
 # Material roles. Every source object uses role-named slots; colorways swap the
 # material bound to each role.

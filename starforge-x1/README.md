@@ -55,6 +55,8 @@ patterns or brand panel layouts. Roblox branding is not used in any deliverable.
 | `export/QC_DATA.json`, `export/FIT_REPORT.json` | Machine-readable check results |
 | `export/FIT_REPORT_measured.json`, `export/params_measured.json` | Fit against the measured avatar; parameters derived from it |
 | `fit/measured_avatar_left_leg.json` | Raycast sections of the avatar's LeftFoot + LeftLowerLeg, taken in Studio |
+| `export/marketplace/` | Marketplace variant: the same design built around Roblox's standard R15 mannequin (FBX, .blend, textures, QC) |
+| `fit/mannequin_left_leg.json` | Raycast sections of the standard R15 mannequin's LeftFoot + LeftLowerLeg, taken in Studio |
 | `previews/` | Individual renders (hero, six views, detail, colorways, fit) |
 | `studio/place_starforge.luau` | Command Bar snippet that puts the imported shoes on a character's feet |
 | `studio/tryon/` | Try the shoe on in Studio without uploading: payload, EditableMesh builder, leg measurer, runner |
@@ -72,6 +74,7 @@ patterns or brand panel layouts. Roblox branding is not used in any deliverable.
 | `scripts/shoe_optimizer.py` | Joins components into one mesh per shoe, cleans and mirrors it; validates against layered-accessory rules |
 | `scripts/avatar_fitting.py` | Body proxies, containment and poke-through tests, cage-stretch estimate, re-targeting from Studio sizes |
 | `scripts/measured_body.py` | Body profile from a Studio leg measurement; checks the shoe against the measured points |
+| `scripts/mannequin_fit.py` | Fits the design to the standard R15 mannequin; with `STARFORGE_EXPORT_DIR` the build goes to `export/marketplace/` |
 | `scripts/studio_tryon.py` | Writes the `studio/tryon/` payload (mesh + textures) during the build |
 | `scripts/roblox_export.py` | FBX export with Roblox's Blender settings, re-import check, placement offsets |
 | `scripts/preview_renderer.py` | Cycles renders and the preview sheet |

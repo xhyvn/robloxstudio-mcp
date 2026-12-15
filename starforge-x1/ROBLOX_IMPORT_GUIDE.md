@@ -131,6 +131,26 @@ onto a base character body").
 Fallback without a body: Avatar Setup can also process a shoe Model on its own,
 but its docs warn that it then "makes a best effort for generating cage data".
 
+### 3b. For the Marketplace: use `export/marketplace/` (tested in part, see QC §5b)
+
+- **Body:** set up the shoes on Roblox's standard R15 mannequin, unscaled. Use the
+  FBX files in `export/marketplace/`, which are built around that body. A scaled-down
+  body made Marketplace validation fail: its cages do not match the template
+  placement.
+- **Placement:** put each shoe on the mannequin with `studio/place_starforge.luau`,
+  using the offsets in `export/marketplace/studio/place_starforge.luau`. Then name the
+  shoe Models `LeftShoeAccessory` / `RightShoeAccessory` and put them in one Model or
+  Folder with the mannequin.
+- **Front:** Auto Setup once guessed the front wrong and turned the shoes 180°. Check
+  that the left shoe ends up on the left foot, with the toe at −Z. If it doesn't, run
+  it again with the front fixed (`align_front_angle: true` in the MCP tool).
+- **Uploads:** Auto Setup in Platform mode uploads the meshes, cages and textures it
+  makes to your account as private assets. A custom body counts too.
+- **Before Save to Roblox:** wrap each shoe in an `Accessory` (`Handle` MeshPart with
+  the WrapLayer, `Massless = false`, unanchored). Validate each shoe on its own with
+  `AvatarCreationService:ValidateUGCAccessoryAsync(nil, accessory, Enum.AccessoryType.LeftShoe)`
+  (or `RightShoe`).
+
 ## 4. Textures (SurfaceAppearance)
 
 If the importer did not already create one, add a `SurfaceAppearance` under each

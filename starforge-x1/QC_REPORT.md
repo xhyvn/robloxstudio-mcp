@@ -187,7 +187,47 @@ drove Studio through its built-in MCP server:
   no Avatar Setup and no deformation.
 - It was not tested walking, running or in other poses.
 - It was not tested on other avatars.
-- The FBX files were not imported, and nothing was published.
+- Nothing was published.
+
+### 5b. Layered setup and Marketplace validation (Studio)
+
+The FBX files were imported with **File → Import 3D**: scale, orientation and all
+four SurfaceAppearance maps arrived correct (0.967 × 0.859 × 1.353 studs).
+
+**Attempt 1: shoe as built, mannequin scaled down.** The shoe fits the requester's
+slim avatar; Roblox's default R15 body has a 1.01-stud-wide foot, wider than the
+shoe. A copy of the default body was scaled to 0.56 so its foot fits (checked:
+0 pokes, min clearance 0.028), then put through Auto Setup (Platform).
+
+| Step | Result |
+|---|---|
+| Auto Setup, front inferred | ⚠ output turned 180°: shoes faced backwards and the left shoe sat on the right foot |
+| Auto Setup, front fixed to −Z (`align_front_angle`) | ✅ left on left, right on right; WrapLayer with inner + outer cage on each shoe |
+| `ValidateUGCAccessoryAsync`, LeftShoe / RightShoe | ❌ **failed** |
+
+Validation failures (both shoes):
+- 42 % / 43 % of the modified outer-cage UVs lie outside the shoe's own leg
+  (limit 14 %): at 0.56 scale the two shoes overlap each other by about 0.4 studs.
+- "Cage part placement violation" in the inner and outer cage (e.g. RightLowerArm
+  vs RightHand): the cage of a scaled body does not match the template placement.
+- `Handle.Massless` must be `false` (set by hand while wrapping; trivial).
+
+**Attempt 2: shoe rebuilt for the standard mannequin.** `scripts/mannequin_fit.py`
+fits the same design to the default R15 body measured in Studio
+(`fit/mannequin_left_leg.json`) and `build_all.py` writes it to
+`export/marketplace/`:
+
+| | Value |
+|---|---|
+| Fit against the measured mannequin leg | ✅ 0 pokes, min clearance 0.019, opening 0.021 |
+| Triangles per shoe | 3,368 (limit 4,000) |
+| Mesh size | 1.354 × 1.186 × 1.861 studs |
+| Medial side past the other foot (feet touch on this body) | 0.128 studs |
+| Imported, Auto Setup, validated | ⏳ not yet |
+
+Auto Setup in Platform mode **uploads** what it processes to the signed-in account
+as private assets (meshes, cages, textures; a custom body too). This was confirmed
+in the account inventory.
 
 ## 6. Roblox requirement checklist
 

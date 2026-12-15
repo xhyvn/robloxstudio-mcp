@@ -178,7 +178,9 @@ def main():
 
     pl_, pr_ = qc["fbx"]["STARFORGE_LEFT"]["placement"], qc["fbx"]["STARFORGE_RIGHT"]["placement"]
     (lx, ly, lz), (rx, ry, rz) = pl_["center_offset"], pr_["center_offset"]
-    studio_dir = C.ensure_dir(os.path.join(C.PROJECT_DIR, "studio"))
+    # a variant build keeps its Studio files next to its exports
+    studio_dir = C.ensure_dir(os.path.join(C.PROJECT_DIR, "studio") if C.EXPORT_DIR == C.DEFAULT_EXPORT_DIR
+                              else os.path.join(C.EXPORT_DIR, "studio"))
     with open(os.path.join(studio_dir, "place_starforge.luau"), "w") as fh:
         fh.write(LUAU_PLACE.format(rig="MyAvatar", lx=lx, ly=ly, lz=lz, rx=rx, ry=ry, rz=rz))
     # try-on payload for Studio (EditableMesh, nothing uploaded)
