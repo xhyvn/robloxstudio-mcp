@@ -1,0 +1,413 @@
+{
+  "authored_body": {
+    "label": "Requester's avatar - anime-style slim body (ESTIMATED from a screenshot)",
+    "foot": [
+      0.38,
+      0.17,
+      0.8
+    ],
+    "lower_leg": [
+      0.26,
+      0.28,
+      1.0
+    ],
+    "leg_cy": 0.17,
+    "leg_shape": "round",
+    "heel_width_ratio": 0.78,
+    "leg_spacing": 0.66,
+    "style": {
+      "toe_room": 0.11,
+      "heel_room": 0.05,
+      "side_lat": 0.06,
+      "side_med": 0.04,
+      "shaft_lat": 0.075,
+      "shaft_med": 0.075,
+      "shaft_fb": 0.075,
+      "collar_height": 0.66
+    },
+    "source": "Pixel ratios from the requester's avatar screenshot, assuming ~5 stud total height. Replace with the real LeftFoot / LeftLowerLeg Size from Studio."
+  },
+  "note": "Geometric checks against simple proxies. Proxy sizes other than the authored body are estimates. Roblox's cage fitting was not run; 'cage_stretch' only estimates how far a single published shoe would have to deform to reach each body.",
+  "bodies": {
+    "authored": {
+      "label": "Requester's avatar - anime-style slim body (ESTIMATED from a screenshot)",
+      "fit": {
+        "points": 1780,
+        "poke_foot": 0,
+        "poke_leg": 0,
+        "tight": 0,
+        "in_opening": 497,
+        "min_clearance": 0.0159,
+        "p05_clearance": 0.0311,
+        "opening_min_clearance": 0.0178,
+        "pokes": [],
+        "pass": true,
+        "shoe": {
+          "length": 0.96,
+          "width": 0.48,
+          "collar_height": 0.66,
+          "detail_scale_K": 0.55,
+          "tris_left": 3224
+        }
+      }
+    },
+    "classic_blocky": {
+      "label": "Classic R15 (Blocky)",
+      "fit_rebuilt": {
+        "points": 2460,
+        "poke_foot": 55,
+        "poke_leg": 358,
+        "tight": 171,
+        "in_opening": 123,
+        "min_clearance": 0.0001,
+        "p05_clearance": 0.0046,
+        "opening_min_clearance": 0.0075,
+        "pokes": [
+          [
+            0.485,
+            0.426,
+            0.006
+          ],
+          [
+            0.472,
+            0.447,
+            0.0
+          ],
+          [
+            0.476,
+            0.448,
+            0.006
+          ],
+          [
+            0.463,
+            0.465,
+            0.006
+          ],
+          [
+            0.446,
+            0.478,
+            0.006
+          ],
+          [
+            -0.424,
+            0.487,
+            0.006
+          ],
+          [
+            -0.446,
+            0.478,
+            0.006
+          ],
+          [
+            -0.463,
+            0.465,
+            0.006
+          ],
+          [
+            -0.472,
+            0.447,
+            0.0
+          ],
+          [
+            -0.476,
+            0.448,
+            0.006
+          ],
+          [
+            -0.481,
+            0.425,
+            0.0
+          ],
+          [
+            -0.485,
+            0.426,
+            0.006
+          ]
+        ],
+        "pass": false,
+        "shoe": {
+          "length": 1.745,
+          "width": 1.155,
+          "collar_height": 1.12,
+          "detail_scale_K": 1.0,
+          "tris_left": 3332
+        }
+      },
+      "cage_stretch_from_authored": {
+        "foot_xyz": [
+          2.632,
+          1.25,
+          1.765
+        ],
+        "ankle_xy": [
+          3.846,
+          3.571
+        ],
+        "anisotropy": 3.077,
+        "verdict": "heavy distortion likely"
+      }
+    },
+    "rthro_normal_est": {
+      "label": "Rthro Normal (estimated proxy)",
+      "fit_rebuilt": {
+        "points": 2540,
+        "poke_foot": 0,
+        "poke_leg": 0,
+        "tight": 0,
+        "in_opening": 777,
+        "min_clearance": 0.0176,
+        "p05_clearance": 0.0365,
+        "opening_min_clearance": 0.027,
+        "pokes": [],
+        "pass": true,
+        "shoe": {
+          "length": 1.5,
+          "width": 0.776,
+          "collar_height": 1.103,
+          "detail_scale_K": 0.86,
+          "tris_left": 3260
+        }
+      },
+      "cage_stretch_from_authored": {
+        "foot_xyz": [
+          1.632,
+          1.562,
+          1.882
+        ],
+        "ankle_xy": [
+          2.115,
+          2.143
+        ],
+        "anisotropy": 1.371,
+        "verdict": "noticeable stretch"
+      }
+    },
+    "rthro_slender_est": {
+      "label": "Rthro Slender (estimated proxy)",
+      "fit_rebuilt": {
+        "points": 2580,
+        "poke_foot": 0,
+        "poke_leg": 0,
+        "tight": 0,
+        "in_opening": 756,
+        "min_clearance": 0.0228,
+        "p05_clearance": 0.0451,
+        "opening_min_clearance": 0.0258,
+        "pokes": [],
+        "pass": true,
+        "shoe": {
+          "length": 1.38,
+          "width": 0.644,
+          "collar_height": 1.089,
+          "detail_scale_K": 0.791,
+          "tris_left": 3260
+        }
+      },
+      "cage_stretch_from_authored": {
+        "foot_xyz": [
+          1.316,
+          1.437,
+          1.647
+        ],
+        "ankle_xy": [
+          1.615,
+          1.643
+        ],
+        "anisotropy": 1.249,
+        "verdict": "close"
+      }
+    },
+    "woman_est": {
+      "label": "R15 Woman (estimated proxy)",
+      "fit_rebuilt": {
+        "points": 2300,
+        "poke_foot": 39,
+        "poke_leg": 213,
+        "tight": 173,
+        "in_opening": 201,
+        "min_clearance": 0.0,
+        "p05_clearance": 0.0042,
+        "opening_min_clearance": 0.0009,
+        "pokes": [
+          [
+            -0.305,
+            0.463,
+            0.006
+          ],
+          [
+            -0.321,
+            0.454,
+            0.006
+          ],
+          [
+            -0.333,
+            0.442,
+            0.006
+          ],
+          [
+            -0.342,
+            0.426,
+            0.006
+          ],
+          [
+            -0.349,
+            0.405,
+            0.006
+          ],
+          [
+            -0.351,
+            0.374,
+            0.0
+          ],
+          [
+            -0.354,
+            0.375,
+            0.006
+          ],
+          [
+            -0.356,
+            0.327,
+            0.006
+          ],
+          [
+            -0.307,
+            0.464,
+            0.012
+          ],
+          [
+            -0.324,
+            0.455,
+            0.012
+          ],
+          [
+            -0.336,
+            0.443,
+            0.012
+          ],
+          [
+            -0.345,
+            0.427,
+            0.012
+          ]
+        ],
+        "pass": false,
+        "shoe": {
+          "length": 1.658,
+          "width": 0.867,
+          "collar_height": 1.058,
+          "detail_scale_K": 0.95,
+          "tris_left": 3260
+        }
+      },
+      "cage_stretch_from_authored": {
+        "foot_xyz": [
+          1.895,
+          1.187,
+          1.765
+        ],
+        "ankle_xy": [
+          2.769,
+          2.571
+        ],
+        "anisotropy": 2.332,
+        "verdict": "heavy distortion likely"
+      }
+    },
+    "man_est": {
+      "label": "R15 Man (estimated proxy)",
+      "fit_rebuilt": {
+        "points": 2500,
+        "poke_foot": 35,
+        "poke_leg": 309,
+        "tight": 183,
+        "in_opening": 162,
+        "min_clearance": 0.0002,
+        "p05_clearance": 0.0046,
+        "opening_min_clearance": 0.0013,
+        "pokes": [
+          [
+            0.452,
+            0.471,
+            0.006
+          ],
+          [
+            0.44,
+            0.489,
+            0.006
+          ],
+          [
+            0.424,
+            0.502,
+            0.006
+          ],
+          [
+            -0.403,
+            0.512,
+            0.006
+          ],
+          [
+            -0.424,
+            0.502,
+            0.006
+          ],
+          [
+            -0.44,
+            0.489,
+            0.006
+          ],
+          [
+            -0.452,
+            0.471,
+            0.006
+          ],
+          [
+            -0.457,
+            0.446,
+            0.0
+          ],
+          [
+            -0.461,
+            0.447,
+            0.006
+          ],
+          [
+            -0.463,
+            0.413,
+            0.0
+          ],
+          [
+            -0.467,
+            0.414,
+            0.006
+          ],
+          [
+            -0.467,
+            0.36,
+            0.0
+          ]
+        ],
+        "pass": false,
+        "shoe": {
+          "length": 1.832,
+          "width": 1.113,
+          "collar_height": 1.12,
+          "detail_scale_K": 1.05,
+          "tris_left": 3296
+        }
+      },
+      "cage_stretch_from_authored": {
+        "foot_xyz": [
+          2.5,
+          1.312,
+          1.765
+        ],
+        "ankle_xy": [
+          3.654,
+          3.393
+        ],
+        "anisotropy": 2.784,
+        "verdict": "heavy distortion likely"
+      }
+    }
+  }
+}

@@ -3,7 +3,7 @@
 Units: 1 Blender unit = 1 Roblox stud (export uses FBX "FBX Unit Scale").
 Axes (Blender): +Z up, toe points -Y (Blender "front" view), and for the LEFT
 shoe +X is the lateral (outer) side, which is the avatar's left.
-The shoe origin is the bottom-centre of the Classic R15 foot it was authored on.
+The shoe origin is the bottom-centre of the body foot it was built around.
 """
 import json
 import math
@@ -41,21 +41,114 @@ RIGID_PARTS = {"outsole", "gap", "midsole", "window", "buckle", "eyelet",
                "starcore", "heel_symbol", "badge", "chain", "pendant",
                "tongue_star", "hidden"}
 
+# Body profiles the shoe "last" is built around (studs; foot centred on the
+# origin, foot base at z=0, toe toward -Y). foot = [width X, height Z, length Y];
+# lower_leg = [width X, depth Y, height Z] measured just above the ankle;
+# leg_cy = Y offset of the leg centre over the foot (human legs sit toward the
+# heel); leg_spacing = distance between left and right leg centres.
+# "style" holds the default clearances that turn a body into a shoe.
+BODY_PRESETS = {
+    "user_anime_est": {
+        "label": "Requester's avatar - anime-style slim body (ESTIMATED from a screenshot)",
+        "foot": [0.38, 0.17, 0.80],
+        "lower_leg": [0.26, 0.28, 1.0],
+        "leg_cy": 0.17, "leg_shape": "round", "heel_width_ratio": 0.78, "leg_spacing": 0.66,
+        "style": {"toe_room": 0.11, "heel_room": 0.05, "side_lat": 0.06, "side_med": 0.04,
+                  "shaft_lat": 0.075, "shaft_med": 0.075, "shaft_fb": 0.075, "collar_height": 0.66},
+        "source": "Pixel ratios from the requester's avatar screenshot, assuming ~5 stud total "
+                  "height. Replace with the real LeftFoot / LeftLowerLeg Size from Studio.",
+    },
+    "classic_blocky": {
+        "label": "Classic R15 (Blocky)",
+        "foot": [1.0, 0.3, 1.0],
+        "lower_leg": [1.0, 1.0, 1.2],
+        "leg_cy": 0.0, "leg_shape": "box", "heel_width_ratio": 1.0, "leg_spacing": 1.0,
+        "style": {"toe_room": 0.50, "heel_room": 0.20, "side_lat": 0.13, "side_med": 0.05,
+                  "shaft_lat": 0.11, "shaft_med": 0.07, "shaft_fb": 0.125, "collar_height": 1.12},
+        "source": "Classic R15 default part sizes (LeftFoot 1x0.3x1, LeftLowerLeg 1x1.2x1).",
+    },
+}
+
 DEFAULT_PARAMS = {
-    # --- fitting parameters (studs / degrees) ---
-    "shoe_length": 1.745,    # upper toe tip -> heel back
-    "shoe_width": 1.155,     # upper max forefoot width (lateral + medial)
+    "body": "user_anime_est",     # preset name, or a dict shaped like BODY_PRESETS[...]
+    # --- fitting parameters (studs / degrees); None = derived from the body ---
+    "shoe_length": None,     # upper toe tip -> heel back
+    "shoe_width": None,      # upper max forefoot width (lateral + medial)
     "ankle_opening": 1.0,    # >1 = larger collar opening, <1 = tighter
-    "collar_height": 1.12,   # top of collar at the heel, above the foot base
-    "ground_sink": 0.06,     # how far the outsole sits below the foot base
+    "collar_height": None,   # top of collar at the heel, above the foot base
+    "ground_sink": None,     # how far the outsole sits below the foot base
     "position": [0.0, 0.0, 0.0],  # extra offset applied to each shoe root
     "rotation": [0.0, 0.0, 0.0],  # extra XYZ euler (deg) on each shoe root
     "scale": 1.0,                 # uniform scale on each shoe root
-    "pair_spacing": 1.0,          # distance between the two shoe origins
+    "pair_spacing": None,         # distance between the two shoe origins
     # --- options ---
     "with_chain": True,
     "colorway": "MONOCHROME",
 }
+
+
+def resolve_body(P):
+    b = P.get("body", "user_anime_est")
+    if isinstance(b, str):
+        b = BODY_PRESETS[b]
+    return json.loads(json.dumps(b))
+
+
+def make_body(foot, lower_leg, leg_spacing, label, leg_cy=None, leg_shape="round",
+              heel_width_ratio=None, source=""):
+    """Body profile from foot [w, h, l] and lower leg [w, depth, h] (studs).
+
+    Clearances ("style") are scaled from the reference preset of the same leg
+    shape by foot length, so a bigger foot gets proportionally bigger rooms.
+    """
+    ref = BODY_PRESETS["classic_blocky" if leg_shape == "box" else "user_anime_est"]
+    sc = foot[2] / ref["foot"][2]
+    style = {k: v * sc for k, v in ref["style"].items()}
+    style["collar_height"] = ref["style"]["collar_height"] / (ref["foot"][1] + 0.5 * ref["lower_leg"][2]) \
+        * (foot[1] + 0.5 * lower_leg[2])
+    return {
+        "label": label, "foot": list(foot), "lower_leg": list(lower_leg),
+        "leg_cy": (0.21 * foot[2] if leg_shape == "round" else 0.0) if leg_cy is None else leg_cy,
+        "leg_shape": leg_shape,
+        "heel_width_ratio": ref["heel_width_ratio"] if heel_width_ratio is None else heel_width_ratio,
+        "leg_spacing": leg_spacing, "style": style, "source": source,
+    }
+
+
+def body_from_sizes(foot_size, lower_leg_size, leg_spacing, label="custom (Studio sizes)", round_leg=True):
+    """Body profile from Roblox Studio Part.Size values.
+
+    Studio sizes are (X width, Y height, Z depth). Read them from the avatar's
+    LeftFoot and LeftLowerLeg MeshParts during Play mode; leg_spacing is the X
+    distance between the LeftFoot and RightFoot positions.
+    """
+    fw, fh, fl = foot_size
+    lw, lh, ld = lower_leg_size
+    # MeshPart sizes are bounding boxes; a round leg's ankle is ~90% of its box depth
+    return make_body([fw, fh, fl], [lw, ld * (0.9 if round_leg else 1.0), lh], leg_spacing, label,
+                     leg_shape="round" if round_leg else "box",
+                     source="Roblox Studio part sizes supplied by the user.")
+
+
+# Comparison bodies for the fit report. These are ROUGH PROXIES whose sizes
+# are estimates (no official mannequin meshes were available offline); they
+# show trends, they are not a substitute for testing on the real bodies.
+PROXY_BODIES = {
+    "classic_blocky": None,  # = BODY_PRESETS["classic_blocky"]
+    "rthro_normal_est": ([0.62, 0.32, 1.25], [0.55, 0.60, 1.60], 0.95, "Rthro Normal (estimated proxy)", "round"),
+    "rthro_slender_est": ([0.50, 0.28, 1.15], [0.42, 0.46, 1.65], 0.78, "Rthro Slender (estimated proxy)", "round"),
+    "woman_est": ([0.72, 0.30, 0.95], [0.72, 0.72, 1.10], 0.86, "R15 Woman (estimated proxy)", "box"),
+    "man_est": ([0.95, 0.30, 1.05], [0.95, 0.95, 1.20], 1.00, "R15 Man (estimated proxy)", "box"),
+}
+
+
+def proxy_body(name):
+    if name in BODY_PRESETS:
+        return json.loads(json.dumps(BODY_PRESETS[name]))
+    foot, leg, spacing, label, shape = PROXY_BODIES[name]
+    return make_body(foot, leg, spacing, label, leg_shape=shape,
+                     source="Estimated proportions (not measured from the official mesh).")
+
 
 COLORWAYS = ["MONOCHROME", "DARK_CHROME", "BLOOD_MOON", "GHOST_WHITE"]
 TRI_BUDGET = 4000          # Roblox layered accessory limit (per shoe)

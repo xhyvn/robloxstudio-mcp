@@ -4,6 +4,9 @@ Builds an editable LEFT shoe from parametric construction (lofted upper with
 grid-aligned overlay panels, faceted platform sole, swept straps/laces, chrome
 hardware, removable chain), then mirrors it into an independent RIGHT shoe.
 
+The upper is built around a body profile (see sf_common.BODY_PRESETS); the
+default is the requester's avatar (estimated). Override with a params JSON.
+
 Run inside Blender:   blender -b -P generate_starforge.py -- [params.json]
 Run with bpy module:  python generate_starforge.py [params.json]
 """
@@ -23,37 +26,100 @@ TAU = 2.0 * math.pi
 ZUP = Vector((0.0, 0.0, 1.0))
 
 # --------------------------------------------------------------------------
-# Upper "last": control tables on 11 uniform knots of the height parameter v.
-# Front profile (yf, zf) runs toe -> vamp -> throat; back profile (yb, zb)
-# runs heel -> achilles -> collar. Widths are half-widths (lateral / medial,
-# forefoot / heel). Exponents shape each quadrant (front-lateral, back-lateral,
+# The "last" (the shoe's inner form) is derived from a BODY PROFILE: the size of
+# the wearer's foot and lower leg (sf_common.BODY_PRESETS / body_from_sizes).
+#
+# Geometry is built in DESIGN units, in which the upper is DESIGN_LEN long: all
+# detail constants below (panel build-up, straps, hardware, chain, sole bands)
+# were drawn at that size. Each finished mesh is then scaled by
+# K = real shoe length / DESIGN_LEN, so details keep their proportions while
+# the last itself follows the body.
+#
+# Control tables sit on 11 uniform knots of the height parameter v. The front
+# profile (yf, zf) runs toe -> vamp -> throat, the back profile (yb, zb) runs
+# heel -> achilles -> collar. Widths are half-widths (lateral / medial,
+# forefoot / heel). EXP shapes each quadrant (front-lateral, back-lateral,
 # back-medial, front-medial) as a superellipse quarter.
 # --------------------------------------------------------------------------
-YF = [-0.98, -1.07, -1.08, -1.03, -0.93, -0.80, -0.71, -0.66, -0.635, -0.625, -0.625]
-ZF = [0.06, 0.15, 0.25, 0.35, 0.43, 0.51, 0.60, 0.70, 0.80, 0.89, 0.98]
-YB = [0.52, 0.62, 0.66, 0.665, 0.655, 0.645, 0.64, 0.64, 0.645, 0.655, 0.665]
-ZB = [0.06, 0.15, 0.26, 0.37, 0.47, 0.57, 0.68, 0.79, 0.90, 1.01, 1.12]
-LATF = [0.52, 0.60, 0.625, 0.63, 0.63, 0.625, 0.615, 0.61, 0.61, 0.612, 0.615]
-LATH = [0.46, 0.54, 0.565, 0.575, 0.58, 0.585, 0.59, 0.595, 0.60, 0.605, 0.61]
-MEDF = [0.45, 0.50, 0.52, 0.525, 0.53, 0.535, 0.54, 0.54, 0.54, 0.54, 0.545]
-MEDH = [0.43, 0.49, 0.515, 0.525, 0.53, 0.535, 0.535, 0.535, 0.535, 0.54, 0.545]
-EXP = [
-    [2.2, 2.2, 2.3, 2.4, 2.6, 3.0, 3.4, 3.6, 3.7, 3.8, 3.8],   # front-lateral
-    [2.3, 2.4, 2.5, 2.7, 3.0, 3.4, 3.7, 3.9, 4.0, 4.0, 4.0],   # back-lateral
-    [2.5, 2.6, 2.8, 3.1, 3.5, 4.0, 4.5, 4.8, 5.0, 5.0, 5.0],   # back-medial
-    [2.5, 2.6, 2.7, 2.9, 3.2, 3.7, 4.2, 4.6, 4.8, 4.9, 5.0],   # front-medial
+DESIGN_LEN = 1.745
+EXP_BOX = [   # squared-off last for block feet and legs (Classic-style R15)
+    [2.4, 2.5, 2.8, 3.2, 3.8, 4.4, 5.0, 5.5, 6.0, 6.0, 6.0],   # front-lateral
+    [3.0, 3.4, 3.8, 4.2, 4.6, 5.0, 5.5, 6.0, 6.0, 6.0, 6.0],   # back-lateral
+    [3.0, 3.4, 3.8, 4.2, 4.6, 5.0, 5.5, 6.0, 6.0, 6.0, 6.0],   # back-medial
+    [2.6, 2.8, 3.0, 3.4, 4.0, 4.6, 5.2, 5.6, 6.0, 6.0, 6.0],   # front-medial
 ]
-BASE_LEN = max(YB) - min(YF)            # 1.485
-BASE_W = LATF[3] + MEDF[3]              # 1.185
+EXP_ROUND = [  # rounded shaft for human-shaped legs
+    [2.2, 2.2, 2.3, 2.4, 2.5, 2.6, 2.6, 2.6, 2.6, 2.6, 2.6],
+    [2.3, 2.4, 2.5, 2.6, 2.7, 2.7, 2.6, 2.6, 2.6, 2.6, 2.6],
+    [2.5, 2.6, 2.7, 2.8, 2.8, 2.8, 2.7, 2.7, 2.7, 2.7, 2.7],
+    [2.5, 2.6, 2.7, 2.8, 2.8, 2.8, 2.7, 2.7, 2.7, 2.7, 2.7],
+]
 
-# Panel build-up (studs above the canvas surface)
+# Panel build-up (design units above the canvas surface)
 LV1, LV2, LV3 = 0.012, 0.010, 0.014
 TOP_PRIMARY = LV1 + LV2                 # toe cap, eyestays, side panels, heel counter
 TOP_ACCENT = LV1 + LV2 + LV3            # split toe, heel layer 2
 
 
+def make_last(P):
+    """Turn the body profile + fitting parameters into last tables (real studs)."""
+    body = C.resolve_body(P)
+    st = body["style"]
+    FW, FH, FL = body["foot"]
+    LW, LD, _LH = body["lower_leg"]
+    cy = body.get("leg_cy", 0.0)
+    toe, heel = st["toe_room"], st["heel_room"]
+    if P.get("shoe_length"):
+        extra = P["shoe_length"] - (FL + toe + heel)
+        toe = max(toe + 0.8 * extra, 0.02)
+        heel = max(heel + 0.2 * extra, 0.02)
+    S = FL + toe + heel
+    side_l, side_m = st["side_lat"], st["side_med"]
+    if P.get("shoe_width"):
+        extra = P["shoe_width"] - (FW + side_l + side_m)
+        side_l = max(side_l + 0.5 * extra, 0.01)
+        side_m = max(side_m + 0.5 * extra, 0.01)
+    CH = P.get("collar_height") or st["collar_height"]
+
+    y_toe, y_heel = -FL / 2 - toe, FL / 2 + heel
+    y_tb = y_toe + 0.086 * S                       # toe-box crown
+    y_sf = cy - LD / 2 - st["shaft_fb"]            # shaft front (throat)
+    y_sb = min(cy + LD / 2 + st["shaft_fb"], y_heel - 0.01 * S)
+    z0, z_tb, chf = 0.034 * S, FH + 0.075 * S, 0.875 * CH
+
+    yf = [y_toe + 0.057 * S, y_toe + 0.006 * S, y_toe, y_toe + 0.029 * S, y_tb]
+    yf += [lerp(y_tb, y_sf, f) for f in (0.426, 0.72, 0.885, 0.967, 1.0, 1.0)]
+    zf = [z0 + (z_tb - z0) * f for f in (0.0, 0.244, 0.514, 0.784)]
+    zf += [z_tb + (chf - z_tb) * f for f in (0.0, 0.145, 0.309, 0.491, 0.673, 0.836, 1.0)]
+    yb = [y_heel - 0.083 * S, y_heel - 0.026 * S, y_heel - 0.003 * S, y_heel]
+    yb += [lerp(y_heel, y_sb, f) + g * S for f, g in zip((0.3, 0.6, 0.85, 1, 1, 1, 1),
+                                                       (0, 0, 0, 0, 0.002, 0.006, 0.010))]
+    zb = [z0 + (CH - z0) * f for f in (0, .085, .189, .292, .387, .481, .585, .689, .792, .896, 1)]
+
+    hw = FW / 2
+    hh = hw * body.get("heel_width_ratio", 1.0)
+    w_fl, w_fm = hw + side_l, hw + side_m                 # forefoot
+    w_hl, w_hm = hh + 0.6 * side_l, hh + side_m           # heel
+    w_sl, w_sm = LW / 2 + st["shaft_lat"], LW / 2 + st["shaft_med"]   # shaft
+    taper, htaper = (0.825, 0.952, 0.992, 1, 1), (0.80, 0.94, 0.983, 1, 1)
+    blend = (0.25, 0.55, 0.8, 0.95, 1, 1)
+    last = {
+        "S": S, "K": S / DESIGN_LEN, "collar_height": CH, "body": body,
+        "yf": yf, "zf": zf, "yb": yb, "zb": zb,
+        "latf": [w_fl * t for t in taper] + [lerp(w_fl, w_sl, f) for f in blend],
+        "medf": [w_fm * t for t in taper] + [lerp(w_fm, w_sm, f) for f in blend],
+        "lath": [w_hl * t for t in htaper] + [lerp(w_hl, w_sl, f) for f in blend],
+        "medh": [w_hm * t for t in htaper] + [lerp(w_hm, w_sm, f) for f in blend],
+        "exp": EXP_BOX if body.get("leg_shape") == "box" else EXP_ROUND,
+        "width": w_fl + w_fm,
+        "pair_spacing": P.get("pair_spacing") or body.get("leg_spacing", 1.0),
+        "ground_sink": P.get("ground_sink") or 0.06 * S / DESIGN_LEN,
+    }
+    return last
+
+
 class UpperSurface:
-    """Continuous parametric surface S(u, v) of the upper.
+    """Continuous parametric surface S(u, v) of the upper, in design units.
 
     u in [0,1): 0 toe-centre, 0.25 lateral, 0.5 heel-centre, 0.75 medial
     (arc-length parametrised per quadrant). v in [0,1]: base -> collar line.
@@ -61,26 +127,33 @@ class UpperSurface:
 
     N_DENSE = 400
 
-    def __init__(self, P):
-        sL = P["shoe_length"] / BASE_LEN
-        sW = P["shoe_width"] / BASE_W
+    def __init__(self, P, last=None):
+        last = last or make_last(P)
+        self.last = last
+        self.K = K = last["K"]
         ao = P["ankle_opening"]
-        kz = (P["collar_height"] - 0.5) / (ZB[-1] - 0.5)
-        zmap = (lambda z: z if z <= 0.5 else 0.5 + (z - 0.5) * kz)
-        nk = len(YF)
+        nk = len(last["yf"])
 
         def wk(k):
             v = k / (nk - 1)
-            return sW * (1.0 + (ao - 1.0) * 0.5 * smoothstep(0.55, 1.0, v))
+            return (1.0 + (ao - 1.0) * 0.5 * smoothstep(0.55, 1.0, v)) / K
 
-        self.yf = [y * sL for y in YF]
-        self.yb = [y * sL for y in YB]
-        self.zf = [zmap(z) for z in ZF]
-        self.zb = [zmap(z) for z in ZB]
-        self.latf = [w * wk(k) for k, w in enumerate(LATF)]
-        self.lath = [w * wk(k) for k, w in enumerate(LATH)]
-        self.medf = [w * wk(k) for k, w in enumerate(MEDF)]
-        self.medh = [w * wk(k) for k, w in enumerate(MEDH)]
+        self.yf = [y / K for y in last["yf"]]
+        self.yb = [y / K for y in last["yb"]]
+        self.zf = [z / K for z in last["zf"]]
+        self.zb = [z / K for z in last["zb"]]
+        self.latf = [w * wk(k) for k, w in enumerate(last["latf"])]
+        self.lath = [w * wk(k) for k, w in enumerate(last["lath"])]
+        self.medf = [w * wk(k) for k, w in enumerate(last["medf"])]
+        self.medh = [w * wk(k) for k, w in enumerate(last["medh"])]
+        self.exp = last["exp"]
+        b = last["body"]
+        box = b.get("leg_shape") == "box"
+        self.leg = (b["lower_leg"][0] / 2 / K, b["lower_leg"][1] / 2 / K, b.get("leg_cy", 0.0) / K,
+                    b.get("leg_exp", 10.0 if box else 2.0))
+        self.y_toe = min(self.yf)
+        self.y_heel = max(self.yb[:5])
+        self.ground_sink = last["ground_sink"] / K
         self.cache = {}
 
     def _ring(self, v):
@@ -92,7 +165,7 @@ class UpperSurface:
         zf, zb = catmull(self.zf, v), catmull(self.zb, v)
         latf, lath = catmull(self.latf, v), catmull(self.lath, v)
         medf, medh = catmull(self.medf, v), catmull(self.medh, v)
-        ex = [catmull(e, v) for e in EXP]
+        ex = [catmull(e, v) for e in self.exp]
         n = self.N_DENSE
         pts = []
         for k in range(n):
@@ -116,6 +189,31 @@ class UpperSurface:
         ring = (pts, cum)
         self.cache[key] = ring
         return ring
+
+    def leg_contains(self, p, margin=0.0):
+        a, b, cy, e = self.leg
+        return abs(p.x / (a + margin)) ** e + abs((p.y - cy) / (b + margin)) ** e <= 1.0
+
+    def leg_room(self, p, d):
+        """Horizontal distance from p along d to the leg outline (design units)."""
+        a, b, cy, e = self.leg
+
+        def inside(t):
+            x, y = p.x + d.x * t, p.y + d.y * t - cy
+            return abs(x / a) ** e + abs(y / b) ** e <= 1.0
+        if inside(0.0):
+            return 0.0
+        lo, hi = 0.0, 0.0
+        for k in range(1, 200):
+            hi = 0.01 * k
+            if inside(hi):
+                break
+        else:
+            return 1.0
+        for _ in range(30):
+            mid = 0.5 * (lo + hi)
+            lo, hi = (lo, mid) if inside(mid) else (mid, hi)
+        return lo
 
     def point(self, u, v):
         pts, cum = self._ring(v)
@@ -271,19 +369,38 @@ def build_upper(P, surf):
 
     # padded collar + recessed lining above the collar line
     k_open = 1.0 / clamp(P["ankle_opening"], 0.6, 1.6)
-    rings = []
+    # The lining steps inward from the collar line, but must stay clear of the
+    # leg, including along the flat chords between columns (matters for block legs).
+    base = []
     for i in range(NU):
         u, v = uvs[i][nrow - 1]
         p = grid[i][nrow - 1].co.copy()
         n = surf.normal(u, 1.0)
         d = Vector((-n.x, -n.y, 0.0)).normalized()
+        base.append((u, p, n, d))
+    insets = [min(0.10, 0.72 * surf.leg_room(p, d)) * k_open for _u, p, _n, d in base]
+    margin = 0.012 / surf.K
+    for _ in range(40):
+        changed = False
+        for i in range(NU):
+            i2 = (i + 1) % NU
+            pa = base[i][1] + base[i][3] * insets[i]
+            pb = base[i2][1] + base[i2][3] * insets[i2]
+            if any(surf.leg_contains(pa.lerp(pb, t), margin) for t in (0.25, 0.5, 0.75)):
+                insets[i] *= 0.8
+                insets[i2] *= 0.8
+                changed = True
+        if not changed:
+            break
+    rings = []
+    for (u, p, n, d), inset in zip(base, insets):
         du = min(u, 1.0 - u)
         roll = 0.03 * smoothstep(0.04, 0.12, du)  # no roll bulge behind the tongue
         rings.append([
             p + n * roll + ZUP * 0.04,
-            p + d * (0.03 * k_open) + ZUP * 0.078,
-            p + d * (0.085 * k_open) + ZUP * 0.05,
-            p + d * (0.10 * k_open) - ZUP * 0.30,
+            p + d * (0.30 * inset) + ZUP * 0.078,
+            p + d * (0.85 * inset) + ZUP * 0.05,
+            p + d * inset - ZUP * 0.30,
         ])
     collar = [[mb.vert(rings[i][r]) for r in range(4)] for i in range(NU)]
 
@@ -299,6 +416,9 @@ def build_upper(P, surf):
             mb.face([cols[r], cols2[r], cols2[r + 1], cols[r + 1]], role, part, ij=i * 100 + 10 + r)
     mb.cap([grid[i][0] for i in reversed(range(NU))], "Canvas", "hidden")
     mb.cap([collar[i][3] for i in range(NU)], "Lining", "hidden")
+    # remembered for fit checks (design units; scaled with the mesh in build_left)
+    mb.collar_info = {"opening": [tuple(r[2]) for r in rings], "lining_bottom": [tuple(r[3]) for r in rings],
+                      "top": [tuple(r[1]) for r in rings]}
 
     for delta, parts in LEVELS:
         ids = {C.PART[p] for p in parts}
@@ -338,7 +458,9 @@ def sole_margin(u):
 
 def build_sole(P, surf):
     mb = C.MeshBuilder()
-    gs = P["ground_sink"]
+    gs = surf.ground_sink
+    toe_start = surf.y_toe + 0.39 * DESIGN_LEN       # toe spring starts here
+    heel_start = surf.y_heel - 0.165                  # heel rise starts here
     K = len(SOLE_KU)
     base, ztop = [], []
     for u in SOLE_KU:
@@ -356,9 +478,9 @@ def build_sole(P, surf):
 
     def zbot(y):
         toe = 0.0
-        if y < -0.40:
-            toe = 0.055 * ((-0.40 - y) / max(-0.40 - ymin, 1e-3)) ** 2 * 1.25
-        heel = 0.02 * clamp((y - 0.50) / 0.2) ** 2
+        if y < toe_start:
+            toe = 0.055 * ((toe_start - y) / max(toe_start - ymin, 1e-3)) ** 2 * 1.25
+        heel = 0.02 * clamp((y - heel_start) / 0.2) ** 2
         return -gs + toe + heel
 
     rows = []
@@ -813,8 +935,9 @@ COMPONENTS = ["Upper", "Sole", "Tongue", "Eyelets", "Laces", "DualLock_Straps",
               "DualLock_Buckles", "Starcore", "Emblems", "OrbitChain"]
 
 
-def build_left(P, col, root):
-    surf = UpperSurface(P)
+def build_left(P, col, root, last=None):
+    surf = UpperSurface(P, last)
+    K = surf.K
     sole_mb, sole_info = build_sole(P, surf)
     builders = {
         "Upper": build_upper(P, surf),
@@ -833,13 +956,17 @@ def build_left(P, col, root):
     for name in COMPONENTS:
         if name not in builders:
             continue
+        bm = builders[name].bm  # design units -> studs
+        bmesh.ops.scale(bm, vec=Vector((K, K, K)), verts=bm.verts)
         ob = builders[name].to_object("L_" + name, col, parent=root)
         C.compact_material_slots(ob)
         ob["sf_component"] = name
         ob["sf_side"] = "L"
         objs[name] = ob
     objs["OrbitChain" if "OrbitChain" in objs else "Upper"]["sf_removable"] = "OrbitChain" in objs
-    return objs, {"footprint": sole_info["footprint"]}
+    collar = {k: [tuple(c * K for c in p) for p in pts] for k, pts in builders["Upper"].collar_info.items()}
+    return objs, {"footprint": [tuple(c * K for c in f) for f in sole_info["footprint"]],
+                  "K": K, "S": surf.last["S"], "collar": collar}
 
 
 def mirror_object(src, name, col, parent):
@@ -858,25 +985,33 @@ def mirror_object(src, name, col, parent):
     return ob
 
 
-def apply_root_transform(root, P, side):
+def apply_root_transform(root, P, side, spacing):
     sx = 1.0 if side == "L" else -1.0
     pos = P["position"]
-    root.location = (sx * (P["pair_spacing"] * 0.5 + pos[0]), pos[1], pos[2])
+    root.location = (sx * (spacing * 0.5 + pos[0]), pos[1], pos[2])
     rx, ry, rz = (math.radians(a) for a in P["rotation"])
     root.rotation_euler = (rx, sx * ry, sx * rz)
     root.scale = (P["scale"],) * 3
 
 
 def build_pair(P, collection_name="STARFORGE_X1"):
+    import json
+    last = make_last(P)
     col = C.ensure_collection(collection_name)
     pair = C.new_empty("STARFORGE_X1_PAIR", col, display="ARROWS", size=0.5)
     rootL = C.new_empty("STARFORGE_X1_L", col, parent=pair, display="CUBE", size=0.08)
     rootR = C.new_empty("STARFORGE_X1_R", col, parent=pair, display="CUBE", size=0.08)
     for r, side in ((rootL, "L"), (rootR, "R")):
-        apply_root_transform(r, P, side)
+        apply_root_transform(r, P, side, last["pair_spacing"])
         r["sf_side"] = side
-        r["sf_params"] = __import__("json").dumps(P)
-    objsL, info = build_left(P, col, rootL)
+        r["sf_params"] = json.dumps(P)
+        r["sf_body"] = json.dumps(last["body"])
+        r["sf_K"] = last["K"]
+    pair["sf_params"] = json.dumps(P)
+    pair["sf_body"] = json.dumps(last["body"])
+    pair["sf_K"] = last["K"]
+    objsL, info = build_left(P, col, rootL, last)
+    info["last"] = last
     objsR = {}
     for name, ob in objsL.items():
         objsR[name] = mirror_object(ob, "R_" + name, col, rootR)
@@ -889,7 +1024,7 @@ def main():
     C.reset_scene()
     res = build_pair(P)
     import materials  # noqa: E402
-    materials.build_all_colorways()
+    materials.build_all_colorways(res["info"]["K"])
     materials.apply_colorway(P["colorway"])
     tris = {n: C.tri_count(o.data) for n, o in res["L"].items()}
     print("STARFORGE left-shoe source triangles:", tris, "total", sum(tris.values()))

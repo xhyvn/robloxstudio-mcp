@@ -154,6 +154,11 @@ def _pattern(nt, kind, coord):
     return nz.outputs["Fac"], var, bump, dist
 
 
+# Procedural patterns are authored for a 1.745-stud shoe; DETAIL_K (= real shoe
+# length / 1.745, set by build_all_colorways) keeps their size relative to the shoe.
+DETAIL_K = 1.0
+
+
 def make_material(name, role, rgb, rough, metal, kind):
     mat = bpy.data.materials.get(name) or bpy.data.materials.new(name)
     mat.use_nodes = True
@@ -165,8 +170,12 @@ def make_material(name, role, rgb, rough, metal, kind):
     out = _n(nt, "ShaderNodeOutputMaterial", 700, 0, name="SF_Output")
     bsdf = _n(nt, "ShaderNodeBsdfPrincipled", 350, 0, name="SF_BSDF")
     L(bsdf.outputs[0], out.inputs["Surface"])
-    tc = _n(nt, "ShaderNodeTexCoord", -1100, 0)
-    pat, var, bump_s, bump_d = _pattern(nt, kind, tc.outputs["Object"])
+    tc = _n(nt, "ShaderNodeTexCoord", -1300, 0)
+    sc = _n(nt, "ShaderNodeVectorMath", -1100, 0, name="SF_PatternScale", operation="SCALE")
+    sc.inputs["Scale"].default_value = 1.0 / DETAIL_K
+    L(tc.outputs["Object"], sc.inputs[0])
+    pat, var, bump_s, bump_d = _pattern(nt, kind, sc.outputs[0])
+    bump_d *= DETAIL_K
 
     base = _n(nt, "ShaderNodeRGB", -300, 300, name="SF_Base")
     base.outputs[0].default_value = (*rgb, 1.0)
@@ -201,7 +210,10 @@ def make_material(name, role, rgb, rough, metal, kind):
     return mat
 
 
-def build_all_colorways():
+def build_all_colorways(detail_k=None):
+    global DETAIL_K
+    if detail_k:
+        DETAIL_K = float(detail_k)
     mats = {}
     for cw, pal in PALETTES.items():
         for role in C.ROLES:
@@ -303,7 +315,7 @@ def bake_maps(ob, cw, out_dir, size=1024, margin=8, shared=None, ao_samples=64):
     sc.render.bake.margin_type = "EXTEND"
     if sc.world is None:
         sc.world = bpy.data.worlds.new("SF_BakeWorld")
-    sc.world.light_settings.distance = 0.3
+    sc.world.light_settings.distance = 0.3 * DETAIL_K
     for o in bpy.context.view_layer.objects:
         o.select_set(o == ob)
     bpy.context.view_layer.objects.active = ob
