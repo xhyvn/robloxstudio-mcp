@@ -1,0 +1,65 @@
+{
+  "summary": {
+    "game_mesh_triangles": 3240,
+    "game_mesh_vertices": 1816,
+    "max_bone_influences_per_vertex": 2,
+    "unweighted_vertices": 0,
+    "uv_in_0_1": true,
+    "cage_topology_match": true,
+    "bounding_box_studs": [
+      2.912,
+      0.851,
+      1.802
+    ],
+    "texture_atlas_texel_scale_uv_per_stud": 0.1947
+  },
+  "bones": [
+    "Root",
+    "HumanoidRootNode",
+    "LowerTorso",
+    "UpperTorso",
+    "Head",
+    "LeftUpperArm",
+    "LeftLowerArm",
+    "LeftHand",
+    "RightUpperArm",
+    "RightLowerArm",
+    "RightHand",
+    "LeftUpperLeg",
+    "LeftLowerLeg",
+    "LeftFoot",
+    "RightUpperLeg",
+    "RightLowerLeg",
+    "RightFoot"
+  ],
+  "triangles_by_piece_game": {
+    "01_Main_Body": 1284,
+    "02_Left_Sleeve": 640,
+    "06_Left_Cuff": 192,
+    "03_Right_Sleeve": 640,
+    "07_Right_Cuff": 192,
+    "08_Front_Zipper": 120,
+    "09_Zipper_Hardware": 156,
+    "10_Chest_Patches": 16
+  },
+  "triangles_by_piece_hero": {
+    "01_Main_Body": 33496,
+    "02_Left_Sleeve": 31360,
+    "06_Left_Cuff": 7544,
+    "03_Right_Sleeve": 31360,
+    "07_Right_Cuff": 7544,
+    "08_Front_Zipper": 2368,
+    "09_Zipper_Hardware": 828,
+    "10_Chest_Patches": 88
+  },
+  "fit": {
+    "avatar": "Roblox official layered-clothing template (Combined-Template / Clothing_Cage_Template) joint positions and body proportions",
+    "design_to_template_scale": 0.7,
+    "rig_bones_at_template_joints": true
+  },
+  "unverified_against_official_roblox_docs": [
+    "triangle budget for layered clothing",
+    "texture size limit",
+    "cages in this FBX are placeholders; the official cages are fitted by scripts/fit_official_cages.py"
+  ]
+}
