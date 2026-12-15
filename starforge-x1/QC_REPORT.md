@@ -223,7 +223,14 @@ fits the same design to the default R15 body measured in Studio
 | Triangles per shoe | 3,368 (limit 4,000) |
 | Mesh size | 1.354 × 1.186 × 1.861 studs |
 | Medial side past the other foot (feet touch on this body) | 0.128 studs |
-| Imported, Auto Setup, validated | ⏳ not yet |
+| Imported (File → Import 3D), Auto Setup with front fixed | ✅ left on left, right on right; inner + outer cages |
+| `ValidateUGCAccessoryAsync` | ❌ **failed**: 32 % (left) / 38 % (right) of the modified outer-cage UVs are outside the shoe's own leg (limit 14 %) |
+
+Why it still fails: the feet of the default R15 body touch, and each shoe's medial
+side reaches 0.12 studs past the midline, so Auto Setup also pushes the other leg's
+cage. Measured by comparing the inner and outer cages: the left shoe moved 374
+cage vertices, 79 of them on the right leg and 71 at the midline. The inner-cage
+placement errors and the `Massless` error from attempt 1 are gone.
 
 Auto Setup in Platform mode **uploads** what it processes to the signed-in account
 as private assets (meshes, cages, textures; a custom body too). This was confirmed
