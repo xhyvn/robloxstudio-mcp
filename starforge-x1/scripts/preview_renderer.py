@@ -300,8 +300,12 @@ def compose(paths, qc, out_path):
             f"{shoe.get('length', 0):.2f} x {shoe.get('width', 0):.2f} studs, collar {shoe.get('collar_height', 0):.2f}  |  "
             f"1024 px PBR atlas, 4 colorways  |  built for: {body.get('label', '?')}")
     caption(spec, 60, 2080, 22, (150, 150, 158))
-    caption("Fit verified only against geometric proxies; try it on in Roblox Studio before publishing.",
-            60, 2115, 20, (120, 120, 128))
+    if "MEASURED" in body.get("label", ""):
+        note = ("Fit: checked against the measured avatar leg and tried on that avatar in Roblox Studio "
+                "(rigid, edit mode). Layered fitting (Avatar Setup) not tested yet.")
+    else:
+        note = "Fit verified only against geometric proxies; try it on in Roblox Studio before publishing."
+    caption(note, 60, 2115, 20, (120, 120, 128))
     sheet.save(out_path)
     return out_path
 
@@ -325,7 +329,10 @@ def main():
         dr = ImageDraw.Draw(im)
         f = ImageFont.truetype(os.path.join(FONT_DIR, "DejaVuSans.ttf"), 22)
         for name, label, px in labels:  # px = projected centre of each pair
-            text = "Your avatar (est.)" if name == "authored" else label.split(" (")[0]
+            if name == "authored":
+                text = "Your avatar (measured)" if "MEASURED" in label else "Your avatar (est.)"
+            else:
+                text = label.split(" (")[0]
             dr.text((px - dr.textlength(text, font=f) / 2, im.height - 70), text, font=f, fill=(225, 225, 230))
         im.save(lineup)
     print("previews written to", PREV_DIR)
