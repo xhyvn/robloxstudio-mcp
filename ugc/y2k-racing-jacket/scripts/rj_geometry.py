@@ -28,11 +28,14 @@ import os
 import numpy as np
 
 # "women": the cropped original. "men": hip-length, straighter body, straight sleeves
-# (same colour blocking, graphics, shoulder and skinning fixes). Set with
+# (same colour blocking, graphics, shoulder and skinning fixes). "men_open": the men's
+# cut worn unzipped, the fronts hanging open over whatever is worn underneath. Set with
 # run_pipeline.py --variant, which exports RJ_VARIANT before this module loads.
 VARIANT = os.environ.get("RJ_VARIANT", "women")
-if VARIANT not in ("women", "men"):
-    raise ValueError("RJ_VARIANT must be 'women' or 'men', not %r" % VARIANT)
+if VARIANT not in ("women", "men", "men_open"):
+    raise ValueError("RJ_VARIANT must be 'women', 'men' or 'men_open', not %r" % VARIANT)
+MEN = VARIANT.startswith("men")
+OPEN = VARIANT.endswith("_open")
 
 # --------------------------------------------------------------------------------------
 # Generic helpers
@@ -224,7 +227,7 @@ LOD = {
                  sleeve_rows=140, collar_rows=14, cuff_cols=128,
                  detail=True),
 }
-if VARIANT == "men":  # one more body segment (BODY_KEYS below), longer lower body
+if MEN:  # one more body segment (BODY_KEYS below), longer lower body
     LOD["game"]["body_rows"] = [1, 1, 1, 1, 2, 2, 2, 2, 1, 1, 1, 1]
     LOD["hero"]["body_rows"] = [3, 3, 4, 10, 24, 16, 16, 12, 8, 6, 5, 4]
 
@@ -327,7 +330,7 @@ BODY_KEYS = np.array([  # z, a, b, n, yc
     [4.18, 0.540, 0.400, 2.1, -0.03],
     [4.24, 0.440, 0.360, 2.0, -0.03],
 ])
-if VARIANT == "men":
+if MEN:
     # Hip length: the hem sits on the hips, above the leg joints (z 1.69). Straight,
     # slightly boxy body (~0.2 ease at the sides, ~0.1 front and back at the hem),
     # same chest, shoulders and neckline as the women's cut.
@@ -363,6 +366,12 @@ HEM_INNER_ROWS = 2  # rows that belong to the folded-in hem facing (game LOD)
 # Worn CLOSED: the full-length zip is done up to the top of the collar. The two zip
 # edges stay this far apart; the zip tapes and teeth fill the gap.
 FRONT_GAP = np.array([[HEM_Z, 0.034], [4.60, 0.034]])
+if OPEN:
+    # Worn OPEN: the fronts hang apart, a little narrower at the hem (they fall in
+    # toward the hips) and wider up the chest; the unzipped stand collar splays out.
+    FRONT_GAP = np.array([[HEM_Z, 0.30], [3.00, 0.32], [3.80, 0.36], [4.10, 0.40],
+                          [4.30, 0.48], [4.60, 0.56]])
+COLLAR_LINING_INSET = 0.022  # open collar: inner wall this far inside the collar shell
 FACING_W = 0.08  # facing turned in behind each front edge (inside of the zip)
 FACING_INSET = 0.035  # facing distance behind the shell
 NECK_FRONT_DROP = 0.11
@@ -594,7 +603,32 @@ def build_body(lod):
         icf = list(range(Fg.shape[1]))
         U, V = pattern_uv(Fg, icf, 0)
         add_grid(part, Fg, U, V, isl, "shell", cols=icf, outward=lambda c: -np.array([c[0], c[1] + 0.1, 0.0]))
+    if OPEN:
+        build_collar_lining(part, Po, Re, lod)
     return part, Po
+
+
+def build_collar_lining(part, Po, Re, lod):
+    """Unzipped, the inside of the stand collar faces the viewer at its front ends:
+    an inner wall from the neckline seam to the top, closed by a rim on the top edge
+    (the closed jacket never shows it)."""
+    nc = LOD[lod]["collar_rows"]
+    full = np.concatenate([Po, Re[:, None]], 1)  # left zip edge -> round the back -> right zip edge
+    C = full[-(nc + 1):]  # neckline row + collar rows
+    nrm = grid_normals(C, False)
+    nrm[..., 2] = 0
+    nrm /= np.linalg.norm(nrm, axis=2, keepdims=True) + 1e-12
+    nrm *= np.sign(np.sum(nrm[:, :, :2] * C[:, :, :2], axis=2, keepdims=True))  # outward
+    I = C - nrm * COLLAR_LINING_INSET
+    icl = list(range(C.shape[1]))
+    U, V = pattern_uv(I, icl, C.shape[1] // 2)
+    add_grid(part, I, U, V, "collar_lining", "shell", cols=icl,
+             outward=lambda c: -np.array([c[0], c[1] + 0.04, 0.0]))
+    # rim: outer top edge -> inner top edge, facing up
+    Rg = np.stack([C[-1], I[-1]], 0)
+    Vr = np.array([[0.0], [COLLAR_LINING_INSET]]) * np.ones((1, C.shape[1])) + V.max() + 0.03
+    Ur = np.stack([U[-1], U[-1]], 0)
+    add_grid(part, Rg, Ur, Vr, "collar_lining", "shell", cols=icl, outward=lambda c: np.array([0, 0, 1.0]))
 
 
 def body_point(theta, z_or_row, lod="hero"):
@@ -643,7 +677,7 @@ def sleeve_radius(s):
     # open end stays inside the jacket body whichever way the arm turns.
     keys_s = np.array([0.0, 0.035, 0.08, 0.16, 0.32, 0.55, 0.74, 0.86, 0.95, 1.0])
     keys_r = np.array([0.215, 0.265, 0.300, 0.318, 0.330, 0.342, 0.345, 0.318, 0.250, 0.190])
-    if VARIANT == "men":  # straight sleeve, gentle taper to the cuff
+    if MEN:  # straight sleeve, gentle taper to the cuff
         keys_r = np.array([0.215, 0.265, 0.300, 0.306, 0.306, 0.298, 0.282, 0.262, 0.232, 0.200])
     return np.interp(s, keys_s, keys_r)
 
@@ -957,8 +991,8 @@ def box(part: Part, centre, axes, half, island, mat):
 
 
 def build_zipper(lod, Po, Re):
-    """Closed separating zip, hem to collar top: one tape along each front edge, the
-    teeth meeting in the middle (hero). Returns the part and, per side, (edge
+    """Separating zip, hem to collar top: one tape along each front edge, the teeth
+    meeting in the middle when closed (hero). Returns the part and, per side, (edge
     points, outward normals, across-tape dirs)."""
     detail = LOD[lod]["detail"]
     j0 = 3 if lod == "hero" else HEM_INNER_ROWS  # start at the hem edge
@@ -1010,12 +1044,20 @@ def build_hardware(lod, zip_sides, body_P):
         box(part, b0 + np.array([0, 0, 0.022]), ax, (0.014, 0.008, 0.022), "hardware", "metal")
     E, n, t = zip_sides[-1]
     El, nl, _ = zip_sides[1]
-    k = len(E) - 2
-    c = 0.5 * (E[k] + El[k]) + 0.5 * (n[k] + nl[k]) * 0.016
+    if OPEN:
+        # open separating zip: the slider waits at the bottom of the right-hand tape,
+        # on top of its retainer box, the pull hanging down past the hem
+        s_ = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(E, axis=0), axis=1))])
+        k = int(np.clip(np.searchsorted(s_, 0.075), 1, len(E) - 2))
+        c = E[k] + n[k] * 0.016
+        nn = n[k] / np.linalg.norm(n[k])
+    else:
+        k = len(E) - 2
+        c = 0.5 * (E[k] + El[k]) + 0.5 * (n[k] + nl[k]) * 0.016
+        nn = 0.5 * (n[k] + nl[k])
+        nn /= np.linalg.norm(nn)
     up = E[k + 1] - E[k]
     up /= np.linalg.norm(up)
-    nn = 0.5 * (n[k] + nl[k])
-    nn /= np.linalg.norm(nn)
     across = np.cross(up, nn)
     box(part, c - up * 0.02, np.array([across, nn, up]), (0.026, 0.011, 0.032), "hardware", "metal")
     pull = [c - up * 0.045 + nn * (0.016 + 0.006 * math.sin(tt * 3)) - up * (0.11 * tt)

@@ -330,8 +330,11 @@ def paint(cw_name, layout, parts_hero, parts_game, res, outdir, seed=7, decal_re
         A.rough[sl] = 0.88
 
     # --- straps, facings, zipper tape, swatches ------------------------------------
-    for isl, c, r in (("strap_L", black, 0.7), ("strap_R", black, 0.7), ("facing_L", burg, 0.85),
-                      ("facing_R", burg, 0.85), ("zipper", black, 0.75)):
+    # facings: burgundy behind the closed zip; worn open they continue the black collar
+    # and yoke down the front edges (and line the collar)
+    fc = black if G.OPEN else burg
+    for isl, c, r in (("strap_L", black, 0.7), ("strap_R", black, 0.7), ("facing_L", fc, 0.85),
+                      ("facing_R", fc, 0.85), ("zipper", black, 0.75), ("collar_lining", black, 0.88)):
         if isl not in layout["islands"]:
             continue
         sl = A.island_slice(isl)
@@ -394,7 +397,8 @@ def paint(cw_name, layout, parts_hero, parts_game, res, outdir, seed=7, decal_re
     for key, c in (("fill", red), ("border", offw), ("ink", offw)):
         embroider(sh[key], "front", u_c, vb(u_c, z_c), 0.20, c, height=0.6 if key == "fill" else 0.9)
     # script line under the crest, just above the piping
-    A.stamp(GX.chest_script(220), "front", 0.40, vb(0.40, Z_OFFW + 0.10), 0.46, black * 1.2, 0.95,
+    u_t = 0.46 if G.OPEN else 0.40  # open: clear of the turned-back front edge
+    A.stamp(GX.chest_script(220), "front", u_t, vb(u_t, Z_OFFW + 0.10), 0.46, black * 1.2, 0.95,
             height=0.35, rough=0.6)
     # varsity letter on the wearer's left, level with the checkered patch
     vs = GX.varsity("A", 900)

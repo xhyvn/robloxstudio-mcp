@@ -200,7 +200,7 @@ def skin_weights(co, torso_only=False, arm=False):
         if hand > 0:
             w[pre + "Hand"] = a * hand
     w["UpperTorso"] = 1 - a
-    if G.VARIANT == "men" and p[2] < HIP_BLEND[1] and w["UpperTorso"] > 0:
+    if G.MEN and p[2] < HIP_BLEND[1] and w["UpperTorso"] > 0:
         # hip-length body: below the waist joint the fabric follows the hips (LowerTorso)
         # in part, so the hem moves with them in dances instead of the chest
         k = HIP_BLEND[2] * (1 - G.smoothstep(HIP_BLEND[0], HIP_BLEND[1], p[2]))

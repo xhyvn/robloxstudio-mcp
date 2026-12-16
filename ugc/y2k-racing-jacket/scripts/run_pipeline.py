@@ -44,7 +44,8 @@ import rj_layout as LY  # noqa: E402
 import rj_roblox as R  # noqa: E402
 import rj_textures as T  # noqa: E402
 
-NAME = "Racing_Jacket" if G.VARIANT == "women" else "Racing_Jacket_Men"  # deliverable file names
+NAME = {"women": "Racing_Jacket", "men": "Racing_Jacket_Men",
+        "men_open": "Racing_Jacket_Men_Open"}[G.VARIANT]  # deliverable file names
 ROBLOX_TEX = 1024  # see docs: upload size used for the Roblox SurfaceAppearance maps
 
 
@@ -61,8 +62,9 @@ def args():
     p.add_argument("--render-res", type=int, default=1400)
     p.add_argument("--skip-renders", action="store_true")
     p.add_argument("--colorways", default=",".join(T.COLORWAYS))
-    p.add_argument("--variant", default="women", choices=("women", "men"),
-                   help="women: cropped (default); men: hip-length, straight sleeves")
+    p.add_argument("--variant", default="women", choices=("women", "men", "men_open"),
+                   help="women: cropped (default); men: hip-length, straight sleeves; "
+                        "men_open: the men's cut worn unzipped")
     return p.parse_args(argv)
 
 
@@ -134,7 +136,7 @@ SHOTS = [  # name, turntable deg, cam loc, target, lens  (positions in design un
     ("08_closeup_sleeve", -78, (1.0, -6.0, 3.75), (0.05, -1.15, 3.2), 105),
     ("08b_closeup_checker_varsity", 0, (0, -5.2, 3.15), (0, -0.62, 2.95), 100),
 ]
-if G.VARIANT == "men":  # longer body: frame the full views lower and a little wider
+if G.MEN:  # longer body: frame the full views lower and a little wider
     _full = {"01_front", "02_back", "03_left_side", "04_right_side"}
     SHOTS = [(n, r, (0, -13.5, 3.35), (0, 0, 3.2), 80) if n in _full else
              (n, r, (0, -13.5, 4.1), (0, 0, 3.15), 80) if n == "05_45_front" else
