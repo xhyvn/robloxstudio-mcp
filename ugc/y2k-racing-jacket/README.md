@@ -46,6 +46,14 @@ A regular-length cut of the same jacket: same colours, graphics and Roblox fixes
 * **Hip skinning:** below the waist joint, the body follows the hips (`LowerTorso`) up to 60 %, so the hem moves with them in dances.
 * **Size:** 3,324 triangles (Roblox limit 4,000); 2.91 × 1.84 × 0.86 studs.
 * **Emote-pose QC:** 0–0.8 % of the upper arm shows in the 8 poses; no torso shows.
+* **Checked in Roblox Studio:**
+  * tested on an R15 male avatar (HeightScale 1.05) over a long oversized layered T-shirt and shorts
+  * worn as a layered accessory (WrapLayer Order 7, waist offset (0, −0.6136, 0.0183))
+  * idle front and back, plus cheer, point, dance and wave emotes
+  * the jacket covers the T-shirt
+  * no body shows at the shoulders or upper arms
+  * the hem follows the hips in the dance
+  * at rest the hem flares slightly over the T-shirt
 
 Files are named `Racing_Jacket_Men*` (`.blend`, `.fbx`, `_BaseColor`, `_Normal`, `_Roughness`, `_Metalness`, `_UV`, `_Preview`). The renders add a hem / waistband close-up. Build it with:
 
