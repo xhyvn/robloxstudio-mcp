@@ -63,6 +63,22 @@ python scripts/run_pipeline.py --variant men --out build_men
 
 The import, cage fit and Accessory Fitting Tool steps are the same as in the guide (`fit_official_cages.py --jacket build_men/Racing_Jacket_Men.blend --out build_men/roblox_official --textures build_men/textures`). For `studio_wear_on_avatar.luau`, use the men's `WAIST_OFFSET` written there.
 
+## Men's open-zip version (`build_men_open/`)
+
+The men's jacket worn unzipped, the fronts hanging open over the T-shirt or hoodie worn underneath.
+
+![men's open preview](build_men_open/Racing_Jacket_Men_Open_Preview.png)
+
+* **Front opening:** the fronts sit 0.30 apart at the hem, widening to 0.36 at the chest. The unzipped stand collar splays to 0.56 at the top (design units).
+* **Inside:** the inside now shows, so the front-edge facings are black, continuing the collar and yoke. The stand collar gets a black inner wall and a top rim.
+* **Zip:** the separating zip is open. A tape with teeth runs along each edge; the slider waits at the bottom of the right tape, its pull hanging past the hem.
+* **Prints:** the chest script line moves 0.06 further from the edge. All other graphics keep their places.
+* **Size:** 3,540 triangles (limit 4,000); 2.91 × 1.84 × 0.88 studs. Max 2 bone influences; UV 0–1.
+* **Official-cage fit:** cage topology matches the template; 28 vertices remain outside the cage, worst 0.19.
+* **Emote-pose QC:** 0–0.8 % of the upper arm shows in the 8 poses. The torso shows only through the front opening, by design. Whatever the avatar wears underneath fills it.
+
+Files are named `Racing_Jacket_Men_Open*`. Build it with `python scripts/run_pipeline.py --variant men_open --out build_men_open`. The cage fit and AFT steps match the men's version; the waist offset is the same.
+
 ## Build
 
 ```
