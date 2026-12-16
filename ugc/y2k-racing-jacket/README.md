@@ -76,6 +76,11 @@ The men's jacket worn unzipped, the fronts hanging open over the T-shirt or hood
 * **Size:** 3,540 triangles (limit 4,000); 2.91 × 1.84 × 0.88 studs. Max 2 bone influences; UV 0–1.
 * **Official-cage fit:** cage topology matches the template; 28 vertices remain outside the cage, worst 0.19.
 * **Emote-pose QC:** 0–0.8 % of the upper arm shows in the 8 poses. The torso shows only through the front opening, by design. Whatever the avatar wears underneath fills it.
+* **Checked in Roblox Studio:**
+  * avatar and accessory setup as for the men's version
+  * the black oversized T-shirt shows through the opening
+  * idle front and back, plus cheer, point, dance and wave: no body shows at the shoulders or upper arms
+  * the first frame right after equipping can show the T-shirt over the jacket until Studio recomputes the layering; it settles at once
 
 Files are named `Racing_Jacket_Men_Open*`. Build it with `python scripts/run_pipeline.py --variant men_open --out build_men_open`. The cage fit and AFT steps match the men's version; the waist offset is the same.
 
