@@ -32,6 +32,29 @@ The upload FBX with Roblox's **official** cages is made locally by
 `scripts/fit_official_cages.py` from Roblox's own template, so it is not
 committed (it contains Roblox template data). See the import guide.
 
+## Men's version (`build_men/`)
+
+A regular-length cut of the same jacket: same colours, graphics and Roblox fixes.
+
+![men's preview](build_men/Racing_Jacket_Men_Preview.png)
+
+* **Body:**
+  * hip-length hem (on the hips, above the leg joints), not cropped
+  * straight, slightly boxy body: about 0.2 ease at the sides, about 0.1 front and back at the hem
+* **Sleeves:** straight with a gentle taper to the cuff, not balloon.
+* **Prints:** chest prints keep their heights; the extra length is plain burgundy above the waistband.
+* **Hip skinning:** below the waist joint, the body follows the hips (`LowerTorso`) up to 60 %, so the hem moves with them in dances.
+* **Size:** 3,324 triangles (Roblox limit 4,000); 2.91 × 1.84 × 0.86 studs.
+* **Emote-pose QC:** 0–0.8 % of the upper arm shows in the 8 poses; no torso shows.
+
+Files are named `Racing_Jacket_Men*` (`.blend`, `.fbx`, `_BaseColor`, `_Normal`, `_Roughness`, `_Metalness`, `_UV`, `_Preview`). The renders add a hem / waistband close-up. Build it with:
+
+```
+python scripts/run_pipeline.py --variant men --out build_men
+```
+
+The import, cage fit and Accessory Fitting Tool steps are the same as in the guide (`fit_official_cages.py --jacket build_men/Racing_Jacket_Men.blend --out build_men/roblox_official --textures build_men/textures`). For `studio_wear_on_avatar.luau`, use the men's `WAIST_OFFSET` written there.
+
 ## Build
 
 ```

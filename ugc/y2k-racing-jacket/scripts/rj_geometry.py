@@ -23,7 +23,16 @@ import functools
 import math
 from dataclasses import dataclass, field
 
+import os
+
 import numpy as np
+
+# "women": the cropped original. "men": hip-length, straighter body, straight sleeves
+# (same colour blocking, graphics, shoulder and skinning fixes). Set with
+# run_pipeline.py --variant, which exports RJ_VARIANT before this module loads.
+VARIANT = os.environ.get("RJ_VARIANT", "women")
+if VARIANT not in ("women", "men"):
+    raise ValueError("RJ_VARIANT must be 'women' or 'men', not %r" % VARIANT)
 
 # --------------------------------------------------------------------------------------
 # Generic helpers
@@ -215,6 +224,9 @@ LOD = {
                  sleeve_rows=140, collar_rows=14, cuff_cols=128,
                  detail=True),
 }
+if VARIANT == "men":  # one more body segment (BODY_KEYS below), longer lower body
+    LOD["game"]["body_rows"] = [1, 1, 1, 1, 2, 2, 2, 2, 1, 1, 1, 1]
+    LOD["hero"]["body_rows"] = [3, 3, 4, 10, 24, 16, 16, 12, 8, 6, 5, 4]
 
 # --- Avatar: the official Roblox layered-clothing mannequin ---------------------------
 # R15 joint positions of Roblox's Combined-Template / Clothing_Cage_Template in
@@ -315,19 +327,42 @@ BODY_KEYS = np.array([  # z, a, b, n, yc
     [4.18, 0.540, 0.400, 2.1, -0.03],
     [4.24, 0.440, 0.360, 2.0, -0.03],
 ])
+if VARIANT == "men":
+    # Hip length: the hem sits on the hips, above the leg joints (z 1.69). Straight,
+    # slightly boxy body (~0.2 ease at the sides, ~0.1 front and back at the hem),
+    # same chest, shoulders and neckline as the women's cut.
+    BODY_KEYS = np.array([  # z, a, b, n, yc
+        [2.125, 0.775, 0.548, 2.7, -0.11],
+        [1.99, 0.787, 0.560, 2.7, -0.11],
+        [1.98, 0.815, 0.585, 2.7, -0.11],
+        [2.065, 0.822, 0.592, 2.7, -0.11],
+        [2.30, 0.822, 0.592, 2.7, -0.11],
+        [2.90, 0.822, 0.590, 2.7, -0.11],
+        [3.30, 0.850, 0.590, 2.7, -0.10],
+        [3.68, 0.890, 0.565, 2.7, -0.06],
+        [3.87, 0.890, 0.550, 2.7, -0.05],
+        [4.00, 0.800, 0.515, 2.5, -0.04],
+        [4.115, 0.655, 0.458, 2.3, -0.03],
+        [4.18, 0.540, 0.400, 2.1, -0.03],
+        [4.24, 0.440, 0.360, 2.0, -0.03],
+    ])
 HEM_Z = float(BODY_KEYS[2, 0])  # lowest point of the outer hem fold
 NECK_Z = float(BODY_KEYS[-1, 0])  # neckline (back), where the stand collar is sewn on
 
 
+PRINT_HEM_Z = 2.575  # the women's (cropped) hem: prints keep their chest heights
+
+
 def design_z(z):
     """Print / label heights are drawn on a reference block (hem 2.715, neckline
-    4.165). Map them onto the current body so the artwork keeps its composition."""
-    return HEM_Z + (z - 2.715) * (NECK_Z - HEM_Z) / (4.165 - 2.715)
+    4.165). Map them onto the chest of the current body so the artwork keeps its
+    composition (the men's longer body adds length below it)."""
+    return PRINT_HEM_Z + (z - 2.715) * (NECK_Z - PRINT_HEM_Z) / (4.165 - 2.715)
 
 HEM_INNER_ROWS = 2  # rows that belong to the folded-in hem facing (game LOD)
 # Worn CLOSED: the full-length zip is done up to the top of the collar. The two zip
 # edges stay this far apart; the zip tapes and teeth fill the gap.
-FRONT_GAP = np.array([[2.575, 0.034], [4.60, 0.034]])
+FRONT_GAP = np.array([[HEM_Z, 0.034], [4.60, 0.034]])
 FACING_W = 0.08  # facing turned in behind each front edge (inside of the zip)
 FACING_INSET = 0.035  # facing distance behind the shell
 NECK_FRONT_DROP = 0.11
@@ -608,6 +643,8 @@ def sleeve_radius(s):
     # open end stays inside the jacket body whichever way the arm turns.
     keys_s = np.array([0.0, 0.035, 0.08, 0.16, 0.32, 0.55, 0.74, 0.86, 0.95, 1.0])
     keys_r = np.array([0.215, 0.265, 0.300, 0.318, 0.330, 0.342, 0.345, 0.318, 0.250, 0.190])
+    if VARIANT == "men":  # straight sleeve, gentle taper to the cuff
+        keys_r = np.array([0.215, 0.265, 0.300, 0.306, 0.306, 0.298, 0.282, 0.262, 0.232, 0.200])
     return np.interp(s, keys_s, keys_r)
 
 

@@ -22,6 +22,8 @@ local ACCESSORY_NAME = "Y2K_Racing_Jacket"
 -- in studs; Blender (x, y, z) -> Roblox (-x, z, y). Racing jacket game mesh:
 -- bbox centre (0, -0.0755, 0.9398), bone head (0, -0.0561, 0.3051)
 local WAIST_OFFSET = Vector3.new(0, -0.6347, 0.0194)
+-- men's variant (--variant men): bbox centre (0, -0.0744, 0.9187)
+-- local WAIST_OFFSET = Vector3.new(0, -0.6136, 0.0183)
 
 local Players = game:GetService("Players")
 local m = workspace:FindFirstChild(MODEL_NAME)

@@ -46,6 +46,9 @@ TORSO_GROUP = "_rj_torso_only"
 # on the shoulder joint, so it turns with the arm about the same pivot.
 ARM_PARTS = ("02_Left_Sleeve", "03_Right_Sleeve", "06_Left_Cuff", "07_Right_Cuff")
 ARM_GROUP = "_rj_arm"
+# men's variant: LowerTorso share of the body under the waist joint (design z 2.30):
+# 0 above z1, rising to `share` at z0 and below
+HIP_BLEND = (2.10, 2.55, 0.6)
 
 
 def join_game_mesh(objs, coll, material):
@@ -197,6 +200,12 @@ def skin_weights(co, torso_only=False, arm=False):
         if hand > 0:
             w[pre + "Hand"] = a * hand
     w["UpperTorso"] = 1 - a
+    if G.VARIANT == "men" and p[2] < HIP_BLEND[1] and w["UpperTorso"] > 0:
+        # hip-length body: below the waist joint the fabric follows the hips (LowerTorso)
+        # in part, so the hem moves with them in dances instead of the chest
+        k = HIP_BLEND[2] * (1 - G.smoothstep(HIP_BLEND[0], HIP_BLEND[1], p[2]))
+        w["LowerTorso"] = w["UpperTorso"] * k
+        w["UpperTorso"] *= 1 - k
     if p[2] > 4.62 and abs(p[0]) < 0.8:  # (nothing this high on the racing jacket)
         h = 0.35 * G.smoothstep(4.62, 5.05, p[2])
         w["Head"] = h

@@ -30,6 +30,9 @@ import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+# --variant men|women must be known before rj_geometry loads (module constants)
+if "--variant" in sys.argv:
+    os.environ["RJ_VARIANT"] = sys.argv[sys.argv.index("--variant") + 1]
 
 import bpy  # noqa: E402,F401
 import numpy as np  # noqa: E402
@@ -41,6 +44,7 @@ import rj_layout as LY  # noqa: E402
 import rj_roblox as R  # noqa: E402
 import rj_textures as T  # noqa: E402
 
+NAME = "Racing_Jacket" if G.VARIANT == "women" else "Racing_Jacket_Men"  # deliverable file names
 ROBLOX_TEX = 1024  # see docs: upload size used for the Roblox SurfaceAppearance maps
 
 
@@ -57,6 +61,8 @@ def args():
     p.add_argument("--render-res", type=int, default=1400)
     p.add_argument("--skip-renders", action="store_true")
     p.add_argument("--colorways", default=",".join(T.COLORWAYS))
+    p.add_argument("--variant", default="women", choices=("women", "men"),
+                   help="women: cropped (default); men: hip-length, straight sleeves")
     return p.parse_args(argv)
 
 
@@ -89,10 +95,10 @@ def make_roblox_textures(src_dir, ao_path, dst_dir, size=ROBLOX_TEX, swatches=No
         im.resize((size, size), Image.LANCZOS).save(p, optimize=True)
         paths[name] = p
     if master_dir:  # full-resolution deliverables (same maps, AO in the colour map)
-        for name, dname in (("Racing_Jacket_ColorMap.png", "Racing_Jacket_BaseColor.png"),
-                            ("Racing_Jacket_NormalMap.png", "Racing_Jacket_Normal.png"),
-                            ("Racing_Jacket_RoughnessMap.png", "Racing_Jacket_Roughness.png"),
-                            ("Racing_Jacket_MetalnessMap.png", "Racing_Jacket_Metalness.png")):
+        for name, dname in (("Racing_Jacket_ColorMap.png", NAME + "_BaseColor.png"),
+                            ("Racing_Jacket_NormalMap.png", NAME + "_Normal.png"),
+                            ("Racing_Jacket_RoughnessMap.png", NAME + "_Roughness.png"),
+                            ("Racing_Jacket_MetalnessMap.png", NAME + "_Metalness.png")):
             out[name].save(os.path.join(master_dir, dname), optimize=True)
     return {"basecolor": paths["Racing_Jacket_ColorMap.png"], "normal": paths["Racing_Jacket_NormalMap.png"],
             "roughness": paths["Racing_Jacket_RoughnessMap.png"], "metalness": paths["Racing_Jacket_MetalnessMap.png"]}
@@ -128,6 +134,12 @@ SHOTS = [  # name, turntable deg, cam loc, target, lens  (positions in design un
     ("08_closeup_sleeve", -78, (1.0, -6.0, 3.75), (0.05, -1.15, 3.2), 105),
     ("08b_closeup_checker_varsity", 0, (0, -5.2, 3.15), (0, -0.62, 2.95), 100),
 ]
+if G.VARIANT == "men":  # longer body: frame the full views lower and a little wider
+    _full = {"01_front", "02_back", "03_left_side", "04_right_side"}
+    SHOTS = [(n, r, (0, -13.5, 3.35), (0, 0, 3.2), 80) if n in _full else
+             (n, r, (0, -13.5, 4.1), (0, 0, 3.15), 80) if n == "05_45_front" else
+             (n, r, c, t, l) for n, r, c, t, l in SHOTS]
+    SHOTS.append(("08c_closeup_hem_waistband", -20, (0.4, -5.6, 2.55), (0.1, -0.6, 2.25), 100))
 
 
 def main():
@@ -152,7 +164,7 @@ def main():
         layout = T.paint(cw, layout, parts["hero"], parts["game"], a.res, os.path.join(dirs["textures"], cw))
     LY.save(layout, os.path.join(dirs["uv"], "uv_layout.json"))
     uv_preview(parts["game"], layout, os.path.join(dirs["textures"], cws[0], "basecolor.png"),
-               os.path.join(out, "Racing_Jacket_UV.png"))
+               os.path.join(out, NAME + "_UV.png"))
 
     # Blender scene ----------------------------------------------------------------------
     log("building Blender scene")
@@ -212,7 +224,7 @@ def main():
         cage.display_type = "WIRE"
         cage.hide_render = True
     log("outer cage verts moved:", moved, "/", len(outer.data.vertices))
-    fbx = os.path.join(out, "Racing_Jacket.fbx")
+    fbx = os.path.join(out, NAME + ".fbx")
     R.export_fbx(fbx, [rig, jacket, inner, outer], embed_textures=True)
     hero_fbx = os.path.join(dirs["fbx"], "Racing_Jacket_Hero_Components.fbx")
     hero_objs = list(bpy.data.collections[B.HERO_COLL].objects)
@@ -253,7 +265,7 @@ def main():
         B.render(cam, os.path.join(folder, name + ".jpg"))
         shot_files.append(os.path.join(folder, name + ".jpg"))
 
-    blend_path = os.path.join(out, "Racing_Jacket.blend")
+    blend_path = os.path.join(out, NAME + ".blend")
     if not a.skip_renders:
         ref.hide_render = True
         game_coll.hide_render = True
@@ -295,7 +307,7 @@ def main():
     bpy.ops.wm.save_as_mainfile(filepath=blend_path, relative_remap=True, compress=True)
     log("saved", blend_path)
     if shot_files:
-        preview_sheet(shot_files, os.path.join(out, "Racing_Jacket_Preview.png"))
+        preview_sheet(shot_files, os.path.join(out, NAME + "_Preview.png"))
     guide = os.path.join(HERE, "..", "docs", "Roblox_Import_Guide.txt")
     if os.path.isfile(guide):
         shutil.copy(guide, os.path.join(out, "Roblox_Import_Guide.txt"))
