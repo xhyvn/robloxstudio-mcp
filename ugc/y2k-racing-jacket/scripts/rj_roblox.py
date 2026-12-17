@@ -44,7 +44,8 @@ TORSO_ONLY_PARTS = ("01_Main_Body", "08_Front_Zipper", "09_Zipper_Hardware", "10
 TORSO_GROUP = "_rj_torso_only"
 # Sleeves and cuffs follow the arm bones over their whole length: the sleeve root sits
 # on the shoulder joint, so it turns with the arm about the same pivot.
-ARM_PARTS = ("02_Left_Sleeve", "03_Right_Sleeve", "06_Left_Cuff", "07_Right_Cuff")
+ARM_PARTS = ("02_Left_Sleeve", "03_Right_Sleeve", "06_Left_Cuff", "07_Right_Cuff",
+             "04_Left_Inner_Sleeve", "05_Right_Inner_Sleeve")  # (layered tee's white sleeves)
 ARM_GROUP = "_rj_arm"
 # men's variant: LowerTorso share of the body under the waist joint (design z 2.30):
 # 0 above z1, rising to `share` at z0 and below

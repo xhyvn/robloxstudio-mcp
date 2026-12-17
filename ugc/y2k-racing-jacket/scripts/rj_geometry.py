@@ -29,13 +29,16 @@ import numpy as np
 
 # "women": the cropped original. "men": hip-length, straighter body, straight sleeves
 # (same colour blocking, graphics, shoulder and skinning fixes). "men_open": the men's
-# cut worn unzipped, the fronts hanging open over whatever is worn underneath. Set with
+# cut worn unzipped, the fronts hanging open over whatever is worn underneath.
+# "men_tee": not a jacket: a boxy black T-shirt layered over a white long-sleeve tee
+# (one layered-clothing item, built by rj_tee.py on the same avatar fit). Set with
 # run_pipeline.py --variant, which exports RJ_VARIANT before this module loads.
 VARIANT = os.environ.get("RJ_VARIANT", "women")
-if VARIANT not in ("women", "men", "men_open"):
-    raise ValueError("RJ_VARIANT must be 'women', 'men' or 'men_open', not %r" % VARIANT)
+if VARIANT not in ("women", "men", "men_open", "men_tee"):
+    raise ValueError("RJ_VARIANT must be 'women', 'men', 'men_open' or 'men_tee', not %r" % VARIANT)
 MEN = VARIANT.startswith("men")
 OPEN = VARIANT.endswith("_open")
+TEE = VARIANT.endswith("_tee")
 
 # --------------------------------------------------------------------------------------
 # Generic helpers
@@ -349,6 +352,25 @@ if MEN:
         [4.18, 0.540, 0.400, 2.1, -0.03],
         [4.24, 0.440, 0.360, 2.0, -0.03],
     ])
+if TEE:
+    # Boxy black tee: hem on the hips (the white layer shows below it), ~0.10-0.13 ease
+    # at the sides and front / back (room for the jacket over it), broad dropped
+    # shoulders, crew neckline. Rows 0-2: the hem turned in, as on the jacket.
+    BODY_KEYS = np.array([  # z, a, b, n, yc
+        [2.20, 0.768, 0.540, 2.7, -0.11],
+        [2.09, 0.780, 0.552, 2.7, -0.11],
+        [2.08, 0.800, 0.568, 2.7, -0.11],
+        [2.15, 0.805, 0.572, 2.7, -0.11],
+        [2.40, 0.800, 0.570, 2.7, -0.11],
+        [2.90, 0.800, 0.568, 2.7, -0.11],
+        [3.30, 0.822, 0.566, 2.7, -0.10],
+        [3.68, 0.850, 0.540, 2.7, -0.06],
+        [3.88, 0.840, 0.522, 2.7, -0.05],
+        [4.01, 0.740, 0.478, 2.5, -0.04],
+        [4.12, 0.580, 0.410, 2.3, -0.03],
+        [4.19, 0.450, 0.350, 2.1, -0.03],
+        [4.23, 0.380, 0.322, 2.0, -0.03],
+    ])
 HEM_Z = float(BODY_KEYS[2, 0])  # lowest point of the outer hem fold
 NECK_Z = float(BODY_KEYS[-1, 0])  # neckline (back), where the stand collar is sewn on
 
@@ -371,6 +393,8 @@ if OPEN:
     # toward the hips) and wider up the chest; the unzipped stand collar splays out.
     FRONT_GAP = np.array([[HEM_Z, 0.30], [3.00, 0.32], [3.80, 0.36], [4.10, 0.40],
                           [4.30, 0.48], [4.60, 0.56]])
+if TEE:  # closed crew neck, no zip
+    FRONT_GAP = np.array([[HEM_Z, 0.0], [4.60, 0.0]])
 COLLAR_LINING_INSET = 0.022  # open collar: inner wall this far inside the collar shell
 FACING_W = 0.08  # facing turned in behind each front edge (inside of the zip)
 FACING_INSET = 0.035  # facing distance behind the shell
@@ -407,9 +431,16 @@ if OPEN:
     COLLAR_H = 0.15
     NECK_FRONT_DROP = 0.16
     COLLAR_TOP = dict(a=0.385, b=0.335, n=2.0, yc=-0.04)
+if TEE:  # crew neck rib: short, dipping at the front
+    COLLAR_H = 0.075
+    NECK_FRONT_DROP = 0.17
+    COLLAR_TOP = dict(a=0.350, b=0.300, n=2.0, yc=-0.04)
 
 CUFF_LEN = 0.25
 SLEEVE_END_L = 2.00  # along the arm from the shoulder joint, where the sleeve meets the cuff
+if TEE:  # white long sleeve to just short of the wrist, a short rib cuff
+    CUFF_LEN = 0.13
+    SLEEVE_END_L = 2.04
 
 
 def arm_point(L, side=1):
@@ -1235,6 +1266,9 @@ def part_to_template(part: Part) -> Part:
 
 
 def build_all(lod):
+    if TEE:
+        import rj_tee  # noqa: PLC0415  (imports this module)
+        return rj_tee.build_all(lod)
     parts = {}
     body, P = build_body(lod)  # P: the (closed-zip) body grid, collar included
     hero_P = P if lod == "hero" else open_body_grid("hero")[0]

@@ -19,6 +19,7 @@ DENSITY = {
     "front": 1.0, "back": 1.0, "sleeve_L": 1.0, "sleeve_R": 1.0,
     "cuff_L": 1.0, "cuff_R": 1.0, "zipper": 1.0,
     "facing_L": 0.55, "facing_R": 0.55, "collar_lining": 0.55,
+    "hem_layer": 1.0, "isleeve_L": 1.0, "isleeve_R": 1.0,  # layered tee (white layer)
     "patch_check": 2.6, "strap_L": 1.6, "strap_R": 1.6,
 }
 # Islands that borrow another island's transform (none in this design).

@@ -43,9 +43,11 @@ import rj_geometry as G  # noqa: E402
 import rj_layout as LY  # noqa: E402
 import rj_roblox as R  # noqa: E402
 import rj_textures as T  # noqa: E402
+if G.TEE:  # layered tee: own painter and colourway, same pipeline
+    import rj_tee_textures as T  # noqa: E402,F811
 
 NAME = {"women": "Racing_Jacket", "men": "Racing_Jacket_Men",
-        "men_open": "Racing_Jacket_Men_Open"}[G.VARIANT]  # deliverable file names
+        "men_open": "Racing_Jacket_Men_Open", "men_tee": "Layered_Tee_Men"}[G.VARIANT]  # deliverable file names
 ROBLOX_TEX = 1024  # see docs: upload size used for the Roblox SurfaceAppearance maps
 
 
@@ -62,9 +64,10 @@ def args():
     p.add_argument("--render-res", type=int, default=1400)
     p.add_argument("--skip-renders", action="store_true")
     p.add_argument("--colorways", default=",".join(T.COLORWAYS))
-    p.add_argument("--variant", default="women", choices=("women", "men", "men_open"),
+    p.add_argument("--variant", default="women", choices=("women", "men", "men_open", "men_tee"),
                    help="women: cropped (default); men: hip-length, straight sleeves; "
-                        "men_open: the men's cut worn unzipped")
+                        "men_open: the men's cut worn unzipped; "
+                        "men_tee: layered black tee over a white long sleeve")
     return p.parse_args(argv)
 
 
@@ -142,6 +145,15 @@ if G.MEN:  # longer body: frame the full views lower and a little wider
              (n, r, (0, -13.5, 4.1), (0, 0, 3.15), 80) if n == "05_45_front" else
              (n, r, c, t, l) for n, r, c, t, l in SHOTS]
     SHOTS.append(("08c_closeup_hem_waistband", -20, (0.4, -5.6, 2.55), (0.1, -0.6, 2.25), 100))
+if G.TEE:
+    SHOTS = [s for s in SHOTS if s[0] in ("01_front", "02_back", "03_left_side", "04_right_side", "05_45_front")]
+    SHOTS += [
+        ("06_closeup_chest_print", 0, (0.0, -6.2, 3.55), (0.0, -0.6, 3.40), 100),
+        ("06b_closeup_back_print", 180, (0.0, -6.4, 3.45), (0.0, -0.6, 3.30), 100),
+        ("07_closeup_neckline", -22, (0.3, -4.4, 4.45), (0.0, -0.45, 4.05), 115),
+        ("08_closeup_sleeve_layers", -78, (1.0, -6.0, 3.15), (0.05, -1.15, 2.85), 100),
+        ("08c_closeup_hem_layers", -20, (0.4, -5.6, 2.40), (0.1, -0.6, 2.10), 100),
+    ]
 
 
 def main():
@@ -228,7 +240,7 @@ def main():
     log("outer cage verts moved:", moved, "/", len(outer.data.vertices))
     fbx = os.path.join(out, NAME + ".fbx")
     R.export_fbx(fbx, [rig, jacket, inner, outer], embed_textures=True)
-    hero_fbx = os.path.join(dirs["fbx"], "Racing_Jacket_Hero_Components.fbx")
+    hero_fbx = os.path.join(dirs["fbx"], NAME + "_Hero_Components.fbx")
     hero_objs = list(bpy.data.collections[B.HERO_COLL].objects)
     for o in bpy.context.selected_objects:
         o.select_set(False)
