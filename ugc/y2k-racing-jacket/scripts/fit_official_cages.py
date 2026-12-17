@@ -16,8 +16,9 @@ Steps:
   2. check that the template armature's joints match the ones the jacket was built
      on, then bind the jacket to the template armature (same R15 bone names)
   3. Racing_Jacket_InnerCage = the template's *_InnerCage, unchanged; with --inner-ease
-     its waist / hip vertices move out toward the inside of the jacket (room for bulky
-     clothes worn under it, so the hem doesn't flare over them)
+     its hem-band vertices move out toward the inside of the jacket (the hem then sits
+     like a waistband instead of flaring over bulky clothes worn under it), with
+     --waist-room its waist vertices move in (more room at the waist)
   4. Racing_Jacket_OuterCage = the template's *_OuterCage, inflated region by region (arm
      cage around the sleeves and cuffs, torso / head cage around body and collar), every vertex
      moving away from its bone, until it encloses the jacket by GAP (same vertex
@@ -50,9 +51,12 @@ def args():
     p.add_argument("--out", required=True)
     p.add_argument("--renders", type=int, default=1)
     p.add_argument("--inner-ease", type=float, default=0.0,
-                   help="0-1: move the waist / hip inner cage this share of the way to the "
-                        "inside of the jacket (loose lower body that does not flare over "
-                        "bulky clothes worn under it); 0 keeps the template's inner cage")
+                   help="0-1: move the hem-band inner cage this share of the way to the "
+                        "inside of the jacket (a hem that does not flare over bulky clothes "
+                        "worn under it); 0 keeps the template's inner cage")
+    p.add_argument("--waist-room", type=float, default=0.0,
+                   help="studs: move the waist inner cage in by this much (more room for the "
+                        "jacket at the waist)")
     p.add_argument("--textures", default=None,
                    help="build/textures: also export one FBX per colourway with its "
                         "roblox_1024 maps embedded (Studio's importer then makes the "
@@ -139,19 +143,30 @@ def cage_vertex_classes(outer, locate):
     return [bone_class(p) for p in parts], parts, dmax
 
 
-EASE_ZONE = (0.45, 0.80)  # template z: full inner-cage ease below the first, none above the second
+# Inner-cage shaping (template z, studs). Moving an inner-cage vertex OUT pulls the
+# worn jacket IN there (Roblox binds the jacket to its inner cage and maps that cage
+# onto what is underneath), and moving it IN gives the jacket more room. Studio tests
+# on an avatar in a long oversized T-shirt: easing the whole lower body stopped the
+# hem flaring but pinched the waist like a corset. So: hem band only, plus optional
+# extra room at the waist.
+HEM_BAND = (0.10, 0.30)  # full hem ease below the first, none above the second
+WAIST_BAND = (0.22, 0.38, 0.62, 0.85)  # waist room: ramps up, full, ramps down
 EASE_MARGIN = 0.03  # studs the eased inner cage stays inside the jacket
 EASE_AXIS_Y = -0.06  # torso axis (template y) the ease is measured from
 EASE_MAX = 0.30  # studs: never more room than this
 
 
-def ease_inner(inner, jacket, locate, frac):
-    """Loose lower body: move the torso inner-cage vertices of the waist / hips outward
-    (horizontally, away from the torso axis) toward the inside of the jacket, `frac`
-    of the free room, keeping EASE_MARGIN. The jacket then binds to a cage that
-    already has room for what is worn under it (a long or oversized T-shirt),
-    instead of hugging the body and flaring over the bulk. Same vertex count, order
-    and UVs as the template's inner cage."""
+def _ramp(z, a, b):
+    return min(1.0, max(0.0, (z - a) / (b - a)))
+
+
+def ease_inner(inner, jacket, locate, frac, waist_room=0.0):
+    """Shape the torso inner cage (horizontally, from the torso axis):
+      * hem band: move out toward the inside of the jacket, `frac` of the free room
+        (minus EASE_MARGIN), so the hem sits like a bomber waistband and does not
+        flare over bulky clothes worn under it
+      * waist: move in by `waist_room` studs, so the jacket keeps room at the waist
+    Same vertex count, order and UVs as the template's inner cage."""
     me = jacket.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh()
     mw = jacket.matrix_world
     bvh = BVHTree.FromPolygons([mw @ v.co for v in me.vertices], [tuple(p.vertices) for p in me.polygons])
@@ -160,33 +175,40 @@ def ease_inner(inner, jacket, locate, frac):
     hem_z = zs[int(0.04 * len(zs))]  # skips the drawcords and zip pull hanging below the hem
     imw = inner.matrix_world
     inv = imw.inverted()
-    moved, dmax = 0, 0.0
+    out_n, in_n, dmax, dmin = 0, 0, 0.0, 0.0
     for v in inner.data.vertices:
         p = imw @ v.co
         part, _ = locate(p)
         if not part.startswith(("UpperTorso", "LowerTorso")):
             continue
-        z0, z1 = EASE_ZONE
-        w = 1.0 if p.z <= z0 else max(0.0, 1.0 - (p.z - z0) / (z1 - z0))
-        if w <= 0.0:
-            continue
         r = Vector((p.x, p.y - EASE_AXIS_Y, 0.0))
         if r.length < 1e-6:
             continue
+        rad = r.length
         r.normalize()
-        # below the hem: measure the room at the hem (the jacket ends there)
-        q = Vector((p.x, p.y, max(p.z, hem_z + 0.02)))
-        hit = bvh.ray_cast(q, r, EASE_MAX + EASE_MARGIN)  # (a sleeve further out is not room)
-        if hit[0] is None:
-            continue
-        d = max(0.0, hit[3] - EASE_MARGIN) * frac * w
-        if d <= 1e-5:
+        d = 0.0
+        w_hem = 1.0 - _ramp(p.z, *HEM_BAND)
+        if frac > 0 and w_hem > 0:
+            # below the hem: measure the room at the hem (the jacket ends there)
+            q = Vector((p.x, p.y, max(p.z, hem_z + 0.02)))
+            hit = bvh.ray_cast(q, r, EASE_MAX + EASE_MARGIN)  # (a sleeve further out is not room)
+            if hit[0] is not None:
+                d += max(0.0, hit[3] - EASE_MARGIN) * frac * w_hem
+        a, b, c, e = WAIST_BAND
+        w_waist = min(_ramp(p.z, a, b), 1.0 - _ramp(p.z, c, e))
+        if waist_room > 0 and w_waist > 0:
+            d -= min(waist_room, 0.5 * rad) * w_waist
+        if abs(d) <= 1e-5:
             continue
         v.co = inv @ (p + r * d)
-        moved += 1
-        dmax = max(dmax, d)
-    return dict(inner_ease_frac=frac, inner_vertices_eased=moved, inner_max_ease=round(dmax, 4),
-                ease_zone_template_z=list(EASE_ZONE), ease_margin=EASE_MARGIN)
+        if d > 0:
+            out_n += 1
+        else:
+            in_n += 1
+        dmax, dmin = max(dmax, d), min(dmin, d)
+    return dict(hem_ease_frac=frac, waist_room=waist_room, vertices_out=out_n, vertices_in=in_n,
+                max_out=round(dmax, 4), max_in=round(-dmin, 4), hem_band_template_z=list(HEM_BAND),
+                waist_band_template_z=list(WAIST_BAND), ease_margin=EASE_MARGIN)
 
 
 def closest_on_segment(p, a, b):
@@ -425,8 +447,8 @@ def main():
     if not parts:
         raise SystemExit("no per-part cages (std_cage_parts) in the template")
     rep = fit_outer(outer, inner, jacket, parts, arm)
-    if a.inner_ease > 0:
-        rep["inner_ease"] = ease_inner(inner, jacket, part_locator(parts), a.inner_ease)
+    if a.inner_ease > 0 or a.waist_room > 0:
+        rep["inner_ease"] = ease_inner(inner, jacket, part_locator(parts), a.inner_ease, a.waist_room)
     inner_unchanged = all((p.co - q.co).length < 1e-9 for p, q in zip(inner.data.vertices, inner_t.data.vertices))
     log("outer cage:", json.dumps(rep))
 
