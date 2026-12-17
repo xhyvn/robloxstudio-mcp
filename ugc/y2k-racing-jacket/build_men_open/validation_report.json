@@ -9,9 +9,9 @@
     "bounding_box_studs": [
       2.912,
       0.884,
-      1.844
+      1.775
     ],
-    "texture_atlas_texel_scale_uv_per_stud": 0.1758
+    "texture_atlas_texel_scale_uv_per_stud": 0.1826
   },
   "bones": [
     "Root",
@@ -48,7 +48,7 @@
     "06_Left_Cuff": 7544,
     "03_Right_Sleeve": 31360,
     "07_Right_Cuff": 7544,
-    "08_Front_Zipper": 3052,
+    "08_Front_Zipper": 2932,
     "09_Zipper_Hardware": 828,
     "10_Chest_Patches": 88
   },

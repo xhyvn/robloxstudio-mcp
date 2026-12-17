@@ -401,6 +401,12 @@ STRIPE_PHI = math.radians(18.0)
 # inherits the front neckline drop, so it is lower at the front (clear of the chin).
 COLLAR_H = 0.25
 COLLAR_TOP = dict(a=0.365, b=0.315, n=2.0, yc=-0.04)  # top ring (neck clearance ~0.05)
+if OPEN:
+    # Worn open, the full-height stand collar rose to the jaw on a Roblox avatar: a
+    # lower collar (60 %), dipping more at the front, with a little more neck room.
+    COLLAR_H = 0.15
+    NECK_FRONT_DROP = 0.16
+    COLLAR_TOP = dict(a=0.385, b=0.335, n=2.0, yc=-0.04)
 
 CUFF_LEN = 0.25
 SLEEVE_END_L = 2.00  # along the arm from the shoulder joint, where the sleeve meets the cuff
